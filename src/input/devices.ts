@@ -1,0 +1,95 @@
+import type { Direction } from '../core/geometry';
+import type { PlayerInput } from '../core/sim/world';
+import { GamepadReader } from './gamepad';
+import type { GamepadGetter, GamepadSnapshot } from './gamepad';
+import type { KeyboardInput } from './keyboard';
+import { MENU_DIRECTIONS } from './types';
+import type { KeyboardLayout, MenuAction } from './types';
+
+/** Which devices drive one player. `'all'` accepts every gamepad. */
+export interface PlayerBinding {
+  keyboards: readonly KeyboardLayout[];
+  gamepads: 'all' | readonly number[];
+}
+
+export interface DevicesOptions {
+  keyboard: KeyboardInput;
+  getGamepads: GamepadGetter;
+  isPlaying: () => boolean;
+}
+
+interface PadState {
+  reader: GamepadReader;
+  snapshot: GamepadSnapshot;
+  previous: GamepadSnapshot;
+}
+
+const IDLE: GamepadSnapshot = {
+  move: null,
+  fire: false,
+  secondary: false,
+  start: false,
+};
+
+export class Devices {
+  private readonly pads = new Map<number, PadState>();
+
+  constructor(private readonly options: DevicesOptions) {}
+
+  /** Call once per frame, before reading players. Returns menu presses. */
+  poll(): MenuAction[] {
+    const actions = this.options.keyboard.drainPresses();
+    const seen = new Set<number>();
+    for (const pad of this.options.getGamepads()) {
+      if (pad === null || !pad.connected) continue;
+      seen.add(pad.index);
+      let state = this.pads.get(pad.index);
+      if (state === undefined) {
+        state = { reader: new GamepadReader(), snapshot: IDLE, previous: IDLE };
+        this.pads.set(pad.index, state);
+      }
+      state.previous = state.snapshot;
+      state.snapshot = state.reader.read(pad);
+      actions.push(...padPresses(state.previous, state.snapshot));
+    }
+    for (const index of [...this.pads.keys()]) {
+      if (!seen.has(index)) this.pads.delete(index);
+    }
+    return actions;
+  }
+
+  /** Indices of the connected gamepads seen by the last poll. */
+  connectedGamepads(): number[] {
+    return [...this.pads.keys()];
+  }
+
+  readPlayer(binding: PlayerBinding): PlayerInput {
+    let move: Direction | null = null;
+    let fire = false;
+    for (const layout of binding.keyboards) {
+      const input = this.options.keyboard.read(layout);
+      move ??= input.move;
+      fire ||= input.fire;
+    }
+    const playing = this.options.isPlaying();
+    for (const [index, state] of this.pads) {
+      if (binding.gamepads !== 'all' && !binding.gamepads.includes(index)) {
+        continue;
+      }
+      move ??= state.snapshot.move;
+      fire ||= state.snapshot.fire || (playing && state.snapshot.secondary);
+    }
+    return { move, fire };
+  }
+}
+
+function padPresses(prev: GamepadSnapshot, now: GamepadSnapshot): MenuAction[] {
+  const out: MenuAction[] = [];
+  if (now.move !== null && now.move !== prev.move) {
+    out.push(MENU_DIRECTIONS[now.move]);
+  }
+  if (now.fire && !prev.fire) out.push('confirm');
+  if (now.secondary && !prev.secondary) out.push('back');
+  if (now.start && !prev.start) out.push('pause');
+  return out;
+}
