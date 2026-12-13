@@ -55,6 +55,11 @@ interface TankBody {
   facing: Direction;
   hp: number;
   speed: number;
+  projectileSpeed: number;
+  cooldown: number;
+  liveVolleys: number;
+  cooldownLeft: number;
+  invulnerabilityLeft: number;
 }
 
 export type PlayerTank = TankBody &
@@ -64,6 +69,10 @@ export type Tank = PlayerTank | EnemyTank;
 
 export interface Projectile {
   id: number;
+  ownerId: number;
+  team: 'player' | 'enemy';
+  speed: number;
+  volleyLine: number;
   x: number;
   y: number;
   direction: Direction;
@@ -76,6 +85,7 @@ export interface World {
   base: { cell: Cell; hp: number };
   tanks: Tank[];
   projectiles: Projectile[];
+  nextProjectileId: number;
   reserve: number;
   rosterLeft: number;
   playerSpawns: Cell[];
@@ -117,10 +127,13 @@ export function createWorld({
         prevY: y,
         facing: 'up',
         ...TANK_STATS.player,
+        cooldownLeft: 0,
+        invulnerabilityLeft: 0,
         upgrades: [...upgrades],
       };
     }),
     projectiles: [],
+    nextProjectileId: 1,
     reserve,
     rosterLeft: level.roster.length,
     playerSpawns: level.playerSpawns.map((cell) => ({ ...cell })),

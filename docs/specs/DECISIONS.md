@@ -161,3 +161,11 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 - **Why:** A one-cell lookahead tests the next corridor entrance independent of tank speed. The tie rule makes turns reproducible, and a starting direction is needed before the first movement input.
 - **Alternatives:** Probe only one speed increment, or resolve equal offsets using the previous direction.
 - **Affects:** P1.S3.
+
+### #26 — Simultaneous projectile contacts
+
+- **Date:** 2026-12-13 · **Who:** agent (Codex/GPT-6)
+- **Decision:** Resolve contacts at their first shared instant within each sub-step. Break simultaneous contacts by ascending projectile id. When a projectile touches an opposing shot and a body at the same instant, cancel the pair first.
+- **Why:** Two touching tanks can both fire before either shot moves. Both projectiles already touch at their muzzles, so FR-2's cancellation rule applies there too.
+- **Alternative:** Resolve body damage first, letting a simultaneous pair of touching projectiles damage both tanks.
+- **Affects:** P1.S4.

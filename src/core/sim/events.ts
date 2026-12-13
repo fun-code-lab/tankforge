@@ -1,15 +1,14 @@
+export type ImpactMaterial =
+  'border' | 'brick' | 'steel' | 'base' | 'tank' | 'projectile';
+
 type EventPayload =
   | {
-      type:
-        | 'tankFired'
-        | 'tankDamaged'
-        | 'tankDestroyed'
-        | 'shieldAbsorbed'
-        | 'tankSpawned'
-        | 'sniperAiming';
+      type: 'tankFired' | 'shieldAbsorbed' | 'tankSpawned' | 'sniperAiming';
       tankId: number;
     }
-  | { type: 'projectileHit' | 'projectileRicocheted'; projectileId: number }
+  | { type: 'tankDamaged' | 'tankDestroyed'; tankId: number; ownerId: number }
+  | { type: 'projectileHit'; projectileId: number; target: ImpactMaterial }
+  | { type: 'projectileRicocheted'; projectileId: number }
   | {
       type:
         | 'explosion'

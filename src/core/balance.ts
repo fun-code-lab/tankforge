@@ -2,12 +2,40 @@ import type { EnemyKind } from './level/types';
 
 export const CORNER_SLIDE_SPEED = 4;
 export const BASE_HP = 3;
+export const PROJECTILE_SIZE = 8;
+export const MAX_PROJECTILE_SUBSTEP = 4;
+export const BRICK_STRIP_MIN_OVERLAP = 8;
+export const PROJECTILE_DAMAGE = 1;
 export const TANK_STATS = {
-  player: { speed: 2.5, hp: 1 },
-  raider: { speed: 1.5, hp: 1 },
-  hunter: { speed: 2, hp: 2 },
-  sniper: { speed: 1.25, hp: 1 },
+  player: {
+    speed: 2.5,
+    hp: 1,
+    projectileSpeed: 8,
+    cooldown: 24,
+    liveVolleys: 2,
+  },
+  raider: {
+    speed: 1.5,
+    hp: 1,
+    projectileSpeed: 6,
+    cooldown: 75,
+    liveVolleys: 1,
+  },
+  hunter: { speed: 2, hp: 2, projectileSpeed: 6, cooldown: 60, liveVolleys: 1 },
+  sniper: {
+    speed: 1.25,
+    hp: 1,
+    projectileSpeed: 12,
+    cooldown: 120,
+    liveVolleys: 1,
+  },
 } as const satisfies Record<
   'player' | EnemyKind,
-  { speed: number; hp: number }
+  {
+    speed: number;
+    hp: number;
+    projectileSpeed: number;
+    cooldown: number;
+    liveVolleys: number;
+  }
 >;

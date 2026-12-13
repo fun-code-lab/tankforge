@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
-import { aWorld, anEnemy } from '../../../tests/support/world-builder';
+import {
+  aWorld,
+  anEnemy,
+  aProjectile,
+} from '../../../tests/support/world-builder';
 import { Rng } from '../rng';
 import { hashWorld } from './hash';
 import { step } from './step';
@@ -9,7 +13,8 @@ import type { World } from './world';
 function fixture() {
   const world = aWorld();
   world.tanks.push(anEnemy(5, 64, 32));
-  world.projectiles.push({ id: 8, x: 2, y: 1, direction: 'up' });
+  world.projectiles.push(aProjectile(8, 2, 1, 'up', 'player'));
+  world.nextProjectileId = 9;
   return world;
 }
 
@@ -67,6 +72,18 @@ it('changes when any part of the world changes', () => {
       if (e.kind !== 'player') e.command.fire = true;
     },
     shotId: (w) => w.projectiles[0].id++,
+    nextShotId: (w) => w.nextProjectileId++,
+    ownerId: (w) => w.projectiles[0].ownerId++,
+    team: (w) => {
+      w.projectiles[0].team = 'enemy';
+    },
+    volleyLine: (w) => w.projectiles[0].volleyLine++,
+    shotSpeed: (w) => w.projectiles[0].speed++,
+    projectileSpeed: (w) => w.tanks[0].projectileSpeed++,
+    cooldown: (w) => w.tanks[0].cooldown++,
+    liveVolleys: (w) => w.tanks[0].liveVolleys++,
+    cooldownLeft: (w) => w.tanks[0].cooldownLeft++,
+    invulnerabilityLeft: (w) => w.tanks[0].invulnerabilityLeft++,
     shotX: (w) => w.projectiles[0].x++,
     shotY: (w) => w.projectiles[0].y++,
     shotDir: (w) => {
