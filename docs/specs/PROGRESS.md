@@ -1,11 +1,11 @@
 # Progress
 
-Last updated: 2026-12-13 (specification written)
+Last updated: 2026-12-13 (P0.S1 completed)
 
 ## Phases
 | Phase | Status | Done / Total |
 |---|---|---|
-| P0 Scaffolding | TODO | 0/3 |
+| P0 Scaffolding | IN_PROGRESS | 1/3 |
 | P1 Prototype | TODO | 0/10 |
 | P2 MVP | TODO | 0/13 |
 | P3 Editor and sharing | TODO | 0/8 |
@@ -13,7 +13,7 @@ Last updated: 2026-12-13 (specification written)
 ## Subtasks
 | ID | Title | Status | Depends on | Tests (pass/total) | Notes |
 |---|---|---|---|---|---|
-| P0.S1 | Workspace, layering and unit-test harness | TODO | — | — |  |
+| P0.S1 | Workspace, layering and unit-test harness | DONE | — | 3/3 | Clean install, lint, typecheck, targeted and full unit tests, coverage, slow command and build passed. Temporary probes confirmed DOM rejection and both 90% line coverage gates. No slow tests yet. |
 | P0.S2 | Phaser canvas, E2E harness and CSP | TODO | P0.S1 | — |  |
 | P0.S3 | CI, publishing workflow and release checks | TODO | P0.S2 | — |  |
 | P1.S1 | Geometry, random generator and fixed-step loop | TODO | P0.S1 | — |  |

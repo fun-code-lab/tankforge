@@ -117,3 +117,17 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 ### #19 — MIT licence
 - **Date:** 2026-12-13 · **Who:** user
 - **Affects:** P0.S1, P0.S3.
+
+### #20 — Node versions for the pinned workspace tools
+- **Date:** 2026-12-13 · **Who:** agent (Codex/GPT-6)
+- **Decision:** Declare the supported Node ranges as `^22.22.2 || ^24.15.0 || >=26.0.0` and use Node 26 for development.
+- **Why:** The pinned jsdom 31 release requires these ranges. They also satisfy the pinned Vite, Vitest and ESLint releases. A floor of 22.12 alone would advertise toolchain support that jsdom does not provide.
+- **Alternatives:** Downgrade jsdom or leave the package engine range broader than the tested toolchain supports.
+- **Affects:** P0.S1.
+
+### #21 — Workspace build entry and core test imports
+- **Date:** 2026-12-13 · **Who:** agent (Codex/GPT-6)
+- **Decision:** Use a minimal HTML and TypeScript entry to exercise the required Vite build. Leave the canvas and browser harness to P0.S2. Co-located core and editor model tests can import Vitest and test support while their production modules keep the layer boundaries.
+- **Why:** Vite builds from an HTML entry, and the specified test layout uses co-located test files.
+- **Alternatives:** A separate build-only entry or moving all tests outside the source tree.
+- **Affects:** P0.S1.

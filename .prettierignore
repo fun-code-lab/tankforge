@@ -1,0 +1,14 @@
+docs/
+tools/
+assets-src/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+orchestrator.json
+.orchestrator/
+dist/
+dist-e2e/
+coverage/
+test-results/
+playwright-report/
+package-lock.json
