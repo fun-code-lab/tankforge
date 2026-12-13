@@ -1,11 +1,11 @@
 # Progress
-Last updated: 2026-12-13 (P0 complete)
+Last updated: 2026-12-13 (P1.S2 complete)
 
 ## Phases
 | Phase | Status | Done / Total |
 |---|---|---|
 | P0 Scaffolding | DONE | 3/3 |
-| P1 Prototype | IN_PROGRESS | 1/10 |
+| P1 Prototype | IN_PROGRESS | 2/10 |
 | P2 MVP | TODO | 0/13 |
 | P3 Editor and sharing | TODO | 0/8 |
 
@@ -16,7 +16,7 @@ Last updated: 2026-12-13 (P0 complete)
 | P0.S2 | Phaser canvas, E2E harness and CSP | DONE | P0.S1 | 8/11 | Host build and E2E suite passed; see host-e2e log |
 | P0.S3 | CI, publishing workflow and release checks | DONE | P0.S2 | 8/8 | CI validates push and pull requests; Pages deploy is workflow_dispatch only. Release checks cover gzip bundle budget, production dependency licences, E2E hook and asset licence inventory. Lint, typecheck, targeted tests, full tests, coverage, slow tests, build and check:release passed. |
 | P1.S1 | Geometry, random generator and fixed-step loop | DONE | P0.S1 | 13/13 | Geometry, seeded RNG and fixed-step accumulator complete. Focused tests 13/13 and full suite 21/21. Lint, typecheck, coverage, build and release checks passed. |
-| P1.S2 | Level format and validation | TODO | P1.S1 | — |  |
+| P1.S2 | Level format and validation | DONE | P1.S1 | 13/13 | Version 1 validator, original prototype and level builder complete. All in-scope problem codes, detached output and 500 seeded mutations verified. Focused tests 13/13 and full suite 34/34. Lint, typecheck, coverage, build and release checks passed. |
 | P1.S3 | World and tank movement | TODO | P1.S2 | — |  |
 | P1.S4 | Projectiles, destruction and damage | TODO | P1.S3 | — |  |
 | P1.S5 | Enemy spawning, lives and outcome | TODO | P1.S4 | — |  |

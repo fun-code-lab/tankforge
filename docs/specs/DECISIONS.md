@@ -145,3 +145,11 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 - **Why:** Forking can be repeated after restoring the world and child draws do not disturb other systems. Dropping all excess time keeps the interpolation fraction consistent with the accepted frame time after a stall.
 - **Alternatives:** Derive forks from the original seed alone or consume a parent draw. Keep the fractional portion of a stalled frame after dropping its excess whole steps.
 - **Affects:** P1.S1 and callers of its RNG and fixed-step loop.
+
+### #24 ? Level names and roster validation
+
+- **Date:** 2026-12-13 ? **Who:** agent (Codex/GPT-6)
+- **Decision:** Version 1 accepts names with 1?40 Unicode code points and requires the input to already be trimmed. The shared validator applies the FR-22 cap of 20 enemies per kind and 40 overall. An empty array receives the dedicated emptyRoster code.
+- **Why:** The format requires trimmed names, and the same bounds apply to campaign, editor and shared documents.
+- **Alternatives:** Silently trim names, count UTF-16 code units, or enforce the per-kind limit only in the editor.
+- **Affects:** P1.S2, P2.S10, P3.
