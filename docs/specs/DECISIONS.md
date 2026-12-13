@@ -153,3 +153,11 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 - **Why:** The format requires trimmed names, and the same bounds apply to campaign, editor and shared documents.
 - **Alternatives:** Silently trim names, count UTF-16 code units, or enforce the per-kind limit only in the editor.
 - **Affects:** P1.S2, P2.S10, P3.
+
+### #25 — Choosing a cornering line
+
+- **Date:** 2026-12-13 · **Who:** agent (Codex/GPT-6)
+- **Decision:** A candidate line must be reachable sideways and allow one cell of forward travel with the full tank footprint. Prefer the lower coordinate at an exact half-cell tie when both choices are equally free. Players initially face up.
+- **Why:** A one-cell lookahead tests the next corridor entrance independent of tank speed. The tie rule makes turns reproducible, and a starting direction is needed before the first movement input.
+- **Alternatives:** Probe only one speed increment, or resolve equal offsets using the previous direction.
+- **Affects:** P1.S3.

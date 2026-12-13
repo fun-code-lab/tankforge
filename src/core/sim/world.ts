@@ -1,0 +1,135 @@
+import { BASE_HP, TANK_STATS } from '../balance';
+import { cellToPixel } from '../geometry';
+import type { Cell, Direction } from '../geometry';
+import type { EnemyKind, Level } from '../level/types';
+import { Rng } from '../rng';
+
+export type UpgradeId =
+  | 'ricochet'
+  | 'twinShot'
+  | 'piercing'
+  | 'explosive'
+  | 'rapidFire'
+  | 'engine'
+  | 'armor'
+  | 'shield';
+
+export interface TankCommand {
+  move: Direction | null;
+  fire: boolean;
+}
+export type PlayerInput = TankCommand;
+
+export interface PlayerSetup {
+  upgrades: readonly UpgradeId[];
+}
+
+export interface WorldConfig {
+  level: Level;
+  players: readonly PlayerSetup[];
+  seed: number;
+  reserve: number;
+}
+
+export const Terrain = {
+  empty: 0,
+  brick: 1,
+  steel: 2,
+  water: 3,
+  forest: 4,
+} as const;
+const terrainCodes: Readonly<Record<string, number>> = {
+  '.': Terrain.empty,
+  B: Terrain.brick,
+  S: Terrain.steel,
+  W: Terrain.water,
+  F: Terrain.forest,
+};
+
+interface TankBody {
+  id: number;
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  facing: Direction;
+  hp: number;
+  speed: number;
+}
+
+export type PlayerTank = TankBody &
+  PlayerSetup & { kind: 'player'; playerIndex: number };
+export type EnemyTank = TankBody & { kind: EnemyKind; command: TankCommand };
+export type Tank = PlayerTank | EnemyTank;
+
+export interface Projectile {
+  id: number;
+  x: number;
+  y: number;
+  direction: Direction;
+}
+
+export interface World {
+  stepCount: number;
+  status: 'playing' | 'won' | 'lost';
+  terrain: Uint8Array;
+  base: { cell: Cell; hp: number };
+  tanks: Tank[];
+  projectiles: Projectile[];
+  reserve: number;
+  rosterLeft: number;
+  playerSpawns: Cell[];
+  spawner: Pick<
+    Level,
+    'enemySpawns' | 'roster' | 'maxAlive' | 'spawnIntervalSteps'
+  >;
+  rng: Rng;
+}
+
+export function createWorld({
+  level,
+  players,
+  seed,
+  reserve,
+}: WorldConfig): World {
+  if (players.length < 1 || players.length > level.playerSpawns.length) {
+    throw new RangeError('Expected one or two players');
+  }
+  return {
+    stepCount: 0,
+    status: 'playing',
+    terrain: Uint8Array.from(
+      level.terrain.join(''),
+      (tile) => terrainCodes[tile],
+    ),
+    base: { cell: { ...level.base }, hp: BASE_HP },
+    tanks: players.map(({ upgrades }, playerIndex): PlayerTank => {
+      const spawn = level.playerSpawns[playerIndex];
+      const x = cellToPixel(spawn.x);
+      const y = cellToPixel(spawn.y);
+      return {
+        kind: 'player',
+        id: playerIndex + 1,
+        playerIndex,
+        x,
+        y,
+        prevX: x,
+        prevY: y,
+        facing: 'up',
+        ...TANK_STATS.player,
+        upgrades: [...upgrades],
+      };
+    }),
+    projectiles: [],
+    reserve,
+    rosterLeft: level.roster.length,
+    playerSpawns: level.playerSpawns.map((cell) => ({ ...cell })),
+    spawner: {
+      enemySpawns: level.enemySpawns.map((cell) => ({ ...cell })),
+      roster: [...level.roster],
+      maxAlive: level.maxAlive,
+      spawnIntervalSteps: level.spawnIntervalSteps,
+    },
+    rng: new Rng(seed),
+  };
+}
