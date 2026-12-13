@@ -8,6 +8,12 @@ import type { World } from './world';
 const enemies = (world: World) =>
   world.tanks.filter((tank) => tank.kind !== 'player');
 
+// Keep combat across the field from ending the level or causing player spawns
+// while the test counts enemy arrivals.
+const dividedField = aLevel().terrain.map(
+  (row) => row.slice(0, 12) + 'S' + row.slice(13),
+);
+
 it('spawns in roster order cycling spawn points', () => {
   const level = aLevel({
     enemySpawns: [
@@ -53,6 +59,7 @@ it.each([1, 2])(
   'never exceeds maxAlive with %i configured players',
   (count) => {
     const level = aLevel({
+      terrain: dividedField,
       enemySpawns: [
         { x: 0, y: 0 },
         { x: 4, y: 0 },
@@ -113,6 +120,7 @@ it.each([30, 150])(
   'announces each spawn one second before at interval %i',
   (interval) => {
     const level = aLevel({
+      terrain: dividedField,
       enemySpawns: [
         { x: 0, y: 0 },
         { x: 4, y: 0 },

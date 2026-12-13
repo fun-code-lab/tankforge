@@ -177,7 +177,7 @@ describe('tank movement', () => {
 
   it('keeps exact positions at every configured speed', () => {
     for (const { speed } of Object.values(TANK_STATS)) {
-      const world = aWorld();
+      const world = aWorld({ level: aLevel({ spawnIntervalSteps: 600 }) });
       const tank = world.tanks[0];
       tank.speed = speed;
       tank.x = 1 / 16;

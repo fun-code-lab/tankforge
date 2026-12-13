@@ -3,6 +3,11 @@ import type { EnemyKind } from './level/types';
 
 export const CORNER_SLIDE_SPEED = 4;
 export const BASE_HP = 3;
+export const NAV_BRICK_COST = 6;
+export const NAV_REFRESH_STEPS = 15;
+export const STUCK_STEPS = 30;
+export const ESCAPE_MIN_STEPS = 30;
+export const ESCAPE_MAX_STEPS = 60;
 export const ENEMY_SPAWN_WARNING_STEPS = STEPS_PER_SECOND;
 export const PLAYER_RESPAWN_STEPS = 2 * STEPS_PER_SECOND;
 export const PLAYER_RESPAWN_INVULNERABILITY_STEPS = 2 * STEPS_PER_SECOND;

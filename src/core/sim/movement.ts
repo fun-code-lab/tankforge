@@ -62,6 +62,19 @@ function clearance(
   return free;
 }
 
+export function canAdvance(
+  world: World,
+  tank: Tank,
+  direction: Direction,
+): boolean {
+  const axis = direction === 'left' || direction === 'right' ? 'x' : 'y';
+  const other = axis === 'x' ? 'y' : 'x';
+  const sign = direction === 'up' || direction === 'left' ? -1 : 1;
+  return (
+    clearance(world, tank, axis, tank[axis], tank[other], sign, tank.speed) > 0
+  );
+}
+
 export function moveTank(world: World, tank: Tank, direction: Direction): void {
   tank.facing = direction;
   const axis = direction === 'left' || direction === 'right' ? 'x' : 'y';
@@ -100,6 +113,13 @@ export function moveTank(world: World, tank: Tank, direction: Direction): void {
     );
     tank[other] += Math.sign(delta) * slide;
   }
+  // A brain can turn at every cell line even when its speed does not divide 32.
+  const offsetAlong = along % CELL_SIZE;
+  const toLine = sign > 0 ? CELL_SIZE - offsetAlong : offsetAlong || CELL_SIZE;
+  const limit =
+    tank.kind !== 'player' && tank.memory
+      ? Math.min(tank.speed, toLine)
+      : tank.speed;
   tank[axis] +=
-    sign * clearance(world, tank, axis, along, tank[other], sign, tank.speed);
+    sign * clearance(world, tank, axis, along, tank[other], sign, limit);
 }

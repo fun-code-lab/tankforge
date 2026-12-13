@@ -1,4 +1,5 @@
 import { BASE_HP, TANK_STATS } from '../balance';
+import type { DistanceField } from '../ai/navigation';
 import { cellToPixel } from '../geometry';
 import type { Cell, Direction } from '../geometry';
 import type { EnemyKind, Level } from '../level/types';
@@ -64,7 +65,18 @@ interface TankBody {
 
 export type PlayerTank = TankBody &
   PlayerSetup & { kind: 'player'; playerIndex: number };
-export type EnemyTank = TankBody & { kind: EnemyKind; command: TankCommand };
+export interface BrainMemory {
+  rng: Rng;
+  spawnedAt: number;
+  blockedSteps: number;
+  escapeUntil: number;
+}
+
+export type EnemyTank = TankBody & {
+  kind: EnemyKind;
+  command: TankCommand;
+  memory?: BrainMemory;
+};
 export type Tank = PlayerTank | EnemyTank;
 
 export function tankBody(
@@ -103,6 +115,9 @@ export interface World {
   stepCount: number;
   status: 'playing' | 'won' | 'lost';
   terrain: Uint8Array;
+  // Bricks cleared since the last navigation refresh still count in that field.
+  pendingNavBricks: number[];
+  navigationFields: Map<number, DistanceField>;
   base: { cell: Cell; hp: number };
   tanks: Tank[];
   projectiles: Projectile[];
@@ -136,6 +151,8 @@ export function createWorld({
   return {
     stepCount: 0,
     status: 'playing',
+    pendingNavBricks: [],
+    navigationFields: new Map(),
     terrain: Uint8Array.from(
       level.terrain.join(''),
       (tile) => terrainCodes[tile],

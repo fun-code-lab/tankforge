@@ -1,3 +1,6 @@
+import { enemyCommand } from '../ai';
+import { refreshNavigation } from '../ai/navigation';
+import { AiView } from '../ai/view';
 import { cellToPixel } from '../geometry';
 import type { SimEvent } from './events';
 import { moveTank } from './movement';
@@ -40,7 +43,13 @@ export function step(
     tank.invulnerabilityLeft = Math.max(0, tank.invulnerabilityLeft - 1);
   }
   advanceSpawns(world, events);
+  refreshNavigation(world);
   const ordered = world.tanks.toSorted(movementOrder);
+  const view = new AiView(world);
+  for (const tank of ordered) {
+    if (tank.kind !== 'player' && tank.hp > 0)
+      tank.command = enemyCommand(tank, view);
+  }
   const firing: Tank[] = [];
   for (const tank of ordered) {
     tank.prevX = tank.x;

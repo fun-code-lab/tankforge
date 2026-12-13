@@ -43,6 +43,7 @@ function hitStrip(
       overlap >= BRICK_STRIP_MIN_OVERLAP
     ) {
       world.terrain[index] = Terrain.empty;
+      world.pendingNavBricks.push(index);
       events.push({
         type: 'cellDestroyed',
         x: cellToPixel(x),

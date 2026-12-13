@@ -65,7 +65,8 @@ it('never overlaps solids in 20000 random steps', () => {
   for (const seed of [0, 1, 727, 8128, 0xffffffff]) {
     const rng = new Rng(seed);
     const world = aWorld({
-      level,
+      // The co-op cap is two. Both slots belong to the scripted movement probes.
+      level: { ...level, maxAlive: 1 },
       seed,
       players: [{ upgrades: [] }, { upgrades: [] }],
     });

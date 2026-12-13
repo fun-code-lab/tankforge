@@ -177,3 +177,19 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 - **Why:** The level format allows intervals shorter than the warning. Keeping the roster in order and checking occupancy immediately before placement prevents overlaps. Debiting the reserve on arrival lets a player with a free spawn use the last life while another spawn is blocked. Fresh tank IDs keep the new tank's projectile limit independent of shots still travelling from its previous life.
 - **Alternatives:** Serialize enemy warnings, skip occupied spawn points, or debit the reserve when the player dies.
 - **Affects:** P1.S5.
+
+### #28 — Navigation refresh and enemy decision points
+
+- **Date:** 2026-12-13 · **Who:** agent (Claude Code/claude-opus-5-5, continuing Codex/GPT-6)
+- **Decision:** Distance fields are cached per goal cell inside the world, but are excluded from `hashWorld`. Destroyed bricks are queued and still count as bricks in every field until the next step that is a multiple of 15. At that step the queue is cleared and every field is rebuilt from the current terrain on demand. So a fresh or a warm cache gives the same field. The base footprint blocks navigation positions unless the base is the goal. Brain-driven enemies clip each move at the next cell line, so a speed that does not divide 32 still reaches aligned positions. On the step an enemy spawns, it does not decide. The stuck rule counts steps with a requested move and no change of position. After 30 of them, it draws a free direction and a duration of 30–60 steps from the enemy RNG.
+- **Why:** SPEC §6.6 limits recomputation to once every 15 steps per goal, and the plan requires that caching does not change the result. Raiders move at 1.5 px/step and would otherwise never stop exactly on a cell line, where §6.6 says brains decide.
+- **Alternatives:** Rebuild a field immediately after any brick is destroyed, with a separate timer per goal. Let brains decide at the nearest line instead of clipping movement.
+- **Affects:** P1.S6, P2.S3, P2.S4.
+
+### #29 — Unit test timeout
+
+- **Date:** 2026-12-13 · **Who:** agent (Claude Code/claude-opus-5-5)
+- **Decision:** `vitest.config.ts` sets `testTimeout` to 60 s. Test assertions and the performance criteria checked inside tests, such as 3,600 steps in under 3 s, stay unchanged.
+- **Why:** An orchestrator verification of P1.S6 ran about nine times slower than an idle run: worker startup took 1.73 s instead of 0.27 s, and the suite took 46 s instead of 5 s. Five CPU-bound tests then passed Vitest's default 5 s limit, and four of them were already in HEAD with the same idle timings (1–2 s). The limit measured host load, not correctness.
+- **Alternatives:** Per-test timeouts, which would mean editing existing tests. Shorter simulations, which would weaken them. Fewer workers, which would not help when the host is loaded by other work.
+- **Affects:** All subtasks (unit suite configuration).

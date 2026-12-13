@@ -3,7 +3,8 @@ import type { World } from './world';
 
 export function hashWorld(world: World): string {
   // Sort record keys, but preserve array order (including the enemy roster).
-  const snapshot = JSON.stringify(world, (_key, value: unknown): unknown => {
+  const snapshot = JSON.stringify(world, (key, value: unknown): unknown => {
+    if (key === 'navigationFields') return undefined;
     if (value instanceof Rng) {
       const { a, b, c, counter } = value.state;
       return [a, b, c, counter];

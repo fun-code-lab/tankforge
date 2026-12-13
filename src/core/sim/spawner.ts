@@ -6,11 +6,31 @@ import {
 import { cellToPixel, overlaps } from '../geometry';
 import type { Cell } from '../geometry';
 import { FOOTPRINT_SIZE } from '../level/types';
+import type { EnemyKind } from '../level/types';
 import type { SimEvent } from './events';
 import { tankBody } from './world';
-import type { Tank, World } from './world';
+import type { EnemyTank, Tank, World } from './world';
 
 const SIZE = cellToPixel(FOOTPRINT_SIZE);
+
+export function createEnemy(
+  world: World,
+  spawn: Cell,
+  kind: EnemyKind,
+): EnemyTank {
+  const id = world.nextTankId++;
+  return {
+    ...tankBody(spawn, id, kind, 'down'),
+    kind,
+    command: { move: null, fire: false },
+    memory: {
+      rng: world.rng.fork('enemy:' + String(id)),
+      spawnedAt: world.stepCount,
+      blockedSteps: 0,
+      escapeUntil: 0,
+    },
+  };
+}
 
 function isOccupied(world: World, spawn: Cell): boolean {
   const footprint = {
@@ -75,15 +95,7 @@ export function advanceSpawns(world: World, events: SimEvent[]): void {
     !isOccupied(world, spawn)
   ) {
     const kind = roster[index];
-    spawnTank(
-      world,
-      {
-        ...tankBody(spawn, world.nextTankId++, kind, 'down'),
-        kind,
-        command: { move: null, fire: false },
-      },
-      events,
-    );
+    spawnTank(world, createEnemy(world, spawn, kind), events);
     announced.shift();
     spawner.nextSpawnStep = world.stepCount + spawnIntervalSteps;
     world.rosterLeft--;

@@ -15,6 +15,10 @@ const activeAreas = coverageAreas.filter(
 export default defineConfig(({ mode }) => ({
   test: {
     environment: 'node',
+    // Simulation and lint tests take 1–2 s on an idle machine. Budgets that
+    // matter are asserted inside the tests; this only stops a loaded host
+    // from failing them on wall-clock time (DECISIONS #29).
+    testTimeout: 60_000,
     include: [mode === 'slow' ? slowFiles : testFiles],
     ...(mode === 'slow' ? { passWithNoTests: true } : { exclude: [slowFiles] }),
     coverage: {
