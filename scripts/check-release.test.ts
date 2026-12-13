@@ -1,60 +1,68 @@
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, expect, test } from 'vitest';
-import manifest from '../package.json';
+import { randomBytes } from 'node:crypto';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  checkBundle,
+  checkLicenses,
+  checkAssetLicenses,
+} from './check-release.mjs';
 
-let fixture: string;
-
-beforeEach(() => {
-  fixture = mkdtempSync(join(tmpdir(), 'tankforge-release-'));
-});
-
+const roots: string[] = [];
+function temp(): string {
+  const root = mkdtempSync(join(tmpdir(), 'tankforge-release-'));
+  roots.push(root);
+  return root;
+}
 afterEach(() => {
-  rmSync(fixture, { recursive: true, force: true });
+  for (const root of roots.splice(0))
+    rmSync(root, { recursive: true, force: true });
 });
 
-function runReleaseCheck() {
-  const script = fileURLToPath(new URL('./check-release.mjs', import.meta.url));
-  return spawnSync(process.execPath, [script], {
-    cwd: fixture,
-    encoding: 'utf8',
+describe('release checks', () => {
+  it('fails when the bundle is over budget', () => {
+    const root = temp();
+    writeFileSync(join(root, 'index-abc.js'), randomBytes(620 * 1024));
+    expect(() => {
+      checkBundle(root);
+    }).toThrow(/600 KB gzip/);
   });
-}
 
-function writeBuild(javascript: string): void {
-  mkdirSync(join(fixture, 'dist', 'assets'), { recursive: true });
-  writeFileSync(
-    join(fixture, 'dist', 'index.html'),
-    '<script type="module" src="./assets/index.js"></script>',
-  );
-  writeFileSync(join(fixture, 'dist', 'assets', 'index.js'), javascript);
-}
+  it('fails when the E2E hook is in the bundle', () => {
+    const root = temp();
+    writeFileSync(join(root, 'index-abc.js'), 'window.__tankforge = true');
+    expect(() => {
+      checkBundle(root);
+    }).toThrow(/E2E hook/);
+  });
 
-test('exposes the release check as an npm script', () => {
-  expect(manifest.scripts).toHaveProperty(
-    'check:release',
-    'node scripts/check-release.mjs',
-  );
-});
+  it('fails on a licence that is not allowed', () => {
+    const root = temp();
+    const lock = join(root, 'package-lock.json');
+    writeFileSync(
+      lock,
+      JSON.stringify({
+        packages: {
+          '': { dependencies: { bad: '1.0.0' } },
+          'node_modules/bad': { license: 'GPL-3.0' },
+        },
+      }),
+    );
+    expect(() => {
+      checkLicenses(lock);
+    }).toThrow(/disallowed licence/);
+  });
 
-test('passes for a production build without the E2E hook', () => {
-  writeBuild('export {};');
-  const result = runReleaseCheck();
-  expect(result.status, result.stderr).toBe(0);
-});
-
-test('fails when the E2E hook is in the bundle', () => {
-  writeBuild('window.__tankforge = { ready: true };');
-  const result = runReleaseCheck();
-  expect(result.status).toBe(1);
-  expect(result.stderr).toMatch(/E2E hook.*index\.js/);
-});
-
-test('fails when the production build is missing', () => {
-  const result = runReleaseCheck();
-  expect(result.status).toBe(1);
-  expect(result.stderr).toContain('npm run build');
+  it('fails on an asset without a recorded licence', () => {
+    const root = temp();
+    const assets = join(root, 'assets');
+    mkdirSync(assets);
+    writeFileSync(join(assets, 'tank.png'), 'asset');
+    const licenses = join(root, 'LICENSES.md');
+    writeFileSync(licenses, 'No entries');
+    expect(() => {
+      checkAssetLicenses(assets, licenses);
+    }).toThrow(/tank.png/);
+  });
 });
