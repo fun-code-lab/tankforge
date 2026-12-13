@@ -1,11 +1,11 @@
 # Progress
-Last updated: 2026-12-13 (P1.S7 complete)
+Last updated: 2026-12-13 (P1.S8 complete)
 
 ## Phases
 | Phase | Status | Done / Total |
 |---|---|---|
 | P0 Scaffolding | DONE | 3/3 |
-| P1 Prototype | IN_PROGRESS | 7/10 |
+| P1 Prototype | IN_PROGRESS | 8/10 |
 | P2 MVP | TODO | 0/13 |
 | P3 Editor and sharing | TODO | 0/8 |
 
@@ -22,7 +22,7 @@ Last updated: 2026-12-13 (P1.S7 complete)
 | P1.S5 | Enemy spawning, lives and outcome | DONE | P1.S4 | 14/14 | Verified spawn order, warnings, caps and occupancy, shared-reserve respawns, continued play with one player out, loss precedence and terminal freeze. Determinism matched over 3,600 active steps. Focused 14/14 and full suite 76/76. Lint, typecheck and build passed. |
 | P1.S6 | Navigation and raider AI | DONE | P1.S5 | 12/12 | Bucketed distance fields per goal, cached in the world and refreshed every 15 steps after brick loss (DECISIONS #28). Raider brain, AiView without the forest rule, type-to-brain table and stuck rule complete. With 10 seeds on the prototype, raiders destroyed the undefended base in under 90 s, and none stayed in one cell for over 5 s while it had a route. A warm and an empty cache gave identical events and hashes. 3,600 steps with 8 raiders took about 0.25 s. Focused 12/12 and full suite 88/88. Lint, typecheck and build passed. The first verification hit Vitest's default 5 s timeout on a host about nine times slower than usual. testTimeout is now 60 s (DECISIONS #29), with all assertions unchanged. |
 | P1.S7 | Keyboard and gamepad input | DONE | P1.S1 | 11/11 | KeyboardInput (both layouts, last-pressed priority, tap latch, blur release, editable targets ignored, preventDefault only while playing), GamepadReader (dead zone 0.4, hysteresis 0.15, non-standard fallback) and Devices (menu presses, per-player bindings) in src/input. Focused 11/11 and full suite 99/99. Lint, typecheck and build passed. No E2E in this subtask. |
-| P1.S8 | Field renderer | TODO | P0.S2, P1.S5 | — |  |
+| P1.S8 | Field renderer | DONE | P0.S2, P1.S5 | 7/7 | src/render: texture-keys (typed keys), palette, textures (Graphics-generated, one painter per key), view-sync (pure view bookkeeping, interpolation, blink, spawn markers, terrain diff), tank-view, field-renderer (layers by depth, only changed terrain cells redrawn, reset on a new world) and field-scene (FieldHandle: show/clear/objectCount/readPixel). E2E hook gained start({level, seed}), advance(steps), objectCount() and pixel(x, y); P1.S9 completes it. Unit 5/5 (full suite 104/104); E2E field.spec.ts 2/2 in Chromium and Firefox (full e2e 10/10). 20 restarts kept 7 objects. Screenshot checked: distinct silhouettes for all tank types, player stripes, base pips, spawn marker. Lint, typecheck, build and check:release passed. |
 | P1.S9 | Game session, HUD and basic screens | TODO | P1.S6, P1.S7, P1.S8 | — |  |
 | P1.S10 | Game feel: sound, effects and tuning | TODO | P1.S9 | — |  |
 | P2.S1 | Upgrade catalogue and tank statistics | TODO | P1.S10 | — |  |
