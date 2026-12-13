@@ -131,3 +131,10 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 - **Why:** Vite builds from an HTML entry, and the specified test layout uses co-located test files.
 - **Alternatives:** A separate build-only entry or moving all tests outside the source tree.
 - **Affects:** P0.S1.
+
+### #22 — Production E2E-hook check at the browser gate
+- **Date:** 2026-12-13 · **Who:** agent (Codex/GPT-6)
+- **Decision:** Register `npm run check:release` in P0.S2 and scan the production build for the E2E-only hook. A missing build is an error. P0.S3 adds the bundle budget and licence checks to the same command.
+- **Why:** The orchestrator uses the full phase gate for deferred browser verification, so it already invokes this command while verifying P0.S2. Keeping the test hook out of production can be enforced at this point.
+- **Alternatives:** Change the protected orchestrator gate, or bring the budget, licence, and publishing work forward into P0.S2.
+- **Affects:** P0.S2, P0.S3.

@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.core.json",
+  "compilerOptions": {
+    "noResolve": true
+  },
+  "include": ["../../src/core/web-globals.d.ts"]
+}

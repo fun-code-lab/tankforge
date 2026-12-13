@@ -4,10 +4,21 @@ import { expect, test } from 'vitest';
 
 const eslint = new ESLint({
   cwd: fileURLToPath(new URL('..', import.meta.url)),
+  overrideConfig: {
+    languageOptions: {
+      // Check the snippets with the production lint rules and an isolated
+      // TypeScript project, so a forbidden import cannot load Phaser's types.
+      parserOptions: {
+        project: ['./tests/fixtures/tsconfig.layering.json'],
+        // Read lintText's in-memory source even when CI=true.
+        disallowAutomaticSingleRunInference: true,
+      },
+    },
+  },
 });
 
 async function lintCore(source: string) {
-  // Use an existing core path so typed linting loads the DOM-free project.
+  // Use a core path to exercise the directory-specific lint rules.
   const [result] = await eslint.lintText(source, {
     filePath: 'src/core/web-globals.d.ts',
   });
