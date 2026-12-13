@@ -169,3 +169,11 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 - **Why:** Two touching tanks can both fire before either shot moves. Both projectiles already touch at their muzzles, so FR-2's cancellation rule applies there too.
 - **Alternative:** Resolve body damage first, letting a simultaneous pair of touching projectiles damage both tanks.
 - **Affects:** P1.S4.
+
+### #27 — Spawn timing and shared reserve contention
+
+- **Date:** 2026-12-13 · **Who:** agent (Codex/GPT-6)
+- **Decision:** Time the first enemy arrival for the level interval, with enough time for a full warning. At short intervals, warnings can overlap and each warning reserves a slot under the alive cap. An occupied point extends the warning until it clears, and subsequent arrivals remain spaced by at least the level interval. Eligible player respawns use the reserve in death order, with player index breaking ties. A blocked player spawn waits without consuming a life. Each respawn has a fresh tank ID and retains its player index and upgrades.
+- **Why:** The level format allows intervals shorter than the warning. Keeping the roster in order and checking occupancy immediately before placement prevents overlaps. Debiting the reserve on arrival lets a player with a free spawn use the last life while another spawn is blocked. Fresh tank IDs keep the new tank's projectile limit independent of shots still travelling from its previous life.
+- **Alternatives:** Serialize enemy warnings, skip occupied spawn points, or debit the reserve when the player dies.
+- **Affects:** P1.S5.

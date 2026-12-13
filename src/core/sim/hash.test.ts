@@ -40,6 +40,13 @@ it('changes when any part of the world changes', () => {
     },
     interval: (w) => w.spawner.spawnIntervalSteps++,
     maxAlive: (w) => w.spawner.maxAlive++,
+    nextSpawnStep: (w) => w.spawner.nextSpawnStep++,
+    announced: (w) => w.spawner.announced.push(150),
+    playerCount: (w) => w.playerCount++,
+    pendingRespawn: (w) => {
+      w.pendingRespawns.push({ playerIndex: 0, upgrades: [], readyAt: 120 });
+    },
+    nextTankId: (w) => w.nextTankId++,
     id: (w) => w.tanks[1].id++,
     tankX: (w) => w.tanks[1].x++,
     tankY: (w) => w.tanks[1].y++,

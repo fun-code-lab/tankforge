@@ -1,7 +1,11 @@
+import { STEPS_PER_SECOND } from './fixed-step';
 import type { EnemyKind } from './level/types';
 
 export const CORNER_SLIDE_SPEED = 4;
 export const BASE_HP = 3;
+export const ENEMY_SPAWN_WARNING_STEPS = STEPS_PER_SECOND;
+export const PLAYER_RESPAWN_STEPS = 2 * STEPS_PER_SECOND;
+export const PLAYER_RESPAWN_INVULNERABILITY_STEPS = 2 * STEPS_PER_SECOND;
 export const PROJECTILE_SIZE = 8;
 export const MAX_PROJECTILE_SUBSTEP = 4;
 export const BRICK_STRIP_MIN_OVERLAP = 8;

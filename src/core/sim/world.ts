@@ -67,6 +67,27 @@ export type PlayerTank = TankBody &
 export type EnemyTank = TankBody & { kind: EnemyKind; command: TankCommand };
 export type Tank = PlayerTank | EnemyTank;
 
+export function tankBody(
+  spawn: Cell,
+  id: number,
+  kind: Tank['kind'],
+  facing: Direction,
+): TankBody {
+  const x = cellToPixel(spawn.x);
+  const y = cellToPixel(spawn.y);
+  return {
+    id,
+    x,
+    y,
+    prevX: x,
+    prevY: y,
+    facing,
+    ...TANK_STATS[kind],
+    cooldownLeft: 0,
+    invulnerabilityLeft: 0,
+  };
+}
+
 export interface Projectile {
   id: number;
   ownerId: number;
@@ -85,14 +106,21 @@ export interface World {
   base: { cell: Cell; hp: number };
   tanks: Tank[];
   projectiles: Projectile[];
+  nextTankId: number;
   nextProjectileId: number;
   reserve: number;
   rosterLeft: number;
+  playerCount: number;
   playerSpawns: Cell[];
+  pendingRespawns: {
+    playerIndex: number;
+    upgrades: readonly UpgradeId[];
+    readyAt: number;
+  }[];
   spawner: Pick<
     Level,
     'enemySpawns' | 'roster' | 'maxAlive' | 'spawnIntervalSteps'
-  >;
+  > & { nextSpawnStep: number; announced: number[] };
   rng: Rng;
 }
 
@@ -113,35 +141,32 @@ export function createWorld({
       (tile) => terrainCodes[tile],
     ),
     base: { cell: { ...level.base }, hp: BASE_HP },
-    tanks: players.map(({ upgrades }, playerIndex): PlayerTank => {
-      const spawn = level.playerSpawns[playerIndex];
-      const x = cellToPixel(spawn.x);
-      const y = cellToPixel(spawn.y);
-      return {
-        kind: 'player',
-        id: playerIndex + 1,
-        playerIndex,
-        x,
-        y,
-        prevX: x,
-        prevY: y,
-        facing: 'up',
-        ...TANK_STATS.player,
-        cooldownLeft: 0,
-        invulnerabilityLeft: 0,
-        upgrades: [...upgrades],
-      };
-    }),
+    tanks: players.map(({ upgrades }, playerIndex): PlayerTank => ({
+      ...tankBody(
+        level.playerSpawns[playerIndex],
+        playerIndex + 1,
+        'player',
+        'up',
+      ),
+      kind: 'player',
+      playerIndex,
+      upgrades: [...upgrades],
+    })),
     projectiles: [],
+    nextTankId: players.length + 1,
     nextProjectileId: 1,
     reserve,
     rosterLeft: level.roster.length,
+    playerCount: players.length,
     playerSpawns: level.playerSpawns.map((cell) => ({ ...cell })),
+    pendingRespawns: [],
     spawner: {
       enemySpawns: level.enemySpawns.map((cell) => ({ ...cell })),
       roster: [...level.roster],
       maxAlive: level.maxAlive,
       spawnIntervalSteps: level.spawnIntervalSteps,
+      nextSpawnStep: level.spawnIntervalSteps,
+      announced: [],
     },
     rng: new Rng(seed),
   };

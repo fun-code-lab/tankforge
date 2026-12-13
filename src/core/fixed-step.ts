@@ -1,4 +1,4 @@
-const STEPS_PER_SECOND = 60;
+export const STEPS_PER_SECOND = 60;
 const MAX_STEPS_PER_FRAME = 5;
 const UNITS_PER_STEP = 1000;
 const ROUNDING_TOLERANCE = 1e-9;

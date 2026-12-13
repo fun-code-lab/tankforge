@@ -1,12 +1,31 @@
+import { cellToPixel } from '../geometry';
 import type { SimEvent } from './events';
 import { moveTank } from './movement';
 import { fireTank, moveProjectiles } from './projectiles';
+import { advanceSpawns, removeDestroyedTanks } from './spawner';
 import type { PlayerInput, Tank, World } from './world';
 
 function movementOrder(a: Tank, b: Tank): number {
   if (a.kind === 'player')
     return b.kind === 'player' ? a.playerIndex - b.playerIndex : -1;
   return b.kind === 'player' ? 1 : a.id - b.id;
+}
+
+function evaluateOutcome(world: World, events: SimEvent[]): void {
+  const lost =
+    world.base.hp <= 0 ||
+    (world.reserve === 0 &&
+      !world.tanks.some((tank) => tank.kind === 'player'));
+  const won =
+    world.rosterLeft === 0 &&
+    world.tanks.every((tank) => tank.kind === 'player');
+  if (!lost && !won) return;
+  world.status = lost ? 'lost' : 'won';
+  events.push({
+    type: lost ? 'levelLost' : 'levelWon',
+    x: cellToPixel(world.base.cell.x),
+    y: cellToPixel(world.base.cell.y),
+  });
 }
 
 export function step(
@@ -16,11 +35,12 @@ export function step(
   if (world.status !== 'playing') return [];
   world.stepCount++;
   const events: SimEvent[] = [];
-  const ordered = world.tanks.toSorted(movementOrder);
-  for (const tank of ordered) {
+  for (const tank of world.tanks) {
     tank.cooldownLeft = Math.max(0, tank.cooldownLeft - 1);
     tank.invulnerabilityLeft = Math.max(0, tank.invulnerabilityLeft - 1);
   }
+  advanceSpawns(world, events);
+  const ordered = world.tanks.toSorted(movementOrder);
   const firing: Tank[] = [];
   for (const tank of ordered) {
     tank.prevX = tank.x;
@@ -33,5 +53,7 @@ export function step(
   }
   for (const tank of firing) fireTank(world, tank, events);
   moveProjectiles(world, events);
+  removeDestroyedTanks(world, ordered);
+  evaluateOutcome(world, events);
   return events;
 }
