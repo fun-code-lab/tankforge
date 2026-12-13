@@ -1,15 +1,19 @@
-import { step } from '../core/sim/step';
-import { createWorld } from '../core/sim/world';
-import type { World } from '../core/sim/world';
 import { validateLevel } from '../core/level/validate';
+import type { PlayerInput } from '../core/sim/world';
 import type { FieldHandle, Rgba } from '../render/field-scene';
+import type { App, AppSnapshot } from './app';
 
 interface TankForgeHook {
   ready: true;
-  /** Loads a level with one player and draws it. P1.S9 routes this through the session. */
-  start(options: { level: unknown; seed: number }): void;
-  /** Runs simulation steps with no input, then draws the result. */
-  advance(steps: number): void;
+  /**
+   * Starts a level and draws it. The simulation advances only through
+   * `advance`, so a test controls time exactly. Menus still react to keys.
+   */
+  start(options: { level: unknown; seed: number; players?: 1 | 2 }): void;
+  /** Runs simulation steps with the same inputs on each, then draws the result. */
+  advance(steps: number, inputs?: readonly PlayerInput[]): void;
+  /** Screen, session state and the main numbers of the current world. */
+  state(): AppSnapshot;
   objectCount(): number;
   pixel(x: number, y: number): Promise<Rgba>;
 }
@@ -20,26 +24,18 @@ declare global {
   }
 }
 
-export function installE2eHook(field: FieldHandle): void {
-  let world: World | null = null;
+export function installE2eHook(app: App, field: FieldHandle): void {
   window.__tankforge = {
     ready: true,
-    start: ({ level, seed }) => {
+    start: ({ level, seed, players }) => {
       const result = validateLevel(level);
       if (!result.ok) throw new Error('Invalid level');
-      world = createWorld({
-        level: result.level,
-        players: [{ upgrades: [] }],
-        seed,
-        reserve: 2,
-      });
-      field.show(world);
+      app.start({ level: result.level, seed, players, realTime: false });
     },
-    advance: (steps) => {
-      if (!world) throw new Error('No level started');
-      for (let index = 0; index < steps; index++)
-        step(world, [{ move: null, fire: false }]);
+    advance: (steps, inputs) => {
+      app.advance(steps, inputs);
     },
+    state: () => app.snapshot(),
     objectCount: () => field.objectCount(),
     pixel: (x, y) => field.readPixel(x, y),
   };

@@ -193,3 +193,11 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 - **Why:** An orchestrator verification of P1.S6 ran about nine times slower than an idle run: worker startup took 1.73 s instead of 0.27 s, and the suite took 46 s instead of 5 s. Five CPU-bound tests then passed Vitest's default 5 s limit, and four of them were already in HEAD with the same idle timings (1–2 s). The limit measured host load, not correctness.
 - **Alternatives:** Per-test timeouts, which would mean editing existing tests. Shorter simulations, which would weaken them. Fewer workers, which would not help when the host is loaded by other work.
 - **Affects:** All subtasks (unit suite configuration).
+
+### #30 — One Playwright worker
+
+- **Date:** 2026-12-13 · **Who:** agent (Claude Code/claude-sonnet-5-5)
+- **Decision:** `playwright.config.ts` sets `workers: 1`. No test assertion changed.
+- **Why:** Chromium and Firefox render the Phaser canvas with software WebGL (SwiftShader), which is CPU-bound. Two pages rendering at once starve each other, so steps that depend on animation frames (pause, resume, keyboard movement) time out intermittently. One worker made the 16 E2E tests pass in Chromium and Firefox.
+- **Alternatives:** Longer timeouts, which would hide the starvation. Running only one browser, which would drop required coverage.
+- **Affects:** All subtasks with E2E tests.

@@ -1,13 +1,50 @@
 import './ui/styles.css';
+import { App } from './app/app';
+import { createFocus, createFrames } from './app/browser';
 import { PRODUCT_NAME } from './app/config';
 import { installE2eHook } from './app/e2e-hook';
+import { validateLevel } from './core/level/validate';
+import { getLanguage, pickLanguage, setLanguage } from './i18n';
+import { Devices } from './input/devices';
+import { KeyboardInput } from './input/keyboard';
+import prototype from './levels/prototype.json';
 import { startField } from './render/field-scene';
 
 document.title = PRODUCT_NAME;
+setLanguage(pickLanguage(navigator.languages));
+document.documentElement.lang = getLanguage();
 
-startField(
-  'field',
-  import.meta.env.PROD && import.meta.env.MODE === 'e2e'
-    ? installE2eHook
-    : undefined,
-);
+const checked = validateLevel(prototype);
+if (!checked.ok) throw new Error('The prototype level is invalid');
+const firstLevel = checked.level;
+
+let app: App | null = null;
+const isPlaying = (): boolean => app?.isPlaying() ?? false;
+const keyboard = new KeyboardInput(window, { isPlaying, blurTarget: window });
+const devices = new Devices({
+  keyboard,
+  getGamepads: () => navigator.getGamepads(),
+  isPlaying,
+});
+const ui = document.getElementById('ui');
+if (!ui) throw new Error('The page has no #ui element');
+
+startField('field', (field) => {
+  app = new App({
+    doc: document,
+    ui,
+    field,
+    devices,
+    frames: createFrames(window),
+    focus: createFocus(window, document),
+    resetInput: () => {
+      keyboard.releaseAll();
+    },
+    firstLevel,
+    nextSeed: () => Math.floor(Math.random() * 2 ** 32),
+  });
+  app.showTitle();
+  if (import.meta.env.PROD && import.meta.env.MODE === 'e2e') {
+    installE2eHook(app, field);
+  }
+});

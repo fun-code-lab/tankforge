@@ -48,3 +48,7 @@ export const TANK_STATS = {
     liveVolleys: number;
   }
 >;
+
+/** Shared respawn reserve at the start of a level (DECISIONS #8). */
+export const RESERVE_ONE_PLAYER = 2;
+export const RESERVE_TWO_PLAYERS = 4;
