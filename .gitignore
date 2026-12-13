@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-e2e/
+coverage/
+test-results/
+playwright-report/
+.vite/
+.orchestrator/
+assets-src/*.zip
+*.log
+.DS_Store
+__pycache__/

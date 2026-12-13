@@ -1,0 +1,119 @@
+# TankForge — Decisions
+
+Append-only. Each entry records the date, the decision, why, the alternatives considered, who decided and the affected subtasks. Agents append new entries during execution (`Who: agent (<tool>/<model>)`). To change a decision, add a new entry that supersedes it.
+
+---
+
+### #1 — Name: TankForge
+- **Date:** 2026-12-13 · **Who:** user
+- **Context:** The first name, "Tank Blitz", is used on Steam by a 2D top-down tank shooter ("Tank Blitz: Underdog Division") and is close to "World of Tanks Blitz".
+- **Decision:** TankForge. A web search found no game with that name. Trademark registers were **not** checked.
+- **Alternatives:** SteelStorm (taken by the "Steel Storm" top-down shooters), TreadMates.
+- **Affects:** all. The product name is written once, in `src/app/config.ts`, and read from there.
+
+### #2 — Reduced scope in three deliveries
+- **Date:** 2026-12-13 · **Who:** user
+- **Decision:** Prototype, MVP, editor. One player tank; variety comes from upgrades. Everything listed in SPEC §1 "Out of scope" stays out.
+- **Alternatives:** The original six-phase proposal (7 tank classes, 9 enemies, bosses, events, replays, achievements).
+- **Affects:** all.
+
+### #3 — TypeScript, Phaser 4 and Vite; no UI framework
+- **Date:** 2026-12-13 · **Who:** user (stack), agent (versions)
+- **Decision:** Phaser 4.3, Vite 8.4, Vitest 5.1, Playwright 1.66, **TypeScript 6.0**. Written from scratch: the `jstank2016` repository is not used as a base.
+- **Why:** Phaser's own guidance is to start new projects on Phaser 4. TypeScript 7 is out, but `typescript-eslint` 8.75 supports only versions below 6.1.
+- **Alternatives:** Phaser 3 (more examples, no longer recommended for new projects), converting `jstank2016` (its art, language and structure would all be replaced).
+- **Affects:** P0.S1.
+
+### #4 — Own deterministic simulation; Phaser only draws
+- **Date:** 2026-12-13 · **Who:** user
+- **Decision:** `src/core` simulates at 60 fixed steps per second with a seeded generator, with no Phaser or DOM.
+- **Why:** Agents can play and verify whole levels in milliseconds, without a browser. Movement on a grid with exact cornering is also simpler than bending a physics engine to it.
+- **Alternatives:** Phaser Arcade Physics (quicker start, needs a browser to test, results vary with the frame rate).
+- **Affects:** all of P1 and P2.
+
+### #5 — Menus and HUD in HTML; input and audio outside Phaser
+- **Date:** 2026-12-13 · **Who:** agent (assumption, consistent with #4)
+- **Decision:** Screens and HUD are plain HTML/CSS over the canvas. Keyboard uses DOM events, gamepads use the Gamepad API directly, sound uses ZzFX.
+- **Why:** Accessible, translatable, and testable by role with Playwright. Canvas text is none of those.
+- **Alternatives:** Menus drawn in Phaser (opaque to tests and screen readers), React or Angular.
+- **Affects:** P1.S7, P1.S9, P1.S10, P2.S7–S9, P3.
+
+### #6 — Four-direction movement
+- **Date:** 2026-12-13 · **Who:** user
+- **Decision:** 4 directions, firing where the tank faces, with cornering assist.
+- **Alternatives:** 8 directions, independent turret.
+- **Affects:** P1.S3, P1.S6, P1.S7.
+
+### #7 — Field of 36×20 cells, fixed
+- **Date:** 2026-12-13 · **Who:** agent (assumption)
+- **Decision:** 36×20 cells of 32 px; tanks take 2×2. The whole field is always visible, with an HUD bar of 80 px above it (1152×720 in total).
+- **Why:** Landscape shape for monitors and TVs, no scrolling or split screen in co-op, and clearly unlike Battle City's square field.
+- **Affects:** P1.S2, P1.S8, P3.
+
+### #8 — Defeat, reserve and retry
+- **Date:** 2026-12-13 · **Who:** user (rules), agent (numbers)
+- **Decision:** Base destroyed or no tanks left loses the level. Retrying keeps the upgrades and sets the score to 0. Base with 3 hit points; shared reserve of 2 respawns (one player) or 4 (two players). No friendly fire, and players cannot damage the base.
+- **Affects:** P1.S4, P1.S5, P2.S5.
+
+### #9 — Autosave per level, no save codes
+- **Date:** 2026-12-13 · **Who:** user
+- **Decision:** The run is saved in `localStorage` at the start of each level. No mid-level save and no continuation codes.
+- **Affects:** P2.S6.
+
+### #10 — Levels shared as links, treated as untrusted
+- **Date:** 2026-12-13 · **Who:** user
+- **Decision:** The whole level travels in the URL fragment (it never reaches a server). Compression uses the browser's `CompressionStream`, with no library. Size limits and the same validator as everything else.
+- **Alternatives:** Codes to copy and paste (more steps for the player), JSON files.
+- **Affects:** P3.S2, P3.S7.
+
+### #11 — Ricochet turns 90° towards the nearest enemy
+- **Date:** 2026-12-13 · **Who:** agent (assumption)
+- **Context:** With 4 directions, a real bounce would send the shot straight back along its own line, which is useless.
+- **Decision:** It turns 90° towards the side of the nearest enemy (SPEC §6.5).
+- **Affects:** P2.S2.
+
+### #12 — Art: generated shapes first, Kenney's CC0 pack later
+- **Date:** 2026-12-13 · **Who:** user
+- **Decision:** The game starts with textures drawn by code. P2.S12 replaces them with Kenney's "Top-down Tanks Redux" (CC0). **The user** downloads `kenney_topdownTanksRedux.zip` from https://kenney-assets.itch.io/top-down-tanks-redux into `assets-src/` (git-ignored). Agents do not download it.
+- **If the file is missing:** P2.S12 is marked `BLOCKED` with that reason. It is not a stop condition, and no other subtask depends on it.
+- **Affects:** P1.S8, P2.S12.
+
+### #13 — The user plays before each new phase
+- **Date:** 2026-12-13 · **Who:** user
+- **Decision:** Run the orchestrator phase by phase. At the end of P1 the user plays the prototype and decides whether to adjust it before P2; the same at the end of P2. The notes become new subtasks or balance changes.
+- **Why:** No test can tell whether a game is fun, and everything else is built on that.
+- **Affects:** P1, P2.
+
+### #14 — Languages: English and Spanish
+- **Date:** 2026-12-13 · **Who:** user
+- **Decision:** Interface in `en` and `es`; code and documentation in English.
+- **Affects:** every subtask with visible text.
+
+### #15 — Tools: Codex, then Gemini, then Claude Code
+- **Date:** 2026-12-13 · **Who:** user
+- **Decision:** `provider_order: ["codex", "gemini", "claude"]`. T1 subtasks are reviewed by the next available tool.
+- **Affects:** execution.
+
+### #16 — Model matrix checked against the user's accounts
+- **Date:** 2026-12-13 · **Who:** agent
+- **Decision:**
+  - Codex: `gpt-6.2-astra` / `gpt-6.2-sol` / `gpt-6-luna`. `gpt-6.3-astra` is rejected with this ChatGPT account. The others are listed by the installed CLI and were accepted on 2026-12-12 (DevBench DECISIONS #22); today's probe hit the usage limit.
+  - Gemini: `gemini-4-hydrogen` / `gemini-3.8-flash` / `gemini-3.5-flash-lite`. All three answered on 2026-12-13. `gemini-4-carbon` and `gemini-3.1-pro-preview` have a limit of 0 on the free tier.
+  - Claude Code: `claude-opus-5-5` / `claude-sonnet-5-5` / `claude-haiku-5-5`.
+- **Consequence:** Gemini's T1 is a Flash-class model. Subtasks are small and precisely specified for that reason, and T1 work is reviewed by a second tool.
+- **Affects:** all.
+
+### #17 — Gemini runs with `--skip-trust`
+- **Date:** 2026-12-13 · **Who:** agent
+- **Context:** Tested: without it, Gemini CLI 0.71.1 refuses to run unattended in a folder that has not been trusted (exit code 55).
+- **Decision:** The flag is in the `gemini` command of `orchestrator.json`.
+- **Affects:** execution.
+
+### #18 — Git and publishing
+- **Date:** 2026-12-13 · **Who:** user
+- **Decision:** The orchestrator makes one commit per verified subtask, without `Co-Authored-By`. Nobody pushes or publishes except the user. The GitHub Pages workflow runs only when started by hand.
+- **Affects:** P0.S3, execution.
+
+### #19 — MIT licence
+- **Date:** 2026-12-13 · **Who:** user
+- **Affects:** P0.S1, P0.S3.

@@ -1,0 +1,74 @@
+{
+  "plan": "docs/specs/PLAN.md",
+  "progress": "docs/specs/PROGRESS.md",
+  "stop_file": "docs/specs/STOP.md",
+  "log_dir": ".orchestrator/logs",
+  "unit_test_command": [
+    "npm run lint",
+    "npm run typecheck",
+    "npm test"
+  ],
+  "phase_test_command": [
+    "npm run lint",
+    "npm run typecheck",
+    "npm run test:coverage",
+    "npm run test:slow",
+    "npm run build",
+    "npm run e2e",
+    "npm run check:release"
+  ],
+  "final_test_command": [
+    "npm ci",
+    "npm run lint",
+    "npm run typecheck",
+    "npm run test:coverage",
+    "npm run test:slow",
+    "npm run build",
+    "npm run e2e",
+    "npm run check:release"
+  ],
+  "max_attempts": 3,
+  "timeout_minutes": 60,
+  "test_timeout_minutes": 30,
+  "default_provider": "codex",
+  "provider_order": ["codex", "gemini", "claude"],
+  "review": {
+    "tiers": ["T1"]
+  },
+  "git": {
+    "commit": true,
+    "init_if_missing": true,
+    "commit_blocked": true,
+    "co_authored_by": null
+  },
+  "exclude_dirs": [
+    "node_modules", "dist", "dist-e2e", "build", "target", "out", "bin", "obj",
+    ".git", ".svn", ".orchestrator", ".vite", ".idea", ".vscode", ".venv", "venv",
+    "__pycache__", ".pytest_cache", "test-results", "playwright-report", "coverage"
+  ],
+  "providers": {
+    "codex": {
+      "command": [
+        "codex", "exec",
+        "--skip-git-repo-check",
+        "--model", "{model}",
+        "{effort_args}",
+        "--sandbox", "workspace-write",
+        "-c", "sandbox_workspace_write.network_access=true",
+        "-"
+      ],
+      "effort_args": {
+        "max": ["-c", "model_reasoning_effort=xhigh"]
+      }
+    },
+    "gemini": {
+      "command": [
+        "gemini", "--skip-trust",
+        "-p", "Follow the task instructions provided on standard input.",
+        "--model", "{model}",
+        "{effort_args}",
+        "--approval-mode", "yolo"
+      ]
+    }
+  }
+}

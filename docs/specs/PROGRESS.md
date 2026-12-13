@@ -1,0 +1,51 @@
+# Progress
+
+Last updated: 2026-12-13 (specification written)
+
+## Phases
+| Phase | Status | Done / Total |
+|---|---|---|
+| P0 Scaffolding | TODO | 0/3 |
+| P1 Prototype | TODO | 0/10 |
+| P2 MVP | TODO | 0/13 |
+| P3 Editor and sharing | TODO | 0/8 |
+
+## Subtasks
+| ID | Title | Status | Depends on | Tests (pass/total) | Notes |
+|---|---|---|---|---|---|
+| P0.S1 | Workspace, layering and unit-test harness | TODO | — | — |  |
+| P0.S2 | Phaser canvas, E2E harness and CSP | TODO | P0.S1 | — |  |
+| P0.S3 | CI, publishing workflow and release checks | TODO | P0.S2 | — |  |
+| P1.S1 | Geometry, random generator and fixed-step loop | TODO | P0.S1 | — |  |
+| P1.S2 | Level format and validation | TODO | P1.S1 | — |  |
+| P1.S3 | World and tank movement | TODO | P1.S2 | — |  |
+| P1.S4 | Projectiles, destruction and damage | TODO | P1.S3 | — |  |
+| P1.S5 | Enemy spawning, lives and outcome | TODO | P1.S4 | — |  |
+| P1.S6 | Navigation and raider AI | TODO | P1.S5 | — |  |
+| P1.S7 | Keyboard and gamepad input | TODO | P1.S1 | — |  |
+| P1.S8 | Field renderer | TODO | P0.S2, P1.S5 | — |  |
+| P1.S9 | Game session, HUD and basic screens | TODO | P1.S6, P1.S7, P1.S8 | — |  |
+| P1.S10 | Game feel: sound, effects and tuning | TODO | P1.S9 | — |  |
+| P2.S1 | Upgrade catalogue and tank statistics | TODO | P1.S10 | — |  |
+| P2.S2 | Projectile upgrades | TODO | P2.S1 | — |  |
+| P2.S3 | Hunter AI and forest cover | TODO | P1.S10 | — |  |
+| P2.S4 | Sniper AI | TODO | P2.S3 | — |  |
+| P2.S5 | Run, score and retries | TODO | P2.S1 | — |  |
+| P2.S6 | Storage, autosave and settings | TODO | P2.S5 | — |  |
+| P2.S7 | Menus, settings and navigation without a mouse | TODO | P2.S6 | — |  |
+| P2.S8 | Two players: joining and devices | TODO | P2.S7 | — |  |
+| P2.S9 | Campaign flow | TODO | P2.S2, P2.S5, P2.S8 | — |  |
+| P2.S10 | Reachability checks and campaign simulator | TODO | P2.S2, P2.S4 | — |  |
+| P2.S11 | The eight levels and their balance | TODO | P2.S9, P2.S10 | — |  |
+| P2.S12 | Final art | TODO | P2.S4, P2.S8 | — | Needs `assets-src/kenney_topdownTanksRedux.zip` (DECISIONS #12) |
+| P2.S13 | MVP polish and regression baseline | TODO | P2.S11 | — |  |
+| P3.S1 | Editor document | TODO | P2.S13 | — |  |
+| P3.S2 | Link codec | TODO | P2.S13 | — |  |
+| P3.S3 | Editor screen | TODO | P3.S1 | — |  |
+| P3.S4 | Enemies panel and live validation | TODO | P3.S3 | — |  |
+| P3.S5 | Playtest from the editor | TODO | P3.S4 | — |  |
+| P3.S6 | Level library | TODO | P3.S4 | — |  |
+| P3.S7 | Sharing by link | TODO | P3.S2, P3.S5, P3.S6 | — |  |
+| P3.S8 | Final review and documentation | TODO | P3.S7 | — |  |
+
+Status legend: TODO · IN_PROGRESS · VERIFY_E2E (E2E pending host verification) · DONE · BLOCKED
