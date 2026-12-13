@@ -138,3 +138,10 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 - **Why:** The orchestrator uses the full phase gate for deferred browser verification, so it already invokes this command while verifying P0.S2. Keeping the test hook out of production can be enforced at this point.
 - **Alternatives:** Change the protected orchestrator gate, or bring the budget, licence, and publishing work forward into P0.S2.
 - **Affects:** P0.S2, P0.S3.
+
+### #23 — RNG forks and fixed-step overflow
+- **Date:** 2026-12-13 · **Who:** agent (Codex/GPT-6)
+- **Decision:** A fork derives its sfc32 state from the parent's current state and the label, without consuming a parent draw. Restoring a saved state reproduces its forks. Cap accumulated frame time at five steps before counting steps, dropping all excess time, including a partial step beyond the cap.
+- **Why:** Forking can be repeated after restoring the world and child draws do not disturb other systems. Dropping all excess time keeps the interpolation fraction consistent with the accepted frame time after a stall.
+- **Alternatives:** Derive forks from the original seed alone or consume a parent draw. Keep the fractional portion of a stalled frame after dropping its excess whole steps.
+- **Affects:** P1.S1 and callers of its RNG and fixed-step loop.
