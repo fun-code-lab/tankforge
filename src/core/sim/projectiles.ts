@@ -1,12 +1,17 @@
-import { MAX_PROJECTILE_SUBSTEP, PROJECTILE_SIZE } from '../balance';
+import {
+  MAX_PROJECTILE_SUBSTEP,
+  PROJECTILE_SIZE,
+  TWIN_SHOT_OFFSET,
+} from '../balance';
 import {
   CELL_SIZE,
   cellToPixel,
   DIRECTION_VECTORS,
   pixelToCell,
 } from '../geometry';
+import type { Direction } from '../geometry';
 import { FIELD_HEIGHT, FIELD_WIDTH, FOOTPRINT_SIZE } from '../level/types';
-import { resolveImpact } from './combat';
+import { explode, resolveImpact } from './combat';
 import type { Impact } from './combat';
 import type { ImpactMaterial, SimEvent } from './events';
 import { Terrain } from './world';
@@ -17,29 +22,139 @@ const TANK_SIZE = cellToPixel(FOOTPRINT_SIZE);
 const WIDTH = cellToPixel(FIELD_WIDTH);
 const HEIGHT = cellToPixel(FIELD_HEIGHT);
 
+const NO_UPGRADES = { ricochets: 0, pierces: 0, blastRadius: 0, twin: false };
+const CLOCKWISE: Readonly<Record<Direction, Direction>> = {
+  up: 'right',
+  right: 'down',
+  down: 'left',
+  left: 'up',
+};
+const OPPOSITE: Readonly<Record<Direction, Direction>> = {
+  up: 'down',
+  down: 'up',
+  left: 'right',
+  right: 'left',
+};
+/** The smallest movement: positions and speeds are multiples of 1/16 px. */
+const PROBE = 1 / 16;
+
+function isHorizontal(direction: Direction): boolean {
+  return direction === 'left' || direction === 'right';
+}
+
+/** Live volleys of a tank: a twin shot's two projectiles count as one. */
+function liveVolleys(world: World, tank: Tank): number {
+  const volleys = new Set<number>();
+  for (const shot of world.projectiles) {
+    if (shot.ownerId === tank.id) volleys.add(shot.volleyId);
+  }
+  return volleys.size;
+}
+
 export function fireTank(world: World, tank: Tank, events: SimEvent[]): void {
   if (tank.cooldownLeft > 0) return;
-  // With the base weapon each live projectile represents one volley.
-  if (
-    world.projectiles.filter((shot) => shot.ownerId === tank.id).length >=
-    tank.liveVolleys
-  )
-    return;
+  if (liveVolleys(world, tank) >= tank.liveVolleys) return;
   const dir = DIRECTION_VECTORS[tank.facing];
   const x = tank.x + ((1 + dir.x) * TANK_SIZE) / 2;
   const y = tank.y + ((1 + dir.y) * TANK_SIZE) / 2;
-  world.projectiles.push({
-    id: world.nextProjectileId++,
-    ownerId: tank.id,
-    team: tank.kind === 'player' ? 'player' : 'enemy',
-    x: x - SIZE / 2,
-    y: y - SIZE / 2,
-    speed: tank.projectileSpeed,
-    direction: tank.facing,
-    volleyLine: dir.x === 0 ? x : y,
-  });
+  const upgrades = tank.kind === 'player' ? tank : NO_UPGRADES;
+  const offsets = upgrades.twin ? [-TWIN_SHOT_OFFSET, TWIN_SHOT_OFFSET] : [0];
+  const volleyId = world.nextProjectileId;
+  for (const offset of offsets) {
+    world.projectiles.push({
+      id: world.nextProjectileId++,
+      ownerId: tank.id,
+      team: tank.kind === 'player' ? 'player' : 'enemy',
+      volleyId,
+      x: x - SIZE / 2 + (dir.x === 0 ? offset : 0),
+      y: y - SIZE / 2 + (dir.y === 0 ? offset : 0),
+      speed: tank.projectileSpeed,
+      direction: tank.facing,
+      // Both projectiles of a twin shot share the strip of the tank's centre line.
+      volleyLine: dir.x === 0 ? x : y,
+      ricochetsLeft: upgrades.ricochets,
+      piercesLeft: upgrades.pierces,
+      blastRadius: upgrades.blastRadius,
+      hitTankIds: [],
+    });
+  }
   tank.cooldownLeft = tank.cooldown;
   events.push({ type: 'tankFired', tankId: tank.id, x, y });
+}
+
+/** Whether a projectile at (x, y) cannot move at all towards `direction`. */
+function blockedAt(
+  world: World,
+  x: number,
+  y: number,
+  direction: Direction,
+): boolean {
+  const dir = DIRECTION_VECTORS[direction];
+  const left = x + dir.x * PROBE;
+  const top = y + dir.y * PROBE;
+  if (left < 0 || top < 0 || left + SIZE > WIDTH || top + SIZE > HEIGHT)
+    return true;
+  for (
+    let row = pixelToCell(top);
+    row < Math.ceil((top + SIZE) / CELL_SIZE);
+    row++
+  ) {
+    for (
+      let col = pixelToCell(left);
+      col < Math.ceil((left + SIZE) / CELL_SIZE);
+      col++
+    ) {
+      const tile = world.terrain[row * FIELD_WIDTH + col];
+      if (tile === Terrain.brick || tile === Terrain.steel) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The new direction of a ricochet at (x, y): 90° towards the side of the
+ * nearest living opponent, clockwise on a tie or with none. If that side is
+ * blocked right away, the opposite one; undefined if both are.
+ */
+function ricochetDirection(
+  world: World,
+  shot: Projectile,
+  x: number,
+  y: number,
+): Direction | undefined {
+  const horizontal = isHorizontal(shot.direction);
+  const centreX = x + SIZE / 2;
+  const centreY = y + SIZE / 2;
+  let nearest = Infinity;
+  let side = 0; // -1 up or left, +1 down or right, 0 none or a tie.
+  for (const tank of world.tanks) {
+    if (tank.hp <= 0 || (tank.kind === 'player') === (shot.team === 'player'))
+      continue;
+    const dx = tank.x + TANK_SIZE / 2 - centreX;
+    const dy = tank.y + TANK_SIZE / 2 - centreY;
+    const distance = dx * dx + dy * dy;
+    const tankSide = Math.sign(horizontal ? dy : dx);
+    if (distance < nearest) {
+      nearest = distance;
+      side = tankSide;
+    } else if (distance === nearest && tankSide !== side) {
+      side = 0;
+    }
+  }
+  const preferred: Direction =
+    side === 0
+      ? CLOCKWISE[shot.direction]
+      : horizontal
+        ? side < 0
+          ? 'up'
+          : 'down'
+        : side < 0
+          ? 'left'
+          : 'right';
+  for (const direction of [preferred, OPPOSITE[preferred]]) {
+    if (!blockedAt(world, x, y, direction)) return direction;
+  }
+  return undefined;
 }
 
 interface Motion {
@@ -145,7 +260,12 @@ function collectFieldContacts(
     });
   }
   for (const tank of world.tanks) {
-    if (tank.hp > 0 && (shot.team === 'player') !== (tank.kind === 'player')) {
+    if (
+      tank.hp > 0 &&
+      (shot.team === 'player') !== (tank.kind === 'player') &&
+      // A piercing projectile flies on through a tank it has already hit.
+      !shot.hitTankIds.includes(tank.id)
+    ) {
       addBody(tank.x, tank.y, TANK_SIZE, {
         kind: 'tank',
         tank,
@@ -184,6 +304,11 @@ function advance(world: World, slices: number, events: SimEvent[]): void {
   }
 
   const removed = new Set<number>();
+  // Ricocheted projectiles wait at the impact for the next sub-step; their
+  // remaining contacts were computed for the old direction.
+  const turned = new Set<number>();
+  const settled = (shot: Projectile) =>
+    removed.has(shot.id) || turned.has(shot.id);
   function hit({ shot, dx, dy }: Motion, time: number, target: ImpactMaterial) {
     removed.add(shot.id);
     events.push({
@@ -197,19 +322,54 @@ function advance(world: World, slices: number, events: SimEvent[]): void {
   // Equal-time contacts retain projectile id order from the shared snapshot.
   contacts.sort((a, b) => a.time - b.time);
   for (const { time, motion, target } of contacts) {
-    if (removed.has(motion.shot.id)) continue;
+    const { shot, dx, dy } = motion;
+    if (settled(shot)) continue;
     if (target.kind === 'projectile') {
-      if (!removed.has(target.other.shot.id)) {
+      if (!settled(target.other.shot)) {
         hit(motion, time, 'projectile');
         hit(target.other, time, 'projectile');
       }
-    } else {
-      const material = resolveImpact(world, motion.shot, target, events);
-      if (material) hit(motion, time, material);
+      continue;
     }
+    // 1) Direct damage.
+    const material = resolveImpact(world, shot, target, events);
+    if (!material) continue;
+    const x = shot.x + time * dx;
+    const y = shot.y + time * dy;
+    // 2) Blast, centred on the impact.
+    explode(world, shot, x + SIZE / 2, y + SIZE / 2, events);
+    // 3) Pierce a brick strip or an enemy.
+    if ((material === 'brick' || material === 'tank') && shot.piercesLeft > 0) {
+      shot.piercesLeft--;
+      continue;
+    }
+    // 4) Ricochet off steel or the border.
+    if (
+      (material === 'steel' || material === 'border') &&
+      shot.ricochetsLeft > 0
+    ) {
+      shot.ricochetsLeft--;
+      const direction = ricochetDirection(world, shot, x, y);
+      if (direction) {
+        shot.x = x;
+        shot.y = y;
+        shot.direction = direction;
+        shot.volleyLine = (isHorizontal(direction) ? y : x) + SIZE / 2;
+        turned.add(shot.id);
+        events.push({
+          type: 'projectileRicocheted',
+          projectileId: shot.id,
+          x: x + SIZE / 2,
+          y: y + SIZE / 2,
+        });
+        continue;
+      }
+    }
+    // 5) Otherwise it disappears.
+    hit(motion, time, material);
   }
   for (const { shot, dx, dy } of motions) {
-    if (removed.has(shot.id)) continue;
+    if (settled(shot)) continue;
     shot.x += dx;
     shot.y += dy;
   }

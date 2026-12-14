@@ -66,6 +66,11 @@ export type PlayerTank = TankBody &
     shieldRechargeSteps: number;
     shieldReady: boolean;
     shieldRechargeLeft: number;
+    /** Projectile upgrades, copied onto every projectile it fires. */
+    ricochets: number;
+    pierces: number;
+    blastRadius: number;
+    twin: boolean;
   };
 export interface BrainMemory {
   rng: Rng;
@@ -124,6 +129,10 @@ export function playerTank(
     shieldRechargeSteps: stats.shieldRechargeSteps,
     shieldReady: stats.shieldRechargeSteps > 0,
     shieldRechargeLeft: 0,
+    ricochets: stats.ricochets,
+    pierces: stats.pierces,
+    blastRadius: stats.blastRadius,
+    twin: stats.twin,
   };
 }
 
@@ -131,11 +140,20 @@ export interface Projectile {
   id: number;
   ownerId: number;
   team: 'player' | 'enemy';
+  /** Id of the first projectile of its volley; a twin shot's two share it. */
+  volleyId: number;
   speed: number;
   volleyLine: number;
   x: number;
   y: number;
   direction: Direction;
+  /** Bounces and pierces left. They only go down, so every projectile ends. */
+  ricochetsLeft: number;
+  piercesLeft: number;
+  /** Explosion radius in pixels; 0 means no explosion. */
+  blastRadius: number;
+  /** Tanks it has already damaged, directly or by its blast. */
+  hitTankIds: number[];
 }
 
 export interface World {

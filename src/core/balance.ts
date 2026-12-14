@@ -88,3 +88,5 @@ export const SHIELD_RECHARGE_STEPS: readonly number[] = [
 ];
 /** Explosion radius in pixels by stacks (1, 2). */
 export const EXPLOSIVE_BLAST_RADIUS: readonly number[] = [48, 80];
+/** A twin shot's two projectiles fly this many pixels either side of the tank's centre line. */
+export const TWIN_SHOT_OFFSET = 12;

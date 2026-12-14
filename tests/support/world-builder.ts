@@ -16,6 +16,7 @@ export function aProjectile(
   y: number,
   direction: Projectile['direction'],
   team: Projectile['team'],
+  overrides: Partial<Projectile> = {},
 ): Projectile {
   const horizontal = direction === 'left' || direction === 'right';
   return {
@@ -25,11 +26,17 @@ export function aProjectile(
     direction,
     team,
     ownerId: team === 'player' ? 1 : 2,
+    volleyId: id,
     speed:
       team === 'player'
         ? TANK_STATS.player.projectileSpeed
         : TANK_STATS.sniper.projectileSpeed,
     volleyLine: (horizontal ? y : x) + PROJECTILE_SIZE / 2,
+    ricochetsLeft: 0,
+    piercesLeft: 0,
+    blastRadius: 0,
+    hitTankIds: [],
+    ...overrides,
   };
 }
 

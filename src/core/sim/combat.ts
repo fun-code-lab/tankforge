@@ -78,33 +78,108 @@ export function resolveImpact(
     }
     case 'tank': {
       const { tank } = target;
-      if (tank.hp <= 0 || (tank.kind === 'player') === (shot.team === 'player'))
-        return;
       if (
-        tank.invulnerabilityLeft === 0 &&
-        tank.kind === 'player' &&
-        tank.shieldReady
-      ) {
-        tank.shieldReady = false;
-        tank.shieldRechargeLeft = tank.shieldRechargeSteps;
-        events.push({
-          type: 'shieldAbsorbed',
-          tankId: tank.id,
-          x: tank.x,
-          y: tank.y,
-        });
-      } else if (tank.invulnerabilityLeft === 0) {
-        tank.hp = Math.max(0, tank.hp - PROJECTILE_DAMAGE);
-        const hit = {
-          x: tank.x,
-          y: tank.y,
-          tankId: tank.id,
-          ownerId: shot.ownerId,
-        };
-        events.push({ type: 'tankDamaged', ...hit });
-        if (tank.hp === 0) events.push({ type: 'tankDestroyed', ...hit });
-      }
+        tank.hp <= 0 ||
+        (tank.kind === 'player') === (shot.team === 'player') ||
+        shot.hitTankIds.includes(tank.id)
+      )
+        return;
+      damageTank(tank, shot, events);
       return 'tank';
     }
+  }
+}
+
+/** Invulnerability first, then the shield, then hit points. */
+function damageTank(tank: Tank, shot: Projectile, events: SimEvent[]): void {
+  shot.hitTankIds.push(tank.id);
+  if (tank.invulnerabilityLeft > 0) return;
+  if (tank.kind === 'player' && tank.shieldReady) {
+    tank.shieldReady = false;
+    tank.shieldRechargeLeft = tank.shieldRechargeSteps;
+    events.push({
+      type: 'shieldAbsorbed',
+      tankId: tank.id,
+      x: tank.x,
+      y: tank.y,
+    });
+    return;
+  }
+  tank.hp = Math.max(0, tank.hp - PROJECTILE_DAMAGE);
+  const hit = {
+    x: tank.x,
+    y: tank.y,
+    tankId: tank.id,
+    ownerId: shot.ownerId,
+  };
+  events.push({ type: 'tankDamaged', ...hit });
+  if (tank.hp === 0) events.push({ type: 'tankDestroyed', ...hit });
+}
+
+function squared(value: number): number {
+  return value * value;
+}
+
+/**
+ * The `explosive` blast around an impact at (x, y): bricks whose centre is
+ * within the radius and enemies whose hitbox touches it. Never players, the
+ * base or steel, and never a tank this projectile has already damaged. What
+ * it destroys does not explode in turn.
+ */
+export function explode(
+  world: World,
+  shot: Projectile,
+  x: number,
+  y: number,
+  events: SimEvent[],
+): void {
+  const radius = shot.blastRadius;
+  if (radius <= 0) return;
+  const reach = squared(radius);
+  events.push({
+    type: 'explosion',
+    ownerId: shot.ownerId,
+    radius,
+    x,
+    y,
+  });
+  const half = CELL_SIZE / 2;
+  for (
+    let row = Math.max(0, pixelToCell(y - radius));
+    row <= Math.min(FIELD_HEIGHT - 1, pixelToCell(y + radius));
+    row++
+  ) {
+    for (
+      let col = Math.max(0, pixelToCell(x - radius));
+      col <= Math.min(FIELD_WIDTH - 1, pixelToCell(x + radius));
+      col++
+    ) {
+      const index = row * FIELD_WIDTH + col;
+      if (world.terrain[index] !== Terrain.brick) continue;
+      const distance =
+        squared(cellToPixel(col) + half - x) +
+        squared(cellToPixel(row) + half - y);
+      if (distance > reach) continue;
+      world.terrain[index] = Terrain.empty;
+      world.pendingNavBricks.push(index);
+      events.push({
+        type: 'cellDestroyed',
+        x: cellToPixel(col),
+        y: cellToPixel(row),
+      });
+    }
+  }
+  for (const tank of world.tanks) {
+    if (
+      tank.kind === 'player' ||
+      tank.hp <= 0 ||
+      shot.hitTankIds.includes(tank.id)
+    )
+      continue;
+    // The point of the hitbox nearest to the centre of the blast.
+    const nearX = Math.min(Math.max(x, tank.x), tank.x + TANK_SIZE);
+    const nearY = Math.min(Math.max(y, tank.y), tank.y + TANK_SIZE);
+    if (squared(nearX - x) + squared(nearY - y) <= reach)
+      damageTank(tank, shot, events);
   }
 }

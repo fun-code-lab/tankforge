@@ -9,9 +9,10 @@ type EventPayload =
   | { type: 'tankDamaged' | 'tankDestroyed'; tankId: number; ownerId: number }
   | { type: 'projectileHit'; projectileId: number; target: ImpactMaterial }
   | { type: 'projectileRicocheted'; projectileId: number }
+  /** Centred on the impact; `radius` in pixels. */
+  | { type: 'explosion'; ownerId: number; radius: number }
   | {
       type:
-        | 'explosion'
         | 'cellDestroyed'
         | 'spawnAnnounced'
         | 'baseDamaged'

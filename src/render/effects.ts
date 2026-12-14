@@ -1,4 +1,5 @@
 import {
+  EXPLOSIVE_BLAST_RADIUS,
   MAX_FLASHES_PER_SECOND,
   MAX_PARTICLES,
   MAX_SHAKE_MS,
@@ -90,7 +91,13 @@ export const EFFECT_TABLE: EffectTable = {
     effects.sparks(event.x, event.y, PALETTE.stripe, 8);
   },
   explosion: (effects, event) => {
-    effects.explosion(event.x, event.y, 1);
+    // Bigger with more stacks; a ring as wide as the blast shows what it reached.
+    effects.explosion(
+      event.x,
+      event.y,
+      event.radius / EXPLOSIVE_BLAST_RADIUS[0],
+    );
+    effects.ring(event.x, event.y, PALETTE.projectilePlayer, event.radius);
     effects.shake(4);
   },
   cellDestroyed: (effects, event) => {

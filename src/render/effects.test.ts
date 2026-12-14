@@ -155,6 +155,24 @@ test('tread marks leave room for impacts', () => {
   );
 });
 
+test('draws a blast as wide as its radius', () => {
+  for (const radius of [48, 80]) {
+    const effects = new Effects({ reducedMotion: () => true });
+    const blast: SimEvent = { type: 'explosion', ownerId: 1, radius, ...at };
+    effects.handle([blast], aWorld());
+    const rings: number[] = [];
+    let widest = 0;
+    effects.forEachParticle((particle) => {
+      if (particle.shape === 'ring') rings.push(particle.endSize);
+      if (particle.shape === 'circle')
+        widest = Math.max(widest, particle.endSize);
+    });
+    expect(rings).toEqual([radius]);
+    // Two stacks give a bigger fireball than one.
+    expect(widest).toBeCloseTo((56 * radius) / 48);
+  }
+});
+
 test('simulation results are the same with effects on or off', () => {
   const withEffects = aWorld();
   const without = aWorld();
