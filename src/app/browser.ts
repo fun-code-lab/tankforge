@@ -1,3 +1,4 @@
+import type { FullscreenControl } from './app';
 import type { FocusSource, FrameSource } from './session';
 
 /** One shared animation-frame loop that runs only while someone listens. */
@@ -47,6 +48,40 @@ export function createFocus(win: Window, doc: Document): FocusSource {
       return () => {
         win.removeEventListener('blur', onBlur);
         doc.removeEventListener('visibilitychange', onVisibility);
+      };
+    },
+  };
+}
+
+/** Full screen for one element, or null when the browser cannot do it. */
+export function createFullscreen(
+  element: HTMLElement,
+  doc: Document,
+): FullscreenControl | null {
+  if (!doc.fullscreenEnabled || typeof element.requestFullscreen !== 'function')
+    return null;
+  return {
+    active: () => doc.fullscreenElement !== null,
+    request: async () => {
+      try {
+        await element.requestFullscreen();
+        return true;
+      } catch {
+        // Refused: no user gesture (a gamepad press is not one) or a policy.
+        return false;
+      }
+    },
+    exit: async () => {
+      try {
+        if (doc.fullscreenElement !== null) await doc.exitFullscreen();
+      } catch {
+        // Already out, or the browser lost track: nothing to undo.
+      }
+    },
+    onChange: (callback) => {
+      doc.addEventListener('fullscreenchange', callback);
+      return () => {
+        doc.removeEventListener('fullscreenchange', callback);
       };
     },
   };

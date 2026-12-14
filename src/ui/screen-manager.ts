@@ -1,18 +1,34 @@
 import type { MenuAction } from '../input/types';
+import { FocusRing } from './focus';
 
 export interface MenuItem {
   label: string;
   action: () => void;
+  /** Left (-1) or right (1) on this item changes its value instead of moving. */
+  adjust?: (delta: -1 | 1) => void;
 }
 
 export interface Screen {
   /** Root element, added to the screen layer while the screen is shown. */
   element: HTMLElement;
   items: readonly HTMLButtonElement[];
+  /** Index of the item that gets the focus first (0 when omitted). */
+  initial?: number;
+  /** Left or right on an item. True when the item took it. */
+  adjust?: (item: HTMLElement, delta: -1 | 1) => boolean;
   /** Escape or the gamepad's back button. */
   onBack?: () => void;
   /** Start on a gamepad, or Escape. */
   onPause?: () => void;
+}
+
+export interface ScreenManagerOptions {
+  /**
+   * Runs after a confirming press has been handled, so that the press (and the
+   * button still held on a gamepad) is not also read by the game that may have
+   * started or resumed because of it.
+   */
+  afterConfirm?: () => void;
 }
 
 /**
@@ -22,9 +38,12 @@ export interface Screen {
  */
 export class ScreenManager {
   private current: Screen | null = null;
-  private index = 0;
+  private ring: FocusRing | null = null;
 
-  constructor(private readonly layer: HTMLElement) {
+  constructor(
+    private readonly layer: HTMLElement,
+    private readonly options: ScreenManagerOptions = {},
+  ) {
     // Enter and Space are handled as menu presses; stop the browser from also
     // "clicking" the focused button, which would run an action twice.
     for (const type of ['keydown', 'keyup'] as const) {
@@ -33,55 +52,74 @@ export class ScreenManager {
           event.preventDefault();
       });
     }
+    layer.addEventListener('focusin', (event) => {
+      this.ring?.follow(event.target);
+    });
   }
 
   get active(): Screen | null {
     return this.current;
   }
 
-  show(screen: Screen): void {
+  /** Index of the focused item of the current screen. */
+  get focusIndex(): number {
+    return this.ring?.index ?? 0;
+  }
+
+  /** Shows a screen. The focus starts on `index`, else on the screen's own. */
+  show(screen: Screen, index?: number): void {
     this.hide();
     this.current = screen;
-    this.index = 0;
+    this.ring = new FocusRing(screen.items, index ?? screen.initial ?? 0);
     this.layer.append(screen.element);
-    this.focusItem();
+    this.ring.focus();
   }
 
   hide(): void {
     this.current?.element.remove();
     this.current = null;
+    this.ring = null;
   }
 
   handle(actions: readonly MenuAction[]): void {
+    // Escape is both "back" and "pause". If back opened another screen, the
+    // pause half must not act on that new screen.
+    let skipPause = false;
     for (const action of actions) {
       const screen = this.current;
-      if (screen === null) return;
-      const count = screen.items.length;
+      const ring = this.ring;
+      if (screen === null || ring === null) return;
+      const swallowed = skipPause && action === 'pause';
+      skipPause = false;
+      if (swallowed) continue;
       switch (action) {
         case 'up':
-        case 'left':
-          this.index = (this.index + count - 1) % Math.max(count, 1);
-          this.focusItem();
+          ring.move(-1);
           break;
         case 'down':
-        case 'right':
-          this.index = (this.index + 1) % Math.max(count, 1);
-          this.focusItem();
+          ring.move(1);
           break;
+        case 'left':
+        case 'right': {
+          const delta = action === 'left' ? -1 : 1;
+          const item = ring.current();
+          if (item === null || screen.adjust?.(item, delta) !== true) {
+            ring.move(delta);
+          }
+          break;
+        }
         case 'confirm':
-          screen.items.at(this.index)?.click();
+          ring.current()?.click();
+          this.options.afterConfirm?.();
           break;
         case 'back':
           screen.onBack?.();
+          skipPause = this.current !== screen && this.current !== null;
           break;
         case 'pause':
           screen.onPause?.();
           break;
       }
     }
-  }
-
-  private focusItem(): void {
-    this.current?.items.at(this.index)?.focus();
   }
 }

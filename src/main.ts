@@ -1,20 +1,33 @@
 import './ui/styles.css';
 import { App } from './app/app';
-import { createFocus, createFrames } from './app/browser';
+import { createFocus, createFrames, createFullscreen } from './app/browser';
 import { PRODUCT_NAME } from './app/config';
 import { installE2eHook } from './app/e2e-hook';
 import { validateLevel } from './core/level/validate';
-import { getLanguage, pickLanguage, setLanguage } from './i18n';
+import { setLanguage } from './i18n';
 import { Sfx } from './audio/sfx';
 import { ZzfxPlayer } from './audio/output';
 import { Devices } from './input/devices';
 import { KeyboardInput } from './input/keyboard';
 import prototype from './levels/prototype.json';
+import {
+  defaultSettings,
+  loadSettings,
+  saveSettings,
+} from './platform/settings';
 import { startField } from './render/field-scene';
+import { installNotice } from './ui/notice';
 
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let settings = loadSettings(
+  defaultSettings({
+    languages: navigator.languages,
+    reducedMotion: reducedMotion.matches,
+  }),
+);
 document.title = PRODUCT_NAME;
-setLanguage(pickLanguage(navigator.languages));
-document.documentElement.lang = getLanguage();
+setLanguage(settings.language);
+document.documentElement.lang = settings.language;
 
 const checked = validateLevel(prototype);
 if (!checked.ok) throw new Error('The prototype level is invalid');
@@ -28,7 +41,8 @@ for (const type of ['keydown', 'pointerdown'] as const) {
     player.unlock();
   });
 }
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+player.setVolume(settings.volume);
+const notice = installNotice(document, window);
 
 let app: App | null = null;
 const isPlaying = (): boolean => app?.isPlaying() ?? false;
@@ -39,7 +53,8 @@ const devices = new Devices({
   isPlaying,
 });
 const ui = document.getElementById('ui');
-if (!ui) throw new Error('The page has no #ui element');
+const appElement = document.getElementById('app');
+if (!ui || !appElement) throw new Error('The page has no #app or #ui element');
 
 startField(
   'field',
@@ -53,15 +68,37 @@ startField(
       focus: createFocus(window, document),
       sfx,
       resetInput: () => {
-        keyboard.releaseAll();
+        devices.releaseAll();
       },
+      settings,
+      onSettingsChange: (next) => {
+        settings = next;
+        saveSettings(next);
+        player.setVolume(next.volume);
+        notice.update();
+      },
+      fullscreen: createFullscreen(appElement, document),
       firstLevel,
       nextSeed: () => Math.floor(Math.random() * 2 ** 32),
     });
     app.showTitle();
+    if (settings.fullscreen) {
+      // The browser only allows full screen from a key press or a click.
+      const restore = new AbortController();
+      for (const type of ['keydown', 'pointerdown'] as const) {
+        window.addEventListener(
+          type,
+          () => {
+            restore.abort();
+            app?.restoreFullscreen();
+          },
+          { signal: restore.signal },
+        );
+      }
+    }
     if (import.meta.env.PROD && import.meta.env.MODE === 'e2e') {
       installE2eHook(app, field);
     }
   },
-  { reducedMotion: () => reducedMotion.matches },
+  { reducedMotion: () => reducedMotion.matches, shake: () => settings.shake },
 );

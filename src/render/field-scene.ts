@@ -54,6 +54,8 @@ class FieldScene extends Phaser.Scene {
 export interface FieldOptions {
   /** True when the user asked for less motion: no shake and no flashes (NFR-7). */
   reducedMotion?: () => boolean;
+  /** The screen shake setting; it alone decides about shake when given. */
+  shake?: () => boolean;
 }
 
 export function startField(
@@ -63,6 +65,7 @@ export function startField(
 ): FieldHandle {
   const effects = new Effects({
     reducedMotion: options.reducedMotion ?? (() => false),
+    shake: options.shake,
   });
   const scene = new FieldScene(effects);
   const game = new Phaser.Game({

@@ -120,7 +120,7 @@ body {
   border: 0.2cqw solid #2a2f33;
 }
 
-/* Screens over the field. */
+/* Screens over the field: dark metal with forge-orange accents. */
 .screens {
   position: absolute;
   inset: 0;
@@ -136,8 +136,16 @@ body {
   justify-content: center;
   gap: 1.2cqw;
   padding: 2cqw;
+  box-sizing: border-box;
   text-align: center;
-  background-color: rgb(20 26 30);
+  background:
+    linear-gradient(180deg, rgb(255 138 31 / 0.1), transparent 30%),
+    repeating-linear-gradient(
+      90deg,
+      rgb(255 255 255 / 0.025) 0 0.2cqw,
+      transparent 0.2cqw 1.4cqw
+    ),
+    #14181c;
   pointer-events: auto;
 }
 
@@ -145,12 +153,19 @@ body {
   margin: 0;
   font-size: 5cqw;
   letter-spacing: 0.04em;
+  color: #ffa24d;
+  text-shadow: 0 0.3cqw 0 #5a2a05;
 }
 
 .screen p {
   margin: 0;
-  font-size: 1.6cqw;
-  color: #c3ced6;
+  max-width: 70cqw;
+  font-size: 1.8cqw;
+  color: #d3d9de;
+}
+
+.screen .screen-notice {
+  color: #ffd9a8;
 }
 
 .menu {
@@ -158,26 +173,59 @@ body {
   flex-direction: column;
   gap: 1cqw;
   margin-top: 1.6cqw;
-  min-width: 22cqw;
+  min-width: 34cqw;
 }
 
 .menu button {
   padding: 0.9cqw 2cqw;
   font: inherit;
-  font-size: 2cqw;
-  color: #e8ecef;
-  background-color: #34414d;
-  border: 0.25cqw solid #55656f;
+  font-size: 2.2cqw;
+  font-weight: 600;
+  color: #f3eee6;
+  background-color: #2a3139;
+  border: 0.25cqw solid #6b7782;
   border-radius: 0.6cqw;
   cursor: pointer;
 }
 
 .menu button:hover {
-  background-color: #3f4f5d;
+  background-color: #38424c;
+  border-color: #ff8a1f;
 }
 
-.menu button:focus-visible {
-  outline: 0.3cqw solid #e8c14a;
-  outline-offset: 0.2cqw;
-  background-color: #3f4f5d;
+/* The focused item is filled and outlined: visible without relying on colour. */
+.menu button:focus-visible,
+.menu button:focus {
+  outline: 0.35cqw solid #fff3d6;
+  outline-offset: 0.25cqw;
+  color: #14181c;
+  background-color: #ff9a2e;
+  border-color: #ff9a2e;
+}
+
+/* A notice for windows below the minimum size and for touch-only devices. */
+.notice {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  text-align: center;
+  background-color: #14181c;
+  color: #f3eee6;
+  font:
+    600 20px/1.4 system-ui,
+    sans-serif;
+}
+
+.notice[hidden] {
+  display: none;
+}
+
+.notice p {
+  margin: 0;
+  max-width: 32em;
 }

@@ -2,12 +2,16 @@ import { RESERVE_ONE_PLAYER, RESERVE_TWO_PLAYERS } from '../core/balance';
 import type { Level } from '../core/level/types';
 import type { SimEvent } from '../core/sim/events';
 import type { PlayerInput, World } from '../core/sim/world';
+import { setLanguage, t } from '../i18n';
 import type { PlayerBinding } from '../input/devices';
+import type { Settings } from '../platform/settings';
 import type { FieldHandle } from '../render/field-scene';
 import { Hud } from '../ui/hud';
 import { ScreenManager } from '../ui/screen-manager';
+import { buildCreditsScreen } from '../ui/screens/credits';
 import { buildPauseScreen } from '../ui/screens/pause';
 import { buildResultScreen } from '../ui/screens/result';
+import { buildSettingsScreen } from '../ui/screens/settings';
 import { buildTitleScreen } from '../ui/screens/title';
 import { GameSession } from './session';
 import type {
@@ -24,6 +28,16 @@ export interface EventSink {
   reset?(): void;
 }
 
+/** Full screen for the whole app element. Absent when the browser has none. */
+export interface FullscreenControl {
+  active(): boolean;
+  /** False when the browser refuses, for example after a gamepad press. */
+  request(): Promise<boolean>;
+  exit(): Promise<void>;
+  /** The browser entered or left full screen, possibly by its own key. */
+  onChange(callback: () => void): () => void;
+}
+
 export interface AppDeps {
   doc: Document;
   /** Element that holds the HUD and the screens. */
@@ -36,6 +50,11 @@ export interface AppDeps {
   sfx?: EventSink;
   /** Clears held keys and latched taps, so a menu press is not read as a shot. */
   resetInput: () => void;
+  /** The saved settings. The app owns them from here on. */
+  settings: Settings;
+  /** Called after every change: save, set the volume. The language is applied here. */
+  onSettingsChange?: (settings: Settings) => void;
+  fullscreen?: FullscreenControl | null;
   /** The level the title screen starts. */
   firstLevel: Level;
   /** A fresh seed for a game that does not set one. */
@@ -77,13 +96,49 @@ export class App {
   private session: GameSession | null = null;
   private last: StartOptions | null = null;
   private stopTitleLoop: (() => void) | null = null;
+  private settings: Settings;
+  /** Where "back" leads from the settings screen while it is shown. */
+  private settingsBack: (() => void) | null = null;
 
   constructor(private readonly deps: AppDeps) {
+    this.settings = deps.settings;
+    setLanguage(this.settings.language);
+    deps.doc.documentElement.lang = this.settings.language;
     this.hud = new Hud(deps.doc);
     const layer = deps.doc.createElement('div');
     layer.className = 'screens';
-    this.screens = new ScreenManager(layer);
+    // A confirming press must not also act in the game it starts or resumes.
+    this.screens = new ScreenManager(layer, {
+      afterConfirm: () => {
+        deps.resetInput();
+      },
+    });
     deps.ui.append(this.hud.element, layer);
+    deps.fullscreen?.onChange(() => {
+      const active = deps.fullscreen?.active() ?? false;
+      if (active === this.settings.fullscreen) return;
+      this.update({ fullscreen: active });
+      this.refreshSettings();
+    });
+  }
+
+  get currentSettings(): Settings {
+    return this.settings;
+  }
+
+  /**
+   * Enters full screen again if it was on at the last visit. Browsers only
+   * allow it from a key press or a click, so the page calls this on the first.
+   */
+  restoreFullscreen(): void {
+    const control = this.deps.fullscreen;
+    if (!control || !this.settings.fullscreen || control.active()) return;
+    void control.request().then((ok) => {
+      if (!ok) {
+        this.update({ fullscreen: false });
+        this.refreshSettings();
+      }
+    });
   }
 
   /** True while the simulation runs: game keys are then claimed from the browser. */
@@ -93,16 +148,120 @@ export class App {
 
   showTitle(): void {
     this.endSession();
+    this.renderTitle();
+    this.stopTitleLoop = this.deps.frames.subscribe(() => {
+      this.screens.handle(this.deps.devices.poll());
+    });
+  }
+
+  private renderTitle(index?: number): void {
+    this.settingsBack = null;
     this.screens.show(
       buildTitleScreen(this.deps.doc, {
         start: () => {
           this.start({ level: this.deps.firstLevel });
         },
+        settings: () => {
+          this.openSettings(() => {
+            this.renderTitle(1);
+          });
+        },
+        credits: () => {
+          this.screens.show(
+            buildCreditsScreen(this.deps.doc, {
+              back: () => {
+                this.renderTitle(2);
+              },
+            }),
+          );
+        },
       }),
+      index,
     );
-    this.stopTitleLoop = this.deps.frames.subscribe(() => {
-      this.screens.handle(this.deps.devices.poll());
-    });
+  }
+
+  private renderPause(index?: number): void {
+    this.settingsBack = null;
+    this.screens.show(
+      buildPauseScreen(this.deps.doc, {
+        resume: () => {
+          this.session?.resume();
+        },
+        settings: () => {
+          this.openSettings(() => {
+            this.renderPause(1);
+          });
+        },
+        quit: () => {
+          this.showTitle();
+        },
+      }),
+      index,
+    );
+  }
+
+  private openSettings(
+    back: () => void,
+    notice?: string,
+    index?: number,
+  ): void {
+    this.settingsBack = back;
+    this.screens.show(
+      buildSettingsScreen(
+        this.deps.doc,
+        {
+          settings: this.settings,
+          fullscreenAvailable: this.deps.fullscreen != null,
+          notice,
+        },
+        {
+          change: (patch) => {
+            this.change(patch, back);
+          },
+          back,
+        },
+      ),
+      index,
+    );
+  }
+
+  /** Shows the settings screen again after a change, with the focus where it was. */
+  private refreshSettings(notice?: string): void {
+    const back = this.settingsBack;
+    if (back === null) return;
+    if (this.screens.active?.element.dataset.screen !== 'settings') return;
+    this.openSettings(back, notice, this.screens.focusIndex);
+  }
+
+  private update(patch: Partial<Settings>): void {
+    this.settings = { ...this.settings, ...patch };
+    if (patch.language !== undefined) {
+      setLanguage(this.settings.language);
+      this.deps.doc.documentElement.lang = this.settings.language;
+    }
+    this.deps.onSettingsChange?.(this.settings);
+  }
+
+  private change(patch: Partial<Settings>, back: () => void): void {
+    const control = this.deps.fullscreen;
+    const { fullscreen, ...rest } = patch;
+    if (Object.keys(rest).length > 0) this.update(rest);
+    if (fullscreen !== undefined && control) {
+      // The request must start inside this press, before any await.
+      const done = fullscreen
+        ? control.request()
+        : control.exit().then(() => true);
+      void done.then((ok) => {
+        this.update({ fullscreen: fullscreen && ok });
+        this.settingsBack = back;
+        this.refreshSettings(
+          fullscreen && !ok ? t('settings.fullscreenDenied') : undefined,
+        );
+      });
+      return;
+    }
+    this.settingsBack = back;
+    this.refreshSettings();
   }
 
   start(options: StartOptions): GameSession {
@@ -183,16 +342,7 @@ export class App {
 
   private onSessionState(state: SessionState, world: World): void {
     if (state === 'paused') {
-      this.screens.show(
-        buildPauseScreen(this.deps.doc, {
-          resume: () => {
-            this.session?.resume();
-          },
-          quit: () => {
-            this.showTitle();
-          },
-        }),
-      );
+      this.renderPause();
     } else if (state === 'running') {
       this.screens.hide();
     } else {

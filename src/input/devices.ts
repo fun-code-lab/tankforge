@@ -22,6 +22,8 @@ interface PadState {
   reader: GamepadReader;
   snapshot: GamepadSnapshot;
   previous: GamepadSnapshot;
+  /** Buttons held when the menu consumed a press stay silent until released. */
+  swallowing: boolean;
 }
 
 const IDLE: GamepadSnapshot = {
@@ -30,6 +32,8 @@ const IDLE: GamepadSnapshot = {
   secondary: false,
   start: false,
 };
+
+const BUTTONS_UP = { fire: false, secondary: false, start: false } as const;
 
 export class Devices {
   private readonly pads = new Map<number, PadState>();
@@ -45,17 +49,43 @@ export class Devices {
       seen.add(pad.index);
       let state = this.pads.get(pad.index);
       if (state === undefined) {
-        state = { reader: new GamepadReader(), snapshot: IDLE, previous: IDLE };
+        state = {
+          reader: new GamepadReader(),
+          snapshot: IDLE,
+          previous: IDLE,
+          swallowing: false,
+        };
         this.pads.set(pad.index, state);
       }
       state.previous = state.snapshot;
       state.snapshot = state.reader.read(pad);
+      if (state.swallowing) {
+        const { fire, secondary, start } = state.snapshot;
+        if (fire || secondary || start) {
+          state.snapshot = { ...state.snapshot, ...BUTTONS_UP };
+        } else {
+          state.swallowing = false;
+        }
+      }
       actions.push(...padPresses(state.previous, state.snapshot));
     }
     for (const index of [...this.pads.keys()]) {
       if (!seen.has(index)) this.pads.delete(index);
     }
     return actions;
+  }
+
+  /**
+   * Forgets held and latched input: keys are released, and gamepad buttons that
+   * are down stay silent until they are let go. Call it when a menu press has
+   * been used, so the same press does not also act in the game.
+   */
+  releaseAll(): void {
+    this.options.keyboard.releaseAll();
+    for (const state of this.pads.values()) {
+      state.swallowing = true;
+      state.snapshot = { ...state.snapshot, ...BUTTONS_UP };
+    }
   }
 
   /** Indices of the connected gamepads seen by the last poll. */

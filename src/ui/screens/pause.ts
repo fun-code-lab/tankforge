@@ -4,16 +4,18 @@ import { buildMenu } from './menu';
 
 export function buildPauseScreen(
   doc: Document,
-  actions: { resume: () => void; quit: () => void },
+  actions: { resume: () => void; quit: () => void; settings?: () => void },
 ): Screen {
+  const items = [{ label: t('pause.resume'), action: actions.resume }];
+  if (actions.settings) {
+    items.push({ label: t('pause.settings'), action: actions.settings });
+  }
+  items.push({ label: t('pause.quit'), action: actions.quit });
   return buildMenu(doc, {
     id: 'pause',
     heading: t('pause.heading'),
     modal: true,
-    items: [
-      { label: t('pause.resume'), action: actions.resume },
-      { label: t('pause.quit'), action: actions.quit },
-    ],
+    items,
     onBack: actions.resume,
     onPause: actions.resume,
   });

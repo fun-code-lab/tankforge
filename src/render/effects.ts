@@ -44,6 +44,12 @@ export interface Particle {
 export interface EffectsOptions {
   /** Read on every use, so a change of the system setting applies at once. */
   reducedMotion: () => boolean;
+  /**
+   * The screen shake setting. When given it alone decides about shake, so a
+   * player can turn shake on despite reduced motion; flashes and recoil still
+   * follow `reducedMotion`. When absent, shake follows `reducedMotion`.
+   */
+  shake?: () => boolean;
 }
 
 export interface Point {
@@ -379,7 +385,7 @@ export class Effects {
 
   /** Shake of `amplitude` pixels. It never exceeds the limits and never plays with reduced motion. */
   shake(amplitude: number): void {
-    if (this.options.reducedMotion()) return;
+    if (!this.shakeAllowed()) return;
     this.shakeAmplitude = Math.max(
       this.shakeLeftMs > 0 ? this.shakeAmplitude : 0,
       Math.min(amplitude, MAX_SHAKE_PX),
@@ -398,6 +404,11 @@ export class Effects {
   }
 
   // Internals.
+
+  private shakeAllowed(): boolean {
+    const { shake, reducedMotion } = this.options;
+    return shake ? shake() : !reducedMotion();
+  }
 
   /** Flashes are off with reduced motion, and never more than three a second. */
   private allowFlash(): boolean {
@@ -460,7 +471,7 @@ export class Effects {
   }
 
   private updateShake(dt: number): void {
-    if (this.shakeLeftMs <= 0 || this.options.reducedMotion()) {
+    if (this.shakeLeftMs <= 0 || !this.shakeAllowed()) {
       this.shakeLeftMs = 0;
       this.shakeOffset = { x: 0, y: 0 };
       return;
