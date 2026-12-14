@@ -210,6 +210,28 @@ export default defineConfig(
     },
   },
   {
+    // Only platform/storage.ts may touch localStorage (it validates what it reads).
+    files: ['src/**/*.{ts,js,mjs}'],
+    ignores: ['src/platform/storage.ts', 'src/core/**'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        {
+          globals: ['localStorage', 'sessionStorage'],
+          checkGlobalObject: true,
+        },
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...['window', 'globalThis', 'self'].map((object) => ({
+          object,
+          property: 'localStorage',
+          message: 'Use src/platform/storage.ts.',
+        })),
+      ],
+    },
+  },
+  {
     files: ['src/core/**/*.{ts,js,mjs}'],
     rules: {
       'no-restricted-globals': [
