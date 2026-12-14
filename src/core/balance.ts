@@ -117,5 +117,9 @@ export const KILL_POINTS: Readonly<Record<EnemyKind, number>> = {
   hunter: 200,
   sniper: 250,
 };
+/** How long the level intro holds the game, unless a player presses fire. */
+export const LEVEL_INTRO_MS = 3500;
+/** After a level is won, the upgrade cards ignore fire this long, so a last shot does not pick one. */
+export const UPGRADE_LOCK_MS = 500;
 export const LEVEL_WIN_POINTS = 500;
 export const BASE_HP_POINTS = 250;

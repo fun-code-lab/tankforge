@@ -206,6 +206,59 @@ test('two fake gamepads join and a disconnection pauses the game', async ({
     .toBeGreaterThan(frozen + 5);
 });
 
+test('each player picks their own upgrade', async ({ page }) => {
+  await open(page);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expectScreen(page, 'join');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Enter');
+  await expectScreen(page, 'game');
+
+  await page.evaluate(() => {
+    window.__tankforge?.winLevel();
+  });
+  await expectScreen(page, 'upgrade');
+  await expect(page.locator('.upgrade-half')).toHaveCount(2);
+  await expect
+    .poll(async () => (await snapshot(page)).upgrade?.ready)
+    .toBe(true);
+  const card = (player: number, index: number) =>
+    page
+      .locator(`[data-player="${String(player)}"] [data-upgrade]`)
+      .nth(index)
+      .getAttribute('data-upgrade');
+
+  // The left keyboard moves the first player, the arrows the second.
+  await page.keyboard.press('KeyD');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect
+    .poll(async () => (await snapshot(page)).upgrade?.cursors)
+    .toEqual([1, 2]);
+
+  // The second player confirms first; the game waits for the first.
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(async () => (await snapshot(page)).upgrade?.chosen)
+    .toEqual([null, await card(1, 2)]);
+  await expectScreen(page, 'upgrade');
+  await expect(page.locator('[data-player="1"] [role="status"]')).toContainText(
+    'Waiting for player 1.',
+  );
+
+  const first = await card(0, 1);
+  const second = await card(1, 2);
+  await page.keyboard.press('Space');
+  await expectScreen(page, 'game');
+  const next = await snapshot(page);
+  expect(next.run?.upgrades).toEqual([[first], [second]]);
+  expect(next.players.map((player) => player.upgrades)).toEqual([
+    [first],
+    [second],
+  ]);
+});
+
 /** Grey level a colour has on a grayscale screen (Rec. 709). */
 function grey([r, g, b]: readonly number[]): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;

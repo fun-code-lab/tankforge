@@ -1,11 +1,12 @@
 import { FixedStepLoop } from '../core/fixed-step';
+import { killPoints } from '../core/run/score';
 import { step } from '../core/sim/step';
 import { createWorld } from '../core/sim/world';
 import type { PlayerInput, World, WorldConfig } from '../core/sim/world';
 import type { SimEvent } from '../core/sim/events';
 import type { PlayerBinding } from '../input/devices';
 import { gamepadOf, reassign } from '../input/players';
-import type { DevicePress, MenuAction } from '../input/types';
+import type { DevicePress, MenuAction, MovePress } from '../input/types';
 
 export type SessionState = 'running' | 'paused' | 'ended';
 
@@ -19,6 +20,8 @@ export interface SessionDevices {
   readPlayer(binding: PlayerBinding): PlayerInput;
   /** Fire and back presses of each device seen by the last poll. */
   presses?(): readonly DevicePress[];
+  /** Fresh direction presses of each device seen by the last poll. */
+  movePresses?(): readonly MovePress[];
   /** Indices of the gamepads seen by the last poll. */
   connectedGamepads?(): readonly number[];
 }
@@ -45,6 +48,8 @@ export interface SessionOptions extends WorldConfig {
   bindings: readonly PlayerBinding[];
   /** False for scripted runs: frames poll menus but only `advance` steps. */
   realTime?: boolean;
+  /** Holds the simulation this long before the first step; fire skips it. */
+  introMs?: number;
 }
 
 export type EventListener = (events: readonly SimEvent[], world: World) => void;
@@ -52,6 +57,8 @@ export type StateListener = (state: SessionState, world: World) => void;
 export type MenuListener = (actions: readonly MenuAction[]) => void;
 /** The player the game waits for, or null when nobody is missing. */
 export type WaitingListener = (player: number | null) => void;
+/** `confirmed`: a fire press ended it, and that press must not also shoot. */
+export type IntroListener = (confirmed: boolean) => void;
 
 /**
  * Owns one world. It reads the devices, steps the simulation at a fixed rate
@@ -65,6 +72,10 @@ export class GameSession {
   private readonly stateListeners = new Set<StateListener>();
   private readonly menuListeners = new Set<MenuListener>();
   private readonly waitingListeners = new Set<WaitingListener>();
+  private readonly introListeners = new Set<IntroListener>();
+  private introLeftMs: number;
+  private introHeld: boolean;
+  private killScore = 0;
   private bindings: readonly PlayerBinding[];
   private missing: number | null = null;
   private pausedByLoss = false;
@@ -78,6 +89,8 @@ export class GameSession {
   ) {
     this.world = createWorld(options);
     this.bindings = options.bindings;
+    this.introLeftMs = Math.max(0, options.introMs ?? 0);
+    this.introHeld = this.introLeftMs > 0;
     this.unsubscribe.push(
       deps.frames.subscribe((elapsedMs) => {
         this.frame(elapsedMs);
@@ -123,6 +136,22 @@ export class GameSession {
     return () => this.waitingListeners.delete(listener);
   }
 
+  /** True while the level intro holds the simulation. */
+  get introActive(): boolean {
+    return this.introHeld;
+  }
+
+  /** Points from the enemies destroyed in this session's level. */
+  get points(): number {
+    return this.killScore;
+  }
+
+  /** Called once, when the intro ends by time, by any control press or by `advance`. */
+  onIntroEnd(listener: IntroListener): () => void {
+    this.introListeners.add(listener);
+    return () => this.introListeners.delete(listener);
+  }
+
   pause(): void {
     if (this.current !== 'running' || this.disposed) return;
     this.setState('paused');
@@ -137,6 +166,7 @@ export class GameSession {
 
   /** Runs whole steps with the given inputs (idle by default) and draws. */
   advance(steps: number, inputs?: readonly PlayerInput[]): void {
+    this.endIntro();
     for (let index = 0; index < steps && this.isRunning(); index++) {
       this.runStep(inputs ?? this.readInputs());
     }
@@ -150,6 +180,14 @@ export class GameSession {
     this.stateListeners.clear();
     this.menuListeners.clear();
     this.waitingListeners.clear();
+    this.introListeners.clear();
+  }
+
+  private endIntro(confirmed = false): void {
+    if (!this.introHeld) return;
+    this.introHeld = false;
+    this.introLeftMs = 0;
+    for (const listener of [...this.introListeners]) listener(confirmed);
   }
 
   private frame(elapsedMs: number): void {
@@ -167,6 +205,18 @@ export class GameSession {
       return;
     }
     if (this.options.realTime === false) return;
+    if (this.introHeld) {
+      this.introLeftMs -= this.skipNextFrame ? 0 : elapsedMs;
+      this.skipNextFrame = false;
+      // Fire or any direction means the player is ready.
+      const ready = actions.some(
+        (action) => action !== 'back' && action !== 'pause',
+      );
+      if (ready || this.introLeftMs <= 0) {
+        this.endIntro(actions.includes('confirm'));
+      }
+      return;
+    }
     const elapsed = this.skipNextFrame ? 0 : elapsedMs;
     this.skipNextFrame = false;
     const { steps, alpha } = this.loop.advance(elapsed);
@@ -249,8 +299,10 @@ export class GameSession {
   }
 
   private runStep(inputs: readonly PlayerInput[]): void {
+    const before = [...this.world.tanks];
     const events = step(this.world, inputs);
     if (events.length > 0) {
+      this.killScore += killPoints(events, before);
       for (const listener of [...this.eventListeners]) {
         listener(events, this.world);
       }

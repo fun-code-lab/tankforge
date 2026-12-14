@@ -4,7 +4,12 @@ import { GamepadReader } from './gamepad';
 import type { GamepadGetter, GamepadSnapshot } from './gamepad';
 import type { KeyboardInput } from './keyboard';
 import { MENU_DIRECTIONS } from './types';
-import type { DevicePress, KeyboardLayout, MenuAction } from './types';
+import type {
+  DevicePress,
+  KeyboardLayout,
+  MenuAction,
+  MovePress,
+} from './types';
 
 /** Which devices drive one player. `'all'` accepts every gamepad. */
 export interface PlayerBinding {
@@ -38,6 +43,7 @@ const BUTTONS_UP = { fire: false, secondary: false, start: false } as const;
 export class Devices {
   private readonly pads = new Map<number, PadState>();
   private devicePresses: DevicePress[] = [];
+  private devicePushes: MovePress[] = [];
 
   constructor(private readonly options: DevicesOptions) {}
 
@@ -45,6 +51,7 @@ export class Devices {
   poll(): MenuAction[] {
     const actions = this.options.keyboard.drainPresses();
     this.devicePresses = this.options.keyboard.drainDevicePresses();
+    this.devicePushes = this.options.keyboard.drainMovePresses();
     const seen = new Set<number>();
     for (const pad of this.options.getGamepads()) {
       if (pad === null || !pad.connected) continue;
@@ -71,6 +78,12 @@ export class Devices {
       }
       actions.push(...padPresses(state.previous, state.snapshot));
       const device = { kind: 'gamepad', index: pad.index } as const;
+      if (
+        state.snapshot.move !== null &&
+        state.snapshot.move !== state.previous.move
+      ) {
+        this.devicePushes.push({ device, direction: state.snapshot.move });
+      }
       if (state.snapshot.fire && !state.previous.fire) {
         this.devicePresses.push({ device, action: 'fire' });
       }
@@ -100,6 +113,11 @@ export class Devices {
   /** Fire and back presses of each device seen by the last poll. */
   presses(): readonly DevicePress[] {
     return this.devicePresses;
+  }
+
+  /** Fresh direction presses of each device seen by the last poll. */
+  movePresses(): readonly MovePress[] {
+    return this.devicePushes;
   }
 
   /** Indices of the connected gamepads seen by the last poll. */

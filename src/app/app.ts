@@ -1,14 +1,42 @@
-import { RESERVE_ONE_PLAYER, RESERVE_TWO_PLAYERS } from '../core/balance';
+import {
+  CAMPAIGN_LEVELS,
+  LEVEL_INTRO_MS,
+  UPGRADE_LOCK_MS,
+  RESERVE_ONE_PLAYER,
+  RESERVE_TWO_PLAYERS,
+} from '../core/balance';
 import type { Level } from '../core/level/types';
+import { newEnemyKinds } from '../core/run/intro';
+import {
+  chooseUpgrade,
+  completeLevel,
+  failLevel,
+  retryLevel,
+  startRun,
+  upgradeOffers,
+  worldConfigFor,
+} from '../core/run/run';
+import type { RunState } from '../core/run/run';
 import type { SimEvent } from '../core/sim/events';
-import type { PlayerInput, World } from '../core/sim/world';
+import type { PlayerInput, PlayerSetup, World } from '../core/sim/world';
+import type { UpgradeId } from '../core/upgrades/catalog';
 import { setLanguage, t } from '../i18n';
 import type { PlayerBinding } from '../input/devices';
+import type { MenuAction } from '../input/types';
 import { PlayerSlots } from '../input/players';
+import { memoryRunStorage } from '../platform/run-store';
+import type { RunStorage } from '../platform/run-store';
 import type { Settings } from '../platform/settings';
 import type { FieldHandle } from '../render/field-scene';
 import { Hud } from '../ui/hud';
+import { Intro } from '../ui/intro';
+import type { IntroInfo } from '../ui/intro';
 import { ScreenManager } from '../ui/screen-manager';
+import {
+  buildReplaceRunScreen,
+  buildRetryScreen,
+  buildVictoryScreen,
+} from '../ui/screens/campaign';
 import { buildCreditsScreen } from '../ui/screens/credits';
 import { buildDeviceLostScreen, buildJoinScreen } from '../ui/screens/join';
 import type { JoinScreen } from '../ui/screens/join';
@@ -16,6 +44,8 @@ import { buildPauseScreen } from '../ui/screens/pause';
 import { buildResultScreen } from '../ui/screens/result';
 import { buildSettingsScreen } from '../ui/screens/settings';
 import { buildTitleScreen } from '../ui/screens/title';
+import { buildUpgradeScreen } from '../ui/screens/upgrade';
+import type { UpgradeScreen } from '../ui/screens/upgrade';
 import { GameSession } from './session';
 import type {
   FocusSource,
@@ -58,8 +88,12 @@ export interface AppDeps {
   /** Called after every change: save, set the volume. The language is applied here. */
   onSettingsChange?: (settings: Settings) => void;
   fullscreen?: FullscreenControl | null;
-  /** The level the title screen starts. */
+  /** The level that stands in for the whole campaign when `campaign` is absent. */
   firstLevel: Level;
+  /** The campaign levels in play order. Omitted: `firstLevel` for every level. */
+  campaign?: readonly Level[];
+  /** Where the run and the best score are kept. Omitted: in memory only. */
+  runs?: RunStorage;
   /** A fresh seed for a game that does not set one. */
   nextSeed: () => number;
 }
@@ -75,9 +109,54 @@ export interface StartOptions {
   realTime?: boolean;
 }
 
+export interface PlayerSnapshot {
+  upgrades: UpgradeId[];
+  maxHp: number;
+  speed: number;
+  cooldown: number;
+  liveVolleys: number;
+  ricochets: number;
+  pierces: number;
+  blastRadius: number;
+  twin: boolean;
+  shieldRechargeSteps: number;
+}
+
+interface LaunchOptions {
+  level: Level;
+  players: readonly PlayerSetup[];
+  seed: number;
+  reserve: number;
+  bindings: readonly PlayerBinding[];
+  realTime?: boolean;
+  /** Campaign levels: the introduction, which holds the game for `introMs`. */
+  intro?: IntroInfo;
+  introMs?: number;
+}
+
 export interface AppSnapshot {
   screen: string;
   session: SessionState | null;
+  /** The campaign run in progress, or null outside the campaign. */
+  run: Pick<
+    RunState,
+    | 'level'
+    | 'attempt'
+    | 'phase'
+    | 'score'
+    | 'reserve'
+    | 'upgrades'
+    | 'playerCount'
+  > | null;
+  /** The level intro is showing and the simulation is held. */
+  intro: boolean;
+  /** The upgrade screen: whether it takes presses yet, each cursor and each pick. */
+  upgrade: {
+    ready: boolean;
+    cursors: number[];
+    chosen: (UpgradeId | null)[];
+  } | null;
+  players: PlayerSnapshot[];
   status: World['status'] | null;
   stepCount: number;
   baseHp: number;
@@ -106,12 +185,27 @@ export class App {
   private settingsBack: (() => void) | null = null;
   /** One or two players, as picked on the title screen. */
   private titlePlayers: 1 | 2 = 1;
+  private readonly intro: Intro;
+  private readonly runs: RunStorage;
+  private readonly campaign: readonly Level[];
+  /** The campaign run being played, or null outside the campaign. */
+  private run: RunState | null = null;
+  private runBindings: readonly PlayerBinding[] = SINGLE_PLAYER;
+  private saveFailed = false;
+  private upgrade: UpgradeScreen | null = null;
+  private stopUpgradeTick: (() => void) | null = null;
 
   constructor(private readonly deps: AppDeps) {
+    this.runs = deps.runs ?? memoryRunStorage();
+    this.campaign =
+      deps.campaign && deps.campaign.length > 0
+        ? deps.campaign
+        : Array.from({ length: CAMPAIGN_LEVELS }, () => deps.firstLevel);
     this.settings = deps.settings;
     setLanguage(this.settings.language);
     deps.doc.documentElement.lang = this.settings.language;
     this.hud = new Hud(deps.doc);
+    this.intro = new Intro(deps.doc);
     const layer = deps.doc.createElement('div');
     layer.className = 'screens';
     // A confirming press must not also act in the game it starts or resumes.
@@ -120,7 +214,7 @@ export class App {
         deps.resetInput();
       },
     });
-    deps.ui.append(this.hud.element, layer);
+    deps.ui.append(this.hud.element, this.intro.element, layer);
     deps.fullscreen?.onChange(() => {
       const active = deps.fullscreen?.active() ?? false;
       if (active === this.settings.fullscreen) return;
@@ -153,22 +247,41 @@ export class App {
     return this.session?.state === 'running';
   }
 
+  /** The world of the running or finished level. Only the E2E hook reads it. */
+  get world(): World | null {
+    return this.session?.world ?? null;
+  }
+
   showTitle(): void {
     this.endSession();
+    this.run = null;
     this.renderTitle();
     this.stopTitleLoop = this.deps.frames.subscribe(() => {
       this.screens.handle(this.deps.devices.poll());
     });
   }
 
+  /** `index` counts Start, Settings, Credits; a "Continue" entry shifts them by one. */
   private renderTitle(index?: number): void {
     this.settingsBack = null;
+    const saved = this.runs.load();
+    const offset = saved === null ? 0 : 1;
     this.screens.show(
       buildTitleScreen(this.deps.doc, {
         start: () => {
-          if (this.titlePlayers === 2) this.showJoin();
-          else this.start({ level: this.deps.firstLevel });
+          this.requestNewRun();
         },
+        resume:
+          saved === null
+            ? undefined
+            : {
+                level: saved.level + 1,
+                total: CAMPAIGN_LEVELS,
+                action: () => {
+                  this.continueRun(saved);
+                },
+              },
+        best: this.runs.best(),
         players: {
           count: this.titlePlayers,
           change: (count) => {
@@ -191,12 +304,68 @@ export class App {
           );
         },
       }),
-      index,
+      index === undefined ? undefined : index + offset,
+    );
+  }
+
+  /** Start: asks first when a saved run would be replaced. */
+  private requestNewRun(): void {
+    const saved = this.runs.load();
+    if (saved === null) {
+      this.pickDevicesThen((bindings) => {
+        this.startNewRun(bindings);
+      });
+      return;
+    }
+    this.screens.show(
+      buildReplaceRunScreen(
+        this.deps.doc,
+        { level: saved.level + 1, total: CAMPAIGN_LEVELS },
+        {
+          keep: () => {
+            this.renderTitle(0);
+          },
+          replace: () => {
+            this.pickDevicesThen((bindings) => {
+              this.startNewRun(bindings);
+            });
+          },
+        },
+      ),
+    );
+  }
+
+  /** One player starts at once; two go through the join screen. */
+  private pickDevicesThen(
+    go: (bindings: readonly PlayerBinding[]) => void,
+    players: 1 | 2 = this.titlePlayers,
+  ): void {
+    if (players === 2) this.showJoin(go);
+    else go(SINGLE_PLAYER);
+  }
+
+  private startNewRun(bindings: readonly PlayerBinding[]): void {
+    this.runs.clear();
+    this.run = startRun(this.deps.nextSeed(), bindings.length === 2 ? 2 : 1);
+    this.runBindings = bindings;
+    this.beginLevel();
+  }
+
+  private continueRun(saved: RunState): void {
+    this.pickDevicesThen(
+      (bindings) => {
+        this.run = saved;
+        this.runBindings = bindings;
+        this.beginLevel();
+      },
+      saved.playerCount === 2 ? 2 : 1,
     );
   }
 
   /** The join screen: each player presses fire on the device they want. */
-  private showJoin(): void {
+  private showJoin(
+    onJoined: (bindings: readonly PlayerBinding[]) => void,
+  ): void {
     this.endSession();
     const slots = new PlayerSlots();
     const join: JoinScreen = buildJoinScreen(this.deps.doc, {
@@ -216,11 +385,7 @@ export class App {
         join.update(slots.devices);
         if (slots.complete) {
           // The fire button that joined must not also shoot in the game.
-          this.start({
-            level: this.deps.firstLevel,
-            players: 2,
-            bindings: slots.bindings(),
-          });
+          onJoined(slots.bindings());
           return;
         }
       }
@@ -322,16 +487,56 @@ export class App {
     this.refreshSettings();
   }
 
+  /** Plays one level on its own: no campaign, no saving (prototype, tests, playtests). */
   start(options: StartOptions): GameSession {
     this.endSession();
+    this.run = null;
     this.last = options;
     const players = options.players ?? 1;
+    return this.launch({
+      level: options.level,
+      players: Array.from({ length: players }, () => ({ upgrades: [] })),
+      seed: options.seed ?? this.deps.nextSeed(),
+      reserve: players === 1 ? RESERVE_ONE_PLAYER : RESERVE_TWO_PLAYERS,
+      bindings:
+        options.bindings ?? (players === 1 ? SINGLE_PLAYER : TWO_PLAYERS),
+      realTime: options.realTime,
+    });
+  }
+
+  /** Starts the level the campaign run is at, saving the run first (FR-13). */
+  private beginLevel(): void {
+    const run = this.run;
+    if (run === null) return;
+    this.saveFailed = this.runs.save(run) !== 'saved';
+    const index = Math.min(run.level, this.campaign.length - 1);
+    const level = this.campaign[index];
+    const config = worldConfigFor(run, level);
+    this.launch({
+      level,
+      players: config.players,
+      seed: config.seed,
+      reserve: config.reserve,
+      bindings: this.runBindings,
+      introMs: LEVEL_INTRO_MS,
+      intro: {
+        index: run.level,
+        total: CAMPAIGN_LEVELS,
+        name: level.name,
+        newKinds: newEnemyKinds(this.campaign, index),
+        saveFailed: this.saveFailed,
+      },
+    });
+  }
+
+  private launch(options: LaunchOptions): GameSession {
+    this.endSession();
     const session = new GameSession(
       {
         view: {
           show: (world, alpha) => {
             this.deps.field.show(world, alpha);
-            this.hud.update(world);
+            this.hud.update(world, this.score());
           },
         },
         devices: this.deps.devices,
@@ -340,12 +545,12 @@ export class App {
       },
       {
         level: options.level,
-        players: Array.from({ length: players }, () => ({ upgrades: [] })),
-        seed: options.seed ?? this.deps.nextSeed(),
-        reserve: players === 1 ? RESERVE_ONE_PLAYER : RESERVE_TWO_PLAYERS,
-        bindings:
-          options.bindings ?? (players === 1 ? SINGLE_PLAYER : TWO_PLAYERS),
+        players: options.players,
+        seed: options.seed,
+        reserve: options.reserve,
+        bindings: options.bindings,
         realTime: options.realTime,
+        introMs: options.intro ? options.introMs : undefined,
       },
     );
     this.session = session;
@@ -353,12 +558,20 @@ export class App {
     this.hud.show();
     this.deps.resetInput();
     this.deps.sfx?.reset?.();
+    if (options.intro) {
+      this.intro.show(options.intro);
+      session.onIntroEnd((confirmed) => {
+        this.intro.hide();
+        // The press that skipped the intro must not also fire in the game.
+        if (confirmed) this.deps.resetInput();
+      });
+    }
     session.onEvents((events, world) => {
       this.deps.field.handle(events, world);
       this.deps.sfx?.handle(events, world);
     });
     session.onMenu((actions) => {
-      this.screens.handle(actions);
+      this.menu(actions);
     });
     session.onState((state, world) => {
       this.onSessionState(state, world);
@@ -369,6 +582,28 @@ export class App {
       if (session.state === 'paused') this.renderPaused(session);
     });
     return session;
+  }
+
+  /** The score the HUD shows: the run so far plus the level being played. */
+  private score(): number {
+    return (this.run?.score ?? 0) + (this.session?.points ?? 0);
+  }
+
+  /** Menu presses while the game is not running. */
+  private menu(actions: readonly MenuAction[]): void {
+    const upgrade = this.upgrade;
+    if (upgrade !== null && this.screens.active === upgrade.screen) {
+      // Each player has their own device: read the presses by device.
+      for (const press of this.deps.devices.presses?.() ?? []) {
+        upgrade.press(press);
+        if (this.upgrade !== upgrade) return;
+      }
+      for (const move of this.deps.devices.movePresses?.() ?? []) {
+        upgrade.move(move);
+      }
+      return;
+    }
+    this.screens.handle(actions);
   }
 
   restart(): void {
@@ -384,11 +619,49 @@ export class App {
   snapshot(): AppSnapshot {
     const session = this.session;
     const world = session?.world;
+    const run = this.run;
+    const upgrade = this.upgrade;
     return {
       screen:
         this.screens.active?.element.dataset.screen ??
         (session ? 'game' : 'none'),
       session: session?.state ?? null,
+      run:
+        run === null
+          ? null
+          : {
+              level: run.level,
+              attempt: run.attempt,
+              phase: run.phase,
+              score: run.score,
+              reserve: run.reserve,
+              upgrades: run.upgrades.map((owned) => [...owned]),
+              playerCount: run.playerCount,
+            },
+      intro: session?.introActive ?? false,
+      upgrade:
+        upgrade === null
+          ? null
+          : {
+              ready: upgrade.ready,
+              cursors: upgrade.cursors,
+              chosen: upgrade.picks,
+            },
+      players: (world?.tanks ?? [])
+        .filter((tank) => tank.kind === 'player')
+        .sort((a, b) => a.playerIndex - b.playerIndex)
+        .map((tank) => ({
+          upgrades: [...tank.upgrades],
+          maxHp: tank.maxHp,
+          speed: tank.speed,
+          cooldown: tank.cooldown,
+          liveVolleys: tank.liveVolleys,
+          ricochets: tank.ricochets,
+          pierces: tank.pierces,
+          blastRadius: tank.blastRadius,
+          twin: tank.twin,
+          shieldRechargeSteps: tank.shieldRechargeSteps,
+        })),
       status: world?.status ?? null,
       stepCount: world?.stepCount ?? 0,
       baseHp: world?.base.hp ?? 0,
@@ -409,6 +682,8 @@ export class App {
       if (this.session) this.renderPaused(this.session);
     } else if (state === 'running') {
       this.screens.hide();
+    } else if (this.run !== null) {
+      this.levelEnded(this.run, world);
     } else {
       this.screens.show(
         buildResultScreen(
@@ -427,6 +702,100 @@ export class App {
     }
   }
 
+  /** A campaign level is over: choose upgrades, retry, or finish the run. */
+  private levelEnded(run: RunState, world: World): void {
+    if (world.status !== 'won') {
+      const failed = failLevel(run, world.stepCount);
+      if (!failed.ok) return;
+      this.run = failed.run;
+      this.screens.show(
+        buildRetryScreen(this.deps.doc, {
+          retry: () => {
+            this.retry();
+          },
+          quit: () => {
+            this.showTitle();
+          },
+        }),
+      );
+      return;
+    }
+    const done = completeLevel(run, {
+      killPoints: this.session?.points ?? 0,
+      baseHp: world.base.hp,
+      reserve: world.reserve,
+      steps: world.stepCount,
+    });
+    if (!done.ok) return;
+    this.run = done.run;
+    if (done.run.phase === 'victory') this.showVictory(done.run);
+    else if (done.run.phase === 'choosing') this.showUpgrade(done.run);
+    else this.beginLevel();
+  }
+
+  private retry(): void {
+    if (this.run === null) return;
+    const next = retryLevel(this.run);
+    if (!next.ok) return;
+    this.run = next.run;
+    this.beginLevel();
+  }
+
+  private showVictory(run: RunState): void {
+    this.runs.clear();
+    const previous = this.runs.best();
+    this.runs.saveBest(run.score);
+    this.screens.show(
+      buildVictoryScreen(
+        this.deps.doc,
+        {
+          score: run.score,
+          best: Math.max(previous, run.score),
+          newBest: run.score > previous,
+          steps: run.steps,
+          upgrades: run.upgrades,
+        },
+        {
+          again: () => {
+            this.startNewRun(this.runBindings);
+          },
+          quit: () => {
+            this.showTitle();
+          },
+        },
+      ),
+    );
+  }
+
+  private showUpgrade(run: RunState): void {
+    const screen = buildUpgradeScreen(this.deps.doc, {
+      level: run.level,
+      score: run.score,
+      offers: run.upgrades.map((_, player) => upgradeOffers(run, player)),
+      owned: run.upgrades,
+      bindings: this.runBindings,
+      lockMs: UPGRADE_LOCK_MS,
+      onChoose: (player, id) => {
+        this.choose(player, id);
+      },
+    });
+    this.upgrade = screen;
+    this.stopUpgradeTick = this.deps.frames.subscribe((elapsedMs) => {
+      screen.tick(elapsedMs);
+    });
+    this.screens.show(screen.screen);
+    screen.focus();
+  }
+
+  /** A player confirmed a card. The next level starts when everyone has. */
+  private choose(player: number, id: UpgradeId): void {
+    if (this.run === null) return;
+    const next = chooseUpgrade(this.run, player, id);
+    if (!next.ok) return;
+    this.run = next.run;
+    if (next.run.phase === 'playing') this.beginLevel();
+  }
+
   private renderPaused(session: GameSession): void {
     const missing = session.waitingFor;
     if (missing === null) this.renderPause();
@@ -436,6 +805,10 @@ export class App {
   private endSession(): void {
     this.stopTitleLoop?.();
     this.stopTitleLoop = null;
+    this.stopUpgradeTick?.();
+    this.stopUpgradeTick = null;
+    this.upgrade = null;
+    this.intro.hide();
     if (this.session) {
       this.session.dispose();
       this.session = null;

@@ -12,6 +12,10 @@ interface TankForgeHook {
   start(options: { level: unknown; seed: number; players?: 1 | 2 }): void;
   /** Runs simulation steps with the same inputs on each, then draws the result. */
   advance(steps: number, inputs?: readonly PlayerInput[]): void;
+  /** Wins the level being played at once: no enemies left, one step to notice. */
+  winLevel(): void;
+  /** Loses the level being played at once: the base is destroyed. */
+  loseLevel(): void;
   /** Screen, session state and the main numbers of the current world. */
   state(): AppSnapshot;
   objectCount(): number;
@@ -34,6 +38,20 @@ export function installE2eHook(app: App, field: FieldHandle): void {
     },
     advance: (steps, inputs) => {
       app.advance(steps, inputs);
+    },
+    winLevel: () => {
+      const world = app.world;
+      if (!world) throw new Error('No level started');
+      world.tanks = world.tanks.filter((tank) => tank.kind === 'player');
+      world.rosterLeft = 0;
+      world.spawner.announced = [];
+      app.advance(1);
+    },
+    loseLevel: () => {
+      const world = app.world;
+      if (!world) throw new Error('No level started');
+      world.base.hp = 0;
+      app.advance(1);
     },
     state: () => app.snapshot(),
     objectCount: () => field.objectCount(),

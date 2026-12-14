@@ -1,7 +1,12 @@
 import type { Direction } from '../core/geometry';
 import type { PlayerInput } from '../core/sim/world';
 import { MENU_DIRECTIONS } from './types';
-import type { DevicePress, KeyboardLayout, MenuAction } from './types';
+import type {
+  DevicePress,
+  KeyboardLayout,
+  MenuAction,
+  MovePress,
+} from './types';
 
 /** The parts of a DOM event target this module needs, so it can be faked. */
 export interface KeyEventLike {
@@ -81,6 +86,7 @@ export class KeyboardInput {
   };
   private presses: MenuAction[] = [];
   private devicePresses: DevicePress[] = [];
+  private movePresses: MovePress[] = [];
   private readonly down = new Set<string>();
 
   private readonly onKeyDown = (e: KeyEventLike): void => {
@@ -133,11 +139,19 @@ export class KeyboardInput {
     return out;
   }
 
+  /** Fresh presses of each half's direction keys since the last call. */
+  drainMovePresses(): MovePress[] {
+    const out = this.movePresses;
+    this.movePresses = [];
+    return out;
+  }
+
   releaseAll(): void {
     this.down.clear();
     for (const name of LAYOUT_NAMES) this.states[name] = freshState();
     this.presses = [];
     this.devicePresses = [];
+    this.movePresses = [];
   }
 
   private isGameKey(code: string): boolean {
@@ -162,6 +176,10 @@ export class KeyboardInput {
         s.held = s.held.filter((d) => d !== dir);
         s.held.push(dir);
         s.tapMove = dir;
+        this.movePresses.push({
+          device: { kind: 'keyboard', layout: name },
+          direction: dir,
+        });
       } else if (e.code === keys.fire) {
         s.fireHeld = true;
         s.tapFire = true;

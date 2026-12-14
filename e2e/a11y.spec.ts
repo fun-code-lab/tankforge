@@ -11,6 +11,10 @@ async function serious(page: Page): Promise<string[]> {
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa'])
     .exclude('canvas')
+    // Legacy mode runs axe in the page itself. The default opens a second blank
+    // page per run, and on a busy software-rendered Chromium that call stalls
+    // for minutes. There are no iframes here, so the checks are identical.
+    .setLegacyMode(true)
     .analyze();
   return result.violations
     .filter(({ impact }) => impact === 'serious' || impact === 'critical')
@@ -43,6 +47,16 @@ test('menus have no serious axe violations', async ({ page }) => {
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: start }).click();
+    if (language === 'es') {
+      // The first pass left a saved run, so Start asks before replacing it.
+      await page.waitForFunction(
+        () => window.__tankforge?.state().screen === 'confirm-new-run',
+      );
+      expect(await serious(page), `confirm ${language}`).toEqual([]);
+      await page
+        .getByRole('button', { name: 'Empezar una partida nueva' })
+        .click();
+    }
     await page.waitForFunction(
       () => window.__tankforge?.state().screen === 'game',
     );

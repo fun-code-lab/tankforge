@@ -88,3 +88,46 @@ export function saveBestScore(
   if (score <= loadBestScore(storage)) return 'saved';
   return storage.write('best', score);
 }
+
+/** What the campaign needs from storage, so the app does not depend on `localStorage`. */
+export interface RunStorage {
+  load(): RunState | null;
+  save(run: RunState): WriteResult;
+  clear(): void;
+  best(): number;
+  saveBest(score: number): WriteResult;
+}
+
+/** The run and the best score kept on the device. */
+export function deviceRunStorage(storage: Store = store): RunStorage {
+  return {
+    load: () => loadRun(storage),
+    save: (run) => saveRun(run, storage),
+    clear: () => {
+      clearRun(storage);
+    },
+    best: () => loadBestScore(storage),
+    saveBest: (score) => saveBestScore(score, storage),
+  };
+}
+
+/** A run kept in memory only: for tests and for a page without storage. */
+export function memoryRunStorage(): RunStorage {
+  let saved: RunState | null = null;
+  let best = 0;
+  return {
+    load: () => (saved === null ? null : structuredClone(saved)),
+    save: (run) => {
+      saved = structuredClone(run);
+      return 'saved';
+    },
+    clear: () => {
+      saved = null;
+    },
+    best: () => best,
+    saveBest: (score) => {
+      best = Math.max(best, score);
+      return 'saved';
+    },
+  };
+}

@@ -25,3 +25,9 @@ export interface DevicePress {
   device: DeviceId | null;
   action: 'fire' | 'back';
 }
+
+/** A fresh press of one device's own direction key or stick, for menus shared by two players. */
+export interface MovePress {
+  device: DeviceId;
+  direction: Direction;
+}

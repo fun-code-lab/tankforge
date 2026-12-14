@@ -3,13 +3,13 @@ import { App } from './app/app';
 import { createFocus, createFrames, createFullscreen } from './app/browser';
 import { PRODUCT_NAME } from './app/config';
 import { installE2eHook } from './app/e2e-hook';
-import { validateLevel } from './core/level/validate';
 import { setLanguage } from './i18n';
 import { Sfx } from './audio/sfx';
 import { ZzfxPlayer } from './audio/output';
 import { Devices } from './input/devices';
 import { KeyboardInput } from './input/keyboard';
-import prototype from './levels/prototype.json';
+import { CAMPAIGN } from './levels';
+import { deviceRunStorage } from './platform/run-store';
 import {
   defaultSettings,
   loadSettings,
@@ -28,10 +28,6 @@ let settings = loadSettings(
 document.title = PRODUCT_NAME;
 setLanguage(settings.language);
 document.documentElement.lang = settings.language;
-
-const checked = validateLevel(prototype);
-if (!checked.ok) throw new Error('The prototype level is invalid');
-const firstLevel = checked.level;
 
 // Browsers start audio only after a key or a click.
 const player = new ZzfxPlayer();
@@ -78,7 +74,9 @@ startField(
         notice.update();
       },
       fullscreen: createFullscreen(appElement, document),
-      firstLevel,
+      firstLevel: CAMPAIGN[0],
+      campaign: CAMPAIGN,
+      runs: deviceRunStorage(),
       nextSeed: () => Math.floor(Math.random() * 2 ** 32),
     });
     app.showTitle();

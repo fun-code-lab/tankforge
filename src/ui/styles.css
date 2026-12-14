@@ -293,3 +293,143 @@ body {
 .join-slot[data-joined='true'] {
   border-color: #e8c14a;
 }
+
+/* Level introduction: a caption over the field while the game waits. */
+.intro {
+  position: absolute;
+  inset: 22% 10% auto 10%;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8cqw;
+  padding: 1.6cqw 2.4cqw;
+  box-sizing: border-box;
+  text-align: center;
+  background-color: rgb(20 24 28 / 0.92);
+  border: 0.25cqw solid #ff9a2e;
+  border-radius: 0.8cqw;
+  pointer-events: none;
+}
+
+.intro[hidden] {
+  display: none;
+}
+
+.intro p {
+  margin: 0;
+  font-size: 1.8cqw;
+  color: #e8ecef;
+}
+
+.intro .intro-title {
+  font-size: 3.2cqw;
+  font-weight: 700;
+  color: #ffa24d;
+}
+
+.intro .intro-warning {
+  color: #ffd9a8;
+}
+
+.intro .intro-hint {
+  font-size: 1.5cqw;
+  color: #c3ccd3;
+}
+
+/* Upgrade choice: one half of the screen per player, three cards each. */
+.screen-upgrade h1 {
+  font-size: 4cqw;
+}
+
+.upgrade-halves {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 3cqw;
+  width: 100%;
+}
+
+.upgrade-half {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1cqw;
+  max-width: 50cqw;
+}
+
+.upgrade-half h2 {
+  margin: 0;
+  font-size: 2.2cqw;
+  color: #f3eee6;
+}
+
+.upgrade-half-1 h2 {
+  border-bottom: 0.4cqw solid #4fae5a;
+}
+
+.upgrade-half-2 h2 {
+  border-bottom: 0.4cqw dashed #a4d0ff;
+}
+
+.upgrade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+}
+
+.upgrade-list:focus-visible {
+  outline: 0.35cqw solid #fff3d6;
+  outline-offset: 0.4cqw;
+}
+
+.upgrade-card {
+  display: grid;
+  gap: 0.3cqw;
+  padding: 0.8cqw 1.4cqw;
+  text-align: left;
+  color: #f3eee6;
+  background-color: #2a3139;
+  border: 0.25cqw solid #6b7782;
+  border-radius: 0.6cqw;
+  cursor: pointer;
+}
+
+.upgrade-card:hover {
+  border-color: #ff8a1f;
+}
+
+/* The selected card is filled and carries a text mark: not colour alone. */
+.upgrade-card[data-selected='true'] {
+  color: #14181c;
+  background-color: #ff9a2e;
+  border-color: #fff3d6;
+  outline: 0.3cqw solid #fff3d6;
+}
+
+.upgrade-card[data-chosen='true'] {
+  background-color: #ffd28a;
+}
+
+.upgrade-name {
+  font-size: 2cqw;
+  font-weight: 700;
+}
+
+.upgrade-effect,
+.upgrade-stack,
+.upgrade-mark {
+  font-size: 1.4cqw;
+}
+
+.upgrade-mark {
+  min-height: 1.4em;
+  font-weight: 700;
+}
+
+.screen .upgrade-status {
+  min-height: 1.4em;
+  font-size: 1.5cqw;
+  color: #ffd9a8;
+}
