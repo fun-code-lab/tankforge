@@ -51,4 +51,28 @@ export const es: Record<MessageKey, string> = {
   'hud.reserveLabel': 'Reserva: {count} tanques de repuesto',
   'hud.enemiesLabel': 'Enemigos restantes: {count}',
   'hud.scoreLabel': 'Puntos: {score}',
+  'title.players':
+    'Izquierda o derecha en Empezar cambia entre uno y dos jugadores.',
+  'title.startTwo': 'Empezar: dos jugadores',
+  'join.heading': 'Dos jugadores',
+  'join.hint':
+    'Cada jugador pulsa disparar en el dispositivo que quiera usar: Espacio para el teclado izquierdo (W A S D), Intro para el teclado derecho (flechas) o el botón inferior de un mando.',
+  'join.gamepadNote':
+    'Un mando solo aparece cuando pulsas alguno de sus botones.',
+  'join.waiting': 'Jugador {n}: pulsa disparar para unirte',
+  'join.joined': 'Jugador {n}: {device}',
+  'join.back': 'Volver',
+  'device.keyboardLeft': 'teclado izquierdo (W A S D)',
+  'device.keyboardRight': 'teclado derecho (flechas)',
+  'device.gamepad': 'mando {n}',
+  'lost.heading': 'Jugador {n}: pulsa disparar para continuar',
+  'lost.hint':
+    'Se desconectó un mando. Pulsa disparar en él de nuevo, o en cualquier dispositivo libre, para seguir.',
+  'lost.quit': 'Salir al título',
+  'hud.players': 'Jugadores',
+  'hud.player': 'J{n}',
+  'hud.playerLabel': 'Jugador {n}: {state}',
+  'hud.playerIn': 'en juego',
+  'hud.playerRespawning': 'volviendo',
+  'hud.playerOut': 'fuera',
 };

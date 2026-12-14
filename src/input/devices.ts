@@ -4,7 +4,7 @@ import { GamepadReader } from './gamepad';
 import type { GamepadGetter, GamepadSnapshot } from './gamepad';
 import type { KeyboardInput } from './keyboard';
 import { MENU_DIRECTIONS } from './types';
-import type { KeyboardLayout, MenuAction } from './types';
+import type { DevicePress, KeyboardLayout, MenuAction } from './types';
 
 /** Which devices drive one player. `'all'` accepts every gamepad. */
 export interface PlayerBinding {
@@ -37,12 +37,14 @@ const BUTTONS_UP = { fire: false, secondary: false, start: false } as const;
 
 export class Devices {
   private readonly pads = new Map<number, PadState>();
+  private devicePresses: DevicePress[] = [];
 
   constructor(private readonly options: DevicesOptions) {}
 
   /** Call once per frame, before reading players. Returns menu presses. */
   poll(): MenuAction[] {
     const actions = this.options.keyboard.drainPresses();
+    this.devicePresses = this.options.keyboard.drainDevicePresses();
     const seen = new Set<number>();
     for (const pad of this.options.getGamepads()) {
       if (pad === null || !pad.connected) continue;
@@ -68,6 +70,13 @@ export class Devices {
         }
       }
       actions.push(...padPresses(state.previous, state.snapshot));
+      const device = { kind: 'gamepad', index: pad.index } as const;
+      if (state.snapshot.fire && !state.previous.fire) {
+        this.devicePresses.push({ device, action: 'fire' });
+      }
+      if (state.snapshot.secondary && !state.previous.secondary) {
+        this.devicePresses.push({ device, action: 'back' });
+      }
     }
     for (const index of [...this.pads.keys()]) {
       if (!seen.has(index)) this.pads.delete(index);
@@ -86,6 +95,11 @@ export class Devices {
       state.swallowing = true;
       state.snapshot = { ...state.snapshot, ...BUTTONS_UP };
     }
+  }
+
+  /** Fire and back presses of each device seen by the last poll. */
+  presses(): readonly DevicePress[] {
+    return this.devicePresses;
   }
 
   /** Indices of the connected gamepads seen by the last poll. */

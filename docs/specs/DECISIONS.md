@@ -265,3 +265,14 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 - **Why:** SPEC §FR-17 requires the settings to be reachable; players change volume while playing. A pause screen without it would force quitting the run.
 - **Alternatives:** Settings only from the title, which loses the run to change volume. Settings as the last item, which makes the destructive Quit the second item.
 - **Affects:** P2.S7, P1.S9 test.
+
+### #37 — Two players are picked with left/right on "Start"; player 2 is pale blue
+
+- **Date:** 2026-12-14 · **Who:** agent (Claude Code/claude-sonnet-5-5)
+- **Decision:** The title keeps Start, Settings and Credits in that order. Left or right on Start switches between one and two players (the label becomes "Start: two players", and a hint line says so). Confirming Start with two players opens the join screen; with one, it starts at once. The choice is remembered while the page stays open.
+  - **Join rules.** Each device takes one place, in the order fire is pressed. Two players start the game as soon as both places are taken. Back on a gamepad releases that gamepad's player, or leaves the screen if it had not joined; Escape releases the keyboard half that joined last, then leaves. The join screen reads device presses itself, so the press that joins does not also confirm a menu item.
+  - **Device loss.** Only players whose binding is gamepad-only can be "lost". The session pauses and waits for fire on the same gamepad (once it is connected) or on any device the other player does not use; that device then drives the player. While it waits, menu presses are ignored, because fire is also "confirm"; the mouse can still press "Quit to title".
+  - **Grayscale.** `PALETTE.player2` goes from `0x4a86d6` to `0xa4d0ff`, so the two player tanks differ by about 58 grey levels (before: about 20) as well as in colour and in stripes (one for player 1, two for player 2). The HUD shows the same colour and stripes in a badge per player.
+- **Why:** Existing tests (P2.S7) fix the order of the title items and that the focus wraps from Credits to Start, so a new title entry would have broken them, and AGENTS.md forbids changing them. The old blue differed from the green by a similar grey level, so the acceptance criterion would have failed in a grayscale screenshot.
+- **Alternatives:** A "Two players" item (breaks the existing menu tests); a mode choice screen before every start (extra step for the common one-player case). A mouse user can pick the count by Tab and the arrow keys only; a click on Start starts the chosen mode.
+- **Affects:** P2.S8, P2.S9 (campaign start uses the same bindings), P2.S12 (final art must keep the grey-level difference).

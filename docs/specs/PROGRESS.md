@@ -1,12 +1,12 @@
 # Progress
-Last updated: 2026-12-14 (P2.S7 complete)
+Last updated: 2026-12-14 (P2.S8 complete)
 
 ## Phases
 | Phase | Status | Done / Total |
 |---|---|---|
 | P0 Scaffolding | DONE | 3/3 |
 | P1 Prototype | DONE | 10/10 |
-| P2 MVP | IN_PROGRESS | 7/13 |
+| P2 MVP | IN_PROGRESS | 8/13 |
 | P3 Editor and sharing | TODO | 0/8 |
 
 ## Subtasks
@@ -32,7 +32,7 @@ Last updated: 2026-12-14 (P2.S7 complete)
 | P2.S5 | Run, score and retries | DONE | P2.S1 | 188/188 | core/run: run.ts (RunState plain data, startRun, worldConfigFor, upgradeOffers derived from seed+level+player, completeLevel, chooseUpgrade, failLevel, retryLevel, abandonRun; misfit calls return `{ok:false}` and leave state unchanged; a player with nothing to offer picks 'none') and score.ts (`killPoints(events, tanksBeforeStep)`, `levelPoints(baseHp)`). Balance: CAMPAIGN_LEVELS, KILL_POINTS, LEVEL_WIN_POINTS, BASE_HP_POINTS. New tests: run.test.ts 7, score.test.ts 2 (full suite 188/188). Lint, typecheck, build passed. No E2E; no visual change. |
 | P2.S6 | Storage, autosave and settings | DONE | P2.S5 | 197/197 | platform/storage.ts (only user of localStorage; prefix `tankforge.`, {version,data} envelope, per-key decoder, `saved|unavailable|full`, every access in try/catch), settings.ts (defaults: volume 70, browser language, shake off under reduced motion, fullscreen off; field-wise normalise and clamp), run-store.ts (decodeRun checks level 0–7, players 1–2, upgrades known and within maximum, integer ranges, only phase playing; saveRun/loadRun/clearRun, best score). ESLint rule bans localStorage/sessionStorage outside storage.ts (verified with a probe file). New tests: storage 4, settings 2, run-store 3 (full suite 197/197). Lint, typecheck, build passed. No E2E, no visual change; wiring into screens is P2.S7/S9. |
 | P2.S7 | Menus, settings and navigation without a mouse | DONE | P2.S6 | 217/217 | ui/focus.ts moves real DOM focus; title, settings, credits and pause screens (pause gains Settings, DECISIONS #36), full screen, small-window notice, `<html lang>` follows language. Lint (removed leftover e2e/tmp-a11y.spec.ts debug copy that failed prettier), typecheck, build, check:release passed. E2E run: menus.spec.ts 5/5 Chromium and Firefox, a11y.spec.ts 1/1 Chromium (axe, both languages), prototype.spec.ts 4/4 and smoke 3/3 Chromium.
-| P2.S8 | Two players: joining and devices | TODO | P2.S7 | — |  |
+| P2.S8 | Two players: joining and devices | DONE | P2.S7 | 237/237 | Join model (input/players.ts: PlayerSlots, bindingFor, reassign), per-device fire/back presses in keyboard/devices, join and device-lost screens, session waits for a lost gamepad (same pad or any free device continues, other player's pad does not), title Start left/right picks 1 or 2 players (DECISIONS #37), HUD badges per player (colour + stripes), player 2 colour lightened so the tanks differ in grayscale. New unit tests: devices 4, session-devices 5, app-join 4, hud 3, palette 1, core/sim/coop.int 3 (full suite 237/237, coverage 99.35% lines). E2E coop.spec.ts 3/3 in Chromium and Firefox (full e2e 36/36). Screenshots checked (join, game with both tanks and HUD badges, Spanish title). Lint, typecheck, build and check:release passed. |
 | P2.S9 | Campaign flow | TODO | P2.S2, P2.S5, P2.S8 | — |  |
 | P2.S10 | Reachability checks and campaign simulator | TODO | P2.S2, P2.S4 | — |  |
 | P2.S11 | The eight levels and their balance | TODO | P2.S9, P2.S10 | — |  |

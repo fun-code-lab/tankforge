@@ -120,6 +120,49 @@ body {
   border: 0.2cqw solid #2a2f33;
 }
 
+/* Player badges: colour, name and as many stripes as the player's number. */
+.hud-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5cqw;
+  padding: 0.2cqw 0.8cqw;
+  border-radius: 0.4cqw;
+  border: 0.2cqw solid #2a2f33;
+  font-weight: 700;
+  color: #14181b;
+}
+
+.hud-badge-1 {
+  background-color: #4fae5a;
+}
+
+.hud-badge-2 {
+  background-color: #a4d0ff;
+}
+
+.hud-badge[data-state='respawning'] {
+  border-style: dashed;
+}
+
+.hud-badge[data-state='out'] {
+  border-style: dotted;
+  text-decoration: line-through;
+}
+
+.hud-stripes {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.2cqw;
+}
+
+.hud-stripe {
+  display: block;
+  width: 1.4cqw;
+  height: 0.3cqw;
+  background-color: #f4f1d0;
+  border: 0.1cqw solid #14181b;
+}
+
 /* Screens over the field: dark metal with forge-orange accents. */
 .screens {
   position: absolute;
@@ -228,4 +271,25 @@ body {
 .notice p {
   margin: 0;
   max-width: 32em;
+}
+
+/* Join screen: one line per player, filled in as devices join. */
+.join-slots {
+  list-style: none;
+  margin: 1.2cqw 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6cqw;
+}
+
+.join-slot {
+  padding: 0.6cqw 1.2cqw;
+  border-radius: 0.4cqw;
+  border: 0.2cqw solid #55595f;
+  background-color: #2b2f33;
+}
+
+.join-slot[data-joined='true'] {
+  border-color: #e8c14a;
 }

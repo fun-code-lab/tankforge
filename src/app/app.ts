@@ -4,11 +4,14 @@ import type { SimEvent } from '../core/sim/events';
 import type { PlayerInput, World } from '../core/sim/world';
 import { setLanguage, t } from '../i18n';
 import type { PlayerBinding } from '../input/devices';
+import { PlayerSlots } from '../input/players';
 import type { Settings } from '../platform/settings';
 import type { FieldHandle } from '../render/field-scene';
 import { Hud } from '../ui/hud';
 import { ScreenManager } from '../ui/screen-manager';
 import { buildCreditsScreen } from '../ui/screens/credits';
+import { buildDeviceLostScreen, buildJoinScreen } from '../ui/screens/join';
+import type { JoinScreen } from '../ui/screens/join';
 import { buildPauseScreen } from '../ui/screens/pause';
 import { buildResultScreen } from '../ui/screens/result';
 import { buildSettingsScreen } from '../ui/screens/settings';
@@ -66,6 +69,8 @@ export interface StartOptions {
   /** Omitted: a new random seed on every start and restart. */
   seed?: number;
   players?: 1 | 2;
+  /** Which devices drive each player. Omitted: the usual ones for the count. */
+  bindings?: readonly PlayerBinding[];
   /** False: only `advance` steps the simulation (scripted runs). */
   realTime?: boolean;
 }
@@ -99,6 +104,8 @@ export class App {
   private settings: Settings;
   /** Where "back" leads from the settings screen while it is shown. */
   private settingsBack: (() => void) | null = null;
+  /** One or two players, as picked on the title screen. */
+  private titlePlayers: 1 | 2 = 1;
 
   constructor(private readonly deps: AppDeps) {
     this.settings = deps.settings;
@@ -159,7 +166,15 @@ export class App {
     this.screens.show(
       buildTitleScreen(this.deps.doc, {
         start: () => {
-          this.start({ level: this.deps.firstLevel });
+          if (this.titlePlayers === 2) this.showJoin();
+          else this.start({ level: this.deps.firstLevel });
+        },
+        players: {
+          count: this.titlePlayers,
+          change: (count) => {
+            this.titlePlayers = count;
+            this.renderTitle(0);
+          },
         },
         settings: () => {
           this.openSettings(() => {
@@ -177,6 +192,49 @@ export class App {
         },
       }),
       index,
+    );
+  }
+
+  /** The join screen: each player presses fire on the device they want. */
+  private showJoin(): void {
+    this.endSession();
+    const slots = new PlayerSlots();
+    const join: JoinScreen = buildJoinScreen(this.deps.doc, {
+      back: () => {
+        this.showTitle();
+      },
+    });
+    this.screens.show(join.screen);
+    this.stopTitleLoop = this.deps.frames.subscribe(() => {
+      this.deps.devices.poll();
+      for (const press of this.deps.devices.presses?.() ?? []) {
+        const result = slots.press(press);
+        if (result.type === 'leave') {
+          this.showTitle();
+          return;
+        }
+        join.update(slots.devices);
+        if (slots.complete) {
+          // The fire button that joined must not also shoot in the game.
+          this.start({
+            level: this.deps.firstLevel,
+            players: 2,
+            bindings: slots.bindings(),
+          });
+          return;
+        }
+      }
+    });
+  }
+
+  private renderLost(player: number): void {
+    this.settingsBack = null;
+    this.screens.show(
+      buildDeviceLostScreen(this.deps.doc, player, {
+        quit: () => {
+          this.showTitle();
+        },
+      }),
     );
   }
 
@@ -285,7 +343,8 @@ export class App {
         players: Array.from({ length: players }, () => ({ upgrades: [] })),
         seed: options.seed ?? this.deps.nextSeed(),
         reserve: players === 1 ? RESERVE_ONE_PLAYER : RESERVE_TWO_PLAYERS,
-        bindings: players === 1 ? SINGLE_PLAYER : TWO_PLAYERS,
+        bindings:
+          options.bindings ?? (players === 1 ? SINGLE_PLAYER : TWO_PLAYERS),
         realTime: options.realTime,
       },
     );
@@ -303,6 +362,11 @@ export class App {
     });
     session.onState((state, world) => {
       this.onSessionState(state, world);
+    });
+    session.onWaiting((player) => {
+      // A device came back: its fire press must not also act in the game.
+      if (player === null) this.deps.resetInput();
+      if (session.state === 'paused') this.renderPaused(session);
     });
     return session;
   }
@@ -342,7 +406,7 @@ export class App {
 
   private onSessionState(state: SessionState, world: World): void {
     if (state === 'paused') {
-      this.renderPause();
+      if (this.session) this.renderPaused(this.session);
     } else if (state === 'running') {
       this.screens.hide();
     } else {
@@ -361,6 +425,12 @@ export class App {
         ),
       );
     }
+  }
+
+  private renderPaused(session: GameSession): void {
+    const missing = session.waitingFor;
+    if (missing === null) this.renderPause();
+    else this.renderLost(missing);
   }
 
   private endSession(): void {

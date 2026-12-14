@@ -106,4 +106,48 @@ describe('Hud', () => {
     hud.update(aWorld());
     expect(label(hud, 'base')).toBe('Base: quedan 3 de 3 puntos de vida');
   });
+
+  it('shows no player badges in a one-player game', () => {
+    const hud = new Hud(document);
+    hud.update(aWorld());
+    expect(item(hud, 'players').hidden).toBe(true);
+    expect(hudState(aWorld()).players).toEqual([]);
+  });
+
+  it('tells the two players apart by name, colour class and stripes', () => {
+    const world = aWorld({ players: [{ upgrades: [] }, { upgrades: [] }] });
+    const hud = new Hud(document);
+    hud.update(world);
+    const badges = [
+      ...item(hud, 'players').querySelectorAll<HTMLElement>('.hud-badge'),
+    ];
+    expect(badges.map((badge) => badge.textContent)).toEqual(['P1', 'P2']);
+    expect(
+      badges.map((badge) => badge.classList.contains('hud-badge-2')),
+    ).toEqual([false, true]);
+    expect(
+      badges.map((badge) => badge.querySelectorAll('.hud-stripe').length),
+    ).toEqual([1, 2]);
+    expect(item(hud, 'players').hidden).toBe(false);
+    expect(badges[1].getAttribute('aria-label')).toBe('Player 2: in play');
+  });
+
+  it('shows a player who is out, coming back, or in play', () => {
+    const world = aWorld({
+      players: [{ upgrades: [] }, { upgrades: [] }],
+      reserve: 0,
+    });
+    const hud = new Hud(document);
+    hud.update(world);
+    world.tanks = world.tanks.filter(
+      (tank) => tank.kind !== 'player' || tank.playerIndex !== 1,
+    );
+    expect(hudState(world).players).toEqual(['in', 'out']);
+    world.pendingRespawns.push({ playerIndex: 1, upgrades: [], readyAt: 99 });
+    expect(hudState(world).players).toEqual(['in', 'respawning']);
+    hud.update(world);
+    const second = item(hud, 'players').querySelectorAll('.hud-badge')[1];
+    expect(second.getAttribute('data-state')).toBe('respawning');
+    expect(second.getAttribute('aria-label')).toBe('Player 2: coming back');
+  });
 });

@@ -11,7 +11,7 @@ export const PALETTE = {
   forest: 0x1f5a2a,
   forestLight: 0x2f7a3a,
   player1: 0x4fae5a,
-  player2: 0x4a86d6,
+  player2: 0xa4d0ff,
   raider: 0xd24a3c,
   hunter: 0xd98a2b,
   sniper: 0x8e5bc4,

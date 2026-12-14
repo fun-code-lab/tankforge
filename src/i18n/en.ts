@@ -48,4 +48,28 @@ export const en = {
   'hud.reserveLabel': 'Reserve: {count} spare tanks',
   'hud.enemiesLabel': 'Enemies left: {count}',
   'hud.scoreLabel': 'Score: {score}',
+  'title.players':
+    'Left or right on Start switches between one and two players.',
+  'title.startTwo': 'Start: two players',
+  'join.heading': 'Two players',
+  'join.hint':
+    'Each player presses fire on the device to use: Space for the left keyboard (W A S D), Enter for the right keyboard (arrows), or the bottom button of a gamepad.',
+  'join.gamepadNote':
+    'A gamepad shows up only after you press one of its buttons.',
+  'join.waiting': 'Player {n}: press fire to join',
+  'join.joined': 'Player {n}: {device}',
+  'join.back': 'Back',
+  'device.keyboardLeft': 'left keyboard (W A S D)',
+  'device.keyboardRight': 'right keyboard (arrows)',
+  'device.gamepad': 'gamepad {n}',
+  'lost.heading': 'Player {n}: press fire to continue',
+  'lost.hint':
+    'A gamepad was disconnected. Press fire on it again, or on any free device, to go on.',
+  'lost.quit': 'Quit to title',
+  'hud.players': 'Players',
+  'hud.player': 'P{n}',
+  'hud.playerLabel': 'Player {n}: {state}',
+  'hud.playerIn': 'in play',
+  'hud.playerRespawning': 'coming back',
+  'hud.playerOut': 'out',
 } as const;

@@ -11,3 +11,17 @@ export const MENU_DIRECTIONS: Readonly<Record<Direction, MenuAction>> = {
   left: 'left',
   right: 'right',
 };
+
+/** One physical device a player can use. A device belongs to one player. */
+export type DeviceId =
+  | { kind: 'keyboard'; layout: KeyboardLayout }
+  | { kind: 'gamepad'; index: number };
+
+/**
+ * A press of a device's own fire or back button. `back` from the keyboard
+ * (Escape) belongs to no half, so its device is null.
+ */
+export interface DevicePress {
+  device: DeviceId | null;
+  action: 'fire' | 'back';
+}

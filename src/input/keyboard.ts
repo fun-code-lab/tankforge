@@ -1,7 +1,7 @@
 import type { Direction } from '../core/geometry';
 import type { PlayerInput } from '../core/sim/world';
 import { MENU_DIRECTIONS } from './types';
-import type { KeyboardLayout, MenuAction } from './types';
+import type { DevicePress, KeyboardLayout, MenuAction } from './types';
 
 /** The parts of a DOM event target this module needs, so it can be faked. */
 export interface KeyEventLike {
@@ -80,6 +80,7 @@ export class KeyboardInput {
     right: freshState(),
   };
   private presses: MenuAction[] = [];
+  private devicePresses: DevicePress[] = [];
   private readonly down = new Set<string>();
 
   private readonly onKeyDown = (e: KeyEventLike): void => {
@@ -125,10 +126,18 @@ export class KeyboardInput {
     return out;
   }
 
+  /** Presses of each half's fire key, and of Escape, since the last call. */
+  drainDevicePresses(): DevicePress[] {
+    const out = this.devicePresses;
+    this.devicePresses = [];
+    return out;
+  }
+
   releaseAll(): void {
     this.down.clear();
     for (const name of LAYOUT_NAMES) this.states[name] = freshState();
     this.presses = [];
+    this.devicePresses = [];
   }
 
   private isGameKey(code: string): boolean {
@@ -156,7 +165,14 @@ export class KeyboardInput {
       } else if (e.code === keys.fire) {
         s.fireHeld = true;
         s.tapFire = true;
+        this.devicePresses.push({
+          device: { kind: 'keyboard', layout: name },
+          action: 'fire',
+        });
       }
+    }
+    if (e.code === 'Escape') {
+      this.devicePresses.push({ device: null, action: 'back' });
     }
     this.presses.push(...this.menuAction(e.code));
   }

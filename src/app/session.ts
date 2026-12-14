@@ -4,7 +4,8 @@ import { createWorld } from '../core/sim/world';
 import type { PlayerInput, World, WorldConfig } from '../core/sim/world';
 import type { SimEvent } from '../core/sim/events';
 import type { PlayerBinding } from '../input/devices';
-import type { MenuAction } from '../input/types';
+import { gamepadOf, reassign } from '../input/players';
+import type { DevicePress, MenuAction } from '../input/types';
 
 export type SessionState = 'running' | 'paused' | 'ended';
 
@@ -16,6 +17,10 @@ export interface SessionView {
 export interface SessionDevices {
   poll(): MenuAction[];
   readPlayer(binding: PlayerBinding): PlayerInput;
+  /** Fire and back presses of each device seen by the last poll. */
+  presses?(): readonly DevicePress[];
+  /** Indices of the gamepads seen by the last poll. */
+  connectedGamepads?(): readonly number[];
 }
 
 /** Calls back once per display frame with the milliseconds since the last. */
@@ -45,6 +50,8 @@ export interface SessionOptions extends WorldConfig {
 export type EventListener = (events: readonly SimEvent[], world: World) => void;
 export type StateListener = (state: SessionState, world: World) => void;
 export type MenuListener = (actions: readonly MenuAction[]) => void;
+/** The player the game waits for, or null when nobody is missing. */
+export type WaitingListener = (player: number | null) => void;
 
 /**
  * Owns one world. It reads the devices, steps the simulation at a fixed rate
@@ -57,6 +64,10 @@ export class GameSession {
   private readonly eventListeners = new Set<EventListener>();
   private readonly stateListeners = new Set<StateListener>();
   private readonly menuListeners = new Set<MenuListener>();
+  private readonly waitingListeners = new Set<WaitingListener>();
+  private bindings: readonly PlayerBinding[];
+  private missing: number | null = null;
+  private pausedByLoss = false;
   private readonly unsubscribe: (() => void)[] = [];
   private skipNextFrame = false;
   private disposed = false;
@@ -66,6 +77,7 @@ export class GameSession {
     private readonly options: SessionOptions,
   ) {
     this.world = createWorld(options);
+    this.bindings = options.bindings;
     this.unsubscribe.push(
       deps.frames.subscribe((elapsedMs) => {
         this.frame(elapsedMs);
@@ -101,6 +113,16 @@ export class GameSession {
     return () => this.menuListeners.delete(listener);
   }
 
+  /** The player whose gamepad is gone, while the game waits for a device. */
+  get waitingFor(): number | null {
+    return this.missing;
+  }
+
+  onWaiting(listener: WaitingListener): () => void {
+    this.waitingListeners.add(listener);
+    return () => this.waitingListeners.delete(listener);
+  }
+
   pause(): void {
     if (this.current !== 'running' || this.disposed) return;
     this.setState('paused');
@@ -127,11 +149,13 @@ export class GameSession {
     this.eventListeners.clear();
     this.stateListeners.clear();
     this.menuListeners.clear();
+    this.waitingListeners.clear();
   }
 
   private frame(elapsedMs: number): void {
     if (this.disposed) return;
     const actions = this.deps.devices.poll();
+    if (this.current !== 'ended' && this.watchGamepads()) return;
     if (this.current !== 'running') {
       if (actions.length > 0) {
         for (const listener of [...this.menuListeners]) listener(actions);
@@ -152,8 +176,74 @@ export class GameSession {
     this.deps.view.show(this.world, this.isRunning() ? alpha : 1);
   }
 
+  /**
+   * Pauses when a player's own gamepad disappears, and waits for fire on that
+   * gamepad or on any device no other player uses. True while it waits, so
+   * the frame is not used for anything else.
+   */
+  private watchGamepads(): boolean {
+    const connected = this.deps.devices.connectedGamepads?.();
+    if (connected === undefined) return false;
+    if (this.missing === null) {
+      const lost = this.firstLost(connected);
+      if (lost < 0) return false;
+      this.missing = lost;
+      this.pausedByLoss = this.current === 'running';
+      this.pause();
+      this.notifyWaiting(lost);
+      return true;
+    }
+    for (const press of this.deps.devices.presses?.() ?? []) {
+      if (press.action !== 'fire' || press.device === null) continue;
+      if (
+        press.device.kind === 'gamepad' &&
+        !connected.includes(press.device.index)
+      ) {
+        continue;
+      }
+      const next = reassign(this.bindings, this.missing, press.device);
+      if (next === null) continue;
+      this.bindings = next;
+      this.recover(connected);
+      break;
+    }
+    return true;
+  }
+
+  /** The first player who only plays on a gamepad that is not connected. */
+  private firstLost(connected: readonly number[]): number {
+    return this.bindings.findIndex((binding) => {
+      const pad = gamepadOf(binding);
+      return (
+        pad !== null &&
+        binding.keyboards.length === 0 &&
+        !connected.includes(pad)
+      );
+    });
+  }
+
+  private recover(connected: readonly number[]): void {
+    const lost = this.firstLost(connected);
+    if (lost >= 0) {
+      // Another player's gamepad is gone too: keep waiting, for that one.
+      this.missing = lost;
+      this.notifyWaiting(lost);
+      return;
+    }
+    this.missing = null;
+    if (this.pausedByLoss) {
+      this.pausedByLoss = false;
+      this.resume();
+    }
+    this.notifyWaiting(null);
+  }
+
+  private notifyWaiting(player: number | null): void {
+    for (const listener of [...this.waitingListeners]) listener(player);
+  }
+
   private readInputs(): PlayerInput[] {
-    return this.options.bindings.map((binding) =>
+    return this.bindings.map((binding) =>
       this.deps.devices.readPlayer(binding),
     );
   }
