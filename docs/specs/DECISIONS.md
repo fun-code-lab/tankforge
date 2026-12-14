@@ -210,3 +210,11 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 - **Also:** `FieldHandle.objectCount()` does not count the single Graphics object of the effects layer, so the existing leak test (7 objects across 20 restarts) still measures only objects that belong to a world. Reduced motion (`prefers-reduced-motion: reduce`) turns off shake, screen and damage flashes and recoil; particles stay.
 - **Alternatives:** Retune speeds blindly; count the effects layer and change the leak test's expected number, which would weaken it.
 - **Affects:** P1.S10, P2.S7 (settings can override reduced motion), P2.S13.
+
+### #32 — Playwright timeouts for a loaded host
+
+- **Date:** 2026-12-14 · **Who:** agent (Claude Code/claude-opus-5-5)
+- **Decision:** `playwright.config.ts` sets the test timeout to 90 s and the `expect` timeout to 15 s. No spec file, assertion or explicit per-call timeout changed, and `retries` stays 0.
+- **Why:** The P1 phase gate failed once in Chromium (`smoke.spec.ts` "renders a styled page with a canvas": `setViewportSize` never returned within 30 s). This is not a code regression. With three CPU-bound processes on the 4-core host, the P1.S9 build (`fe07ab0`, before P1.S10) failed 3 of 18 Chromium runs, and the current build failed 2 of 21, with the same symptom: the page stops producing frames and stops answering. A probe under the same load measured single screenshots taking 14 s, `requestAnimationFrame` taking 3–4 s and resizes taking 2 s, and every one recovered. Software WebGL (SwiftShader) runs on the CPU, so a loaded host stalls it for seconds, and the 30 s and 5 s defaults measured host load, not correctness. This is the same reasoning as #29 for the unit suite. #30 rejected longer timeouts when the suite starved itself with two workers. Here the load comes from outside the suite, and one worker is kept. Under the same load, with the new limits, 21 of 21 Chromium runs passed (the slowest test took 35 s). Disabling audio unlock (P1.S10) made no difference in an idle A/B run.
+- **Alternatives:** Retries, which would hide real flakiness. Lowering the game's frame rate or falling back to the Canvas renderer in E2E builds, which would stop testing the real WebGL configuration. Changing the timeouts in spec files, which are tests.
+- **Affects:** All subtasks with E2E tests.

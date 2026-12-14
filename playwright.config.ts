@@ -8,6 +8,10 @@ export default defineConfig({
   // Software WebGL (SwiftShader) is CPU-bound. Two pages rendering at once
   // starve each other and make frame-dependent steps time out (DECISIONS #30).
   workers: 1,
+  // A loaded host can stall SwiftShader for many seconds; the defaults
+  // (30 s per test, 5 s per expect) then measure host load (DECISIONS #32).
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   use: { baseURL, viewport: { width: 1280, height: 720 } },
   projects: [
     {
