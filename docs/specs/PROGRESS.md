@@ -34,7 +34,7 @@ Last updated: 2026-12-14 (P2.S6 complete)
 | P2.S7 | Menus, settings and navigation without a mouse | BLOCKED | P2.S6 | — | orchestrator: failed verification after 3 attempts, see .orchestrator/logs |
 | P2.S8 | Two players: joining and devices | TODO | P2.S7 | — |  |
 | P2.S9 | Campaign flow | TODO | P2.S2, P2.S5, P2.S8 | — |  |
-| P2.S10 | Reachability checks and campaign simulator | TODO | P2.S2, P2.S4 | — |  |
+| P2.S10 | Reachability checks and campaign simulator | BLOCKED | P2.S2, P2.S4 | — | orchestrator: failed verification after 3 attempts, see .orchestrator/logs |
 | P2.S11 | The eight levels and their balance | TODO | P2.S9, P2.S10 | — |  |
 | P2.S12 | Final art | TODO | P2.S4, P2.S8 | — | Needs `assets-src/kenney_topdownTanksRedux.zip` (DECISIONS #12) |
 | P2.S13 | MVP polish and regression baseline | TODO | P2.S11 | — |  |
