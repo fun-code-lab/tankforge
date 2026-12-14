@@ -1,11 +1,19 @@
 import { ESCAPE_MAX_STEPS, ESCAPE_MIN_STEPS, STUCK_STEPS } from '../balance';
 import type { EnemyKind } from '../level/types';
-import type { EnemyTank, TankCommand } from '../sim/world';
+import type { Rng } from '../rng';
+import type { BrainMemory, EnemyTank, TankCommand } from '../sim/world';
+import { hunter } from './hunter';
 import { directions } from './navigation';
 import { raider } from './raider';
 import type { AiView } from './view';
 
-const brains: Partial<Record<EnemyKind, typeof raider>> = { raider };
+type Brain = (
+  self: EnemyTank,
+  view: AiView,
+  rng: Rng,
+  memory: BrainMemory,
+) => TankCommand;
+const brains: Partial<Record<EnemyKind, Brain>> = { raider, hunter };
 
 export function enemyCommand(self: EnemyTank, view: AiView): TankCommand {
   const { memory, command } = self;
@@ -37,5 +45,5 @@ export function enemyCommand(self: EnemyTank, view: AiView): TankCommand {
       fire: target?.kind === 'player' || target?.kind === 'base',
     };
   }
-  return brain(self, view, memory.rng);
+  return brain(self, view, memory.rng, memory);
 }

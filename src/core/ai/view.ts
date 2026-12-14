@@ -1,15 +1,28 @@
-import { PROJECTILE_SIZE } from '../balance';
+import {
+  FOREST_REVEAL_AFTER_SHOT_STEPS,
+  FOREST_REVEAL_DISTANCE,
+  PROJECTILE_SIZE,
+} from '../balance';
 import { CELL_SIZE, cellToPixel, pixelToCell } from '../geometry';
 import type { Cell, Direction } from '../geometry';
 import { FIELD_HEIGHT, FIELD_WIDTH, FOOTPRINT_SIZE } from '../level/types';
 import { canAdvance } from '../sim/movement';
 import { Terrain } from '../sim/world';
-import type { EnemyTank, World } from '../sim/world';
+import type { EnemyTank, PlayerTank, World } from '../sim/world';
 import { fieldFor } from './navigation';
 
 const SIZE = cellToPixel(FOOTPRINT_SIZE);
 type Sight =
   { kind: 'brick'; depth: number } | { kind: 'steel' | 'base' | 'player' };
+
+/** What an enemy knows about a player it can see. */
+export interface PlayerSight {
+  id: number;
+  x: number;
+  y: number;
+  /** The nearest cell-aligned position. */
+  cell: Cell;
+}
 
 export class AiView {
   constructor(private readonly world: World) {}
@@ -27,9 +40,66 @@ export class AiView {
     return canAdvance(this.world, self, direction);
   }
 
+  /**
+   * Forest rule (FR-8): a player whose whole hitbox is on forest is hidden from
+   * an enemy farther than 4 cells, unless it fired within the last second.
+   */
+  private sees(self: EnemyTank, player: PlayerTank): boolean {
+    const { lastFiredStep } = player;
+    if (
+      lastFiredStep !== null &&
+      this.tick - lastFiredStep <= FOREST_REVEAL_AFTER_SHOT_STEPS
+    )
+      return true;
+    const reach = Math.max(
+      Math.abs(player.x - self.x),
+      Math.abs(player.y - self.y),
+    );
+    if (reach <= FOREST_REVEAL_DISTANCE) return true;
+    for (
+      let row = pixelToCell(player.y);
+      row < Math.ceil((player.y + SIZE) / CELL_SIZE);
+      row++
+    ) {
+      for (
+        let column = pixelToCell(player.x);
+        column < Math.ceil((player.x + SIZE) / CELL_SIZE);
+        column++
+      ) {
+        if (this.world.terrain[row * FIELD_WIDTH + column] !== Terrain.forest)
+          return true;
+      }
+    }
+    return false;
+  }
+
+  /** The living players this enemy can see, in player order. */
+  visiblePlayers(self: EnemyTank): PlayerSight[] {
+    const seen: PlayerSight[] = [];
+    for (const tank of this.world.tanks) {
+      if (tank.kind !== 'player' || tank.hp <= 0 || !this.sees(self, tank))
+        continue;
+      seen.push({
+        id: tank.id,
+        x: tank.x,
+        y: tank.y,
+        cell: {
+          x: Math.round(tank.x / CELL_SIZE),
+          y: Math.round(tank.y / CELL_SIZE),
+        },
+      });
+    }
+    return seen;
+  }
+
   // Trace the same projectile width and muzzle as the weapon. Other enemies
   // do not intercept enemy shots. Water and foliage do not stop a projectile.
-  ahead(self: EnemyTank, direction: Direction): Sight | undefined {
+  // With `throughBricks` the trace flies over bricks and only steel stops it.
+  ahead(
+    self: EnemyTank,
+    direction: Direction,
+    throughBricks = false,
+  ): Sight | undefined {
     const horizontal = direction === 'left' || direction === 'right';
     const along = horizontal ? 'x' : 'y';
     const side = horizontal ? 'y' : 'x';
@@ -49,7 +119,7 @@ export class AiView {
     }
     body(cellToPixel(this.base[along]), cellToPixel(this.base[side]), 'base');
     for (const tank of this.world.tanks) {
-      if (tank.kind === 'player' && tank.hp > 0)
+      if (tank.kind === 'player' && tank.hp > 0 && this.sees(self, tank))
         body(tank[along], tank[side], 'player');
     }
     const limit = horizontal ? FIELD_WIDTH : FIELD_HEIGHT;
@@ -74,7 +144,7 @@ export class AiView {
         if (tile === Terrain.steel) return { kind: 'steel' };
         if (tile === Terrain.brick) brick = true;
       }
-      if (brick) return { kind: 'brick', depth };
+      if (brick && !throughBricks) return { kind: 'brick', depth };
     }
     return hit;
   }

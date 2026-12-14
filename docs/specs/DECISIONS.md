@@ -230,3 +230,15 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 - **Why:** SPEC §6.5 lists the effects and their order but leaves these points open. Keeping `projectileHit` as the end of a projectile keeps the existing sound and effect tables right. Damaging each tank at most once per projectile extends the plan's "hits the same tank at most once" to blasts, so one explosive shot cannot take two hit points from a hunter.
 - **Alternatives:** Emit `projectileHit` on every impact. Let the blast also damage the tank that was hit directly. Count only steel and the border as blocking a ricochet. Carry the rest of the sub-step into the new direction.
 - **Affects:** P2.S2, P2.S10 (simulator), P2.S13.
+
+### #34 — Hunter and forest cover details
+
+- **Date:** 2026-12-14 · **Who:** agent (Claude Code/claude-sonnet-5-5)
+- **Decision:**
+  - **Visibility.** Players carry `lastFiredStep` (null until the first shot), set when `fireTank` actually fires. An enemy sees a player unless the whole hitbox lies on forest cells, the largest axis between centres is above 128 px and the last shot is more than 60 steps old (a shot at step N keeps the player visible through step N+60). `AiView.visiblePlayers` and `AiView.ahead` both apply it, so raiders and escape shots obey it too. The numbers are in `balance.ts`.
+  - **Hunter goal.** At each decision it picks the visible player with the lowest navigation distance (distance field with the player's nearest cell as goal, ties by player order). A player whose cell is unreachable is not a candidate. With none, it goes to the last seen cell until it arrives there or 180 steps have passed since it last saw a player; then it behaves exactly like a raider until it sees one again. It remembers `lastSeen` and `goal` in `BrainMemory`.
+  - **Firing.** `AiView.ahead(self, direction, throughBricks)` can ignore bricks. The hunter fires when that trace finds a visible player first (steel and the base stop it), or at a brick that lies on the route to its goal. Raider behaviour is unchanged.
+  - Brains now receive the enemy's `BrainMemory` as a fourth argument.
+- **Why:** SPEC §6.6 and the plan leave the arrival test, the tie rule and the memory open. A reveal of "one second" after a shot is 60 steps.
+- **Alternatives:** Distance by straight line (ignores walls); hunter that stops at the last seen cell without a timeout.
+- **Affects:** P2.S3, P2.S4 (the sniper uses the same view), P2.S10.

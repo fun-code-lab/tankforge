@@ -7,6 +7,12 @@ export const BASE_HP = 3;
 export const NAV_BRICK_COST = 6;
 export const NAV_REFRESH_STEPS = 15;
 export const STUCK_STEPS = 30;
+/** Forest hides a player from an enemy farther than this (largest axis, centre to centre). */
+export const FOREST_REVEAL_DISTANCE = 128;
+/** A hidden player who fires stays visible for this many steps. */
+export const FOREST_REVEAL_AFTER_SHOT_STEPS = 60;
+/** A hunter that lost sight of a player searches for this long before heading for the base. */
+export const HUNTER_SEARCH_STEPS = 180;
 export const ESCAPE_MIN_STEPS = 30;
 export const ESCAPE_MAX_STEPS = 60;
 export const ENEMY_SPAWN_WARNING_STEPS = STEPS_PER_SECOND;

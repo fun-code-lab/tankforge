@@ -79,6 +79,7 @@ export function fireTank(world: World, tank: Tank, events: SimEvent[]): void {
     });
   }
   tank.cooldownLeft = tank.cooldown;
+  if (tank.kind === 'player') tank.lastFiredStep = world.stepCount;
   events.push({ type: 'tankFired', tankId: tank.id, x, y });
 }
 

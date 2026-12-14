@@ -71,12 +71,18 @@ export type PlayerTank = TankBody &
     pierces: number;
     blastRadius: number;
     twin: boolean;
+    /** Step of the last shot, or null before the first one (forest cover). */
+    lastFiredStep: number | null;
   };
 export interface BrainMemory {
   rng: Rng;
   spawnedAt: number;
   blockedSteps: number;
   escapeUntil: number;
+  /** Hunter: where it last saw a player, and when. */
+  lastSeen?: { cell: Cell; step: number };
+  /** Hunter: the cell it is heading for while it chases or searches. */
+  goal?: Cell;
 }
 
 export type EnemyTank = TankBody & {
@@ -133,6 +139,7 @@ export function playerTank(
     pierces: stats.pierces,
     blastRadius: stats.blastRadius,
     twin: stats.twin,
+    lastFiredStep: null,
   };
 }
 

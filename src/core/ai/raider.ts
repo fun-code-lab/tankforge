@@ -1,15 +1,17 @@
 import { CELL_SIZE, DIRECTION_VECTORS } from '../geometry';
-import type { Direction } from '../geometry';
+import type { Cell, Direction } from '../geometry';
 import { FOOTPRINT_SIZE } from '../level/types';
 import type { Rng } from '../rng';
 import type { EnemyTank, TankCommand } from '../sim/world';
 import type { AiView } from './view';
 
-function brickOnRoute(
+/** Whether the brick at `depth` ahead lies on the way to `goal`. */
+export function brickOnRoute(
   self: EnemyTank,
   view: AiView,
   direction: Direction,
   depth: number,
+  goal: Readonly<Cell> = view.base,
 ): boolean {
   const delta = DIRECTION_VECTORS[direction];
   const axis = delta.x ? 'x' : 'y';
@@ -22,7 +24,7 @@ function brickOnRoute(
     sign > 0
       ? Math.floor(self[axis] / CELL_SIZE)
       : Math.ceil(self[axis] / CELL_SIZE);
-  const field = view.field(view.base);
+  const field = view.field(goal);
   // A brick beyond the next turn is off the route even if the muzzle sees it.
   while (field.next(cell).includes(direction)) {
     if (cell[axis] + (sign > 0 ? FOOTPRINT_SIZE : -1) === depth) return true;
