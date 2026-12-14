@@ -45,6 +45,11 @@ const terrainCodes: Readonly<Record<string, number>> = {
   F: Terrain.forest,
 };
 
+/** The terrain codes of a level's rows, row after row. */
+export function terrainFromRows(rows: readonly string[]): Uint8Array {
+  return Uint8Array.from(rows.join(''), (tile) => terrainCodes[tile]);
+}
+
 interface TankBody {
   id: number;
   x: number;
@@ -214,10 +219,7 @@ export function createWorld({
     status: 'playing',
     pendingNavBricks: [],
     navigationFields: new Map(),
-    terrain: Uint8Array.from(
-      level.terrain.join(''),
-      (tile) => terrainCodes[tile],
-    ),
+    terrain: terrainFromRows(level.terrain),
     base: { cell: { ...level.base }, hp: BASE_HP },
     tanks: players.map(({ upgrades }, playerIndex) =>
       playerTank(

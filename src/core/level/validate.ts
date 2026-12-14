@@ -1,5 +1,6 @@
 import { overlaps } from '../geometry';
 import type { Cell } from '../geometry';
+import { checkReachability } from './reachability';
 import { FIELD_HEIGHT, FIELD_WIDTH, FOOTPRINT_SIZE } from './types';
 import type { EnemyKind, Level, LevelValidation, Problem } from './types';
 
@@ -222,21 +223,25 @@ function validate(input: unknown, problems: Problem[]): LevelValidation {
     return { ok: false, problems };
   }
 
+  const level: Level = {
+    format: 'tankforge-level',
+    version: 1,
+    name,
+    terrain: terrain.filter((row) => row !== undefined),
+    base,
+    playerSpawns: [playerOne, playerTwo],
+    enemySpawns,
+    roster,
+    maxAlive,
+    spawnIntervalSteps,
+  };
+  const found = checkReachability(level);
+  const errors = found.filter(({ severity }) => severity === 'error');
+  if (errors.length > 0) return { ok: false, problems: errors };
   return {
     ok: true,
-    level: {
-      format: 'tankforge-level',
-      version: 1,
-      name,
-      terrain: terrain.filter((row) => row !== undefined),
-      base,
-      playerSpawns: [playerOne, playerTwo],
-      enemySpawns,
-      roster,
-      maxAlive,
-      spawnIntervalSteps,
-    },
-    warnings: [],
+    level,
+    warnings: found.filter(({ severity }) => severity === 'warning'),
   };
 }
 

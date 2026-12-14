@@ -24,6 +24,43 @@ export interface PlayerSight {
   cell: Cell;
 }
 
+/**
+ * Whether a shot from a tank at position `from` would fly to the footprint
+ * at `to` (same row or column) without meeting brick, steel or the base on
+ * the way. Both are 2×2 positions; the shot's line runs between their two
+ * rows or columns.
+ */
+export function clearLine(
+  terrain: Uint8Array,
+  base: Readonly<Cell>,
+  from: Readonly<Cell>,
+  to: Readonly<Cell>,
+): boolean {
+  const horizontal = from.y === to.y;
+  if (!horizontal && from.x !== to.x) return false;
+  const along = horizontal ? 'x' : 'y';
+  const sign = Math.sign(to[along] - from[along]);
+  const first =
+    sign > 0 ? from[along] + FOOTPRINT_SIZE : to[along] + FOOTPRINT_SIZE;
+  const last = sign > 0 ? to[along] - 1 : from[along] - 1;
+  for (let depth = first; depth <= last; depth++) {
+    for (let lane = 0; lane < FOOTPRINT_SIZE; lane++) {
+      const x = horizontal ? depth : from.x + lane;
+      const y = horizontal ? from.y + lane : depth;
+      const tile = terrain[y * FIELD_WIDTH + x];
+      if (tile === Terrain.brick || tile === Terrain.steel) return false;
+      if (
+        x >= base.x &&
+        x < base.x + FOOTPRINT_SIZE &&
+        y >= base.y &&
+        y < base.y + FOOTPRINT_SIZE
+      )
+        return false;
+    }
+  }
+  return true;
+}
+
 export class AiView {
   constructor(private readonly world: World) {}
 
@@ -55,37 +92,9 @@ export class AiView {
     return volleys.size;
   }
 
-  /**
-   * Whether a shot from a tank at position `from` would fly to the footprint
-   * at `to` (same row or column) without meeting brick, steel or the base on
-   * the way. Both are 2×2 positions; the shot's line runs between their two
-   * rows or columns.
-   */
+  /** See the free function `clearLine`. */
   clearLine(from: Readonly<Cell>, to: Readonly<Cell>): boolean {
-    const horizontal = from.y === to.y;
-    if (!horizontal && from.x !== to.x) return false;
-    const along = horizontal ? 'x' : 'y';
-    const sign = Math.sign(to[along] - from[along]);
-    const first =
-      sign > 0 ? from[along] + FOOTPRINT_SIZE : to[along] + FOOTPRINT_SIZE;
-    const last = sign > 0 ? to[along] - 1 : from[along] - 1;
-    const base = this.base;
-    for (let depth = first; depth <= last; depth++) {
-      for (let lane = 0; lane < FOOTPRINT_SIZE; lane++) {
-        const x = horizontal ? depth : from.x + lane;
-        const y = horizontal ? from.y + lane : depth;
-        const tile = this.world.terrain[y * FIELD_WIDTH + x];
-        if (tile === Terrain.brick || tile === Terrain.steel) return false;
-        if (
-          x >= base.x &&
-          x < base.x + FOOTPRINT_SIZE &&
-          y >= base.y &&
-          y < base.y + FOOTPRINT_SIZE
-        )
-          return false;
-      }
-    }
-    return true;
+    return clearLine(this.world.terrain, this.base, from, to);
   }
 
   /**
