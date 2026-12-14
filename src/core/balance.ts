@@ -109,3 +109,13 @@ export const SHIELD_RECHARGE_STEPS: readonly number[] = [
 export const EXPLOSIVE_BLAST_RADIUS: readonly number[] = [48, 80];
 /** A twin shot's two projectiles fly this many pixels either side of the tank's centre line. */
 export const TWIN_SHOT_OFFSET = 12;
+
+/** Campaign length and scoring (FR-11, FR-12). */
+export const CAMPAIGN_LEVELS = 8;
+export const KILL_POINTS: Readonly<Record<EnemyKind, number>> = {
+  raider: 100,
+  hunter: 200,
+  sniper: 250,
+};
+export const LEVEL_WIN_POINTS = 500;
+export const BASE_HP_POINTS = 250;
