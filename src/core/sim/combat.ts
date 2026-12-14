@@ -80,7 +80,20 @@ export function resolveImpact(
       const { tank } = target;
       if (tank.hp <= 0 || (tank.kind === 'player') === (shot.team === 'player'))
         return;
-      if (tank.invulnerabilityLeft === 0) {
+      if (
+        tank.invulnerabilityLeft === 0 &&
+        tank.kind === 'player' &&
+        tank.shieldReady
+      ) {
+        tank.shieldReady = false;
+        tank.shieldRechargeLeft = tank.shieldRechargeSteps;
+        events.push({
+          type: 'shieldAbsorbed',
+          tankId: tank.id,
+          x: tank.x,
+          y: tank.y,
+        });
+      } else if (tank.invulnerabilityLeft === 0) {
         tank.hp = Math.max(0, tank.hp - PROJECTILE_DAMAGE);
         const hit = {
           x: tank.x,

@@ -1,5 +1,6 @@
 import { STEPS_PER_SECOND } from './fixed-step';
 import type { EnemyKind } from './level/types';
+import type { UpgradeId } from './upgrades/catalog';
 
 export const CORNER_SLIDE_SPEED = 4;
 export const BASE_HP = 3;
@@ -64,3 +65,26 @@ export const MAX_SHAKE_PX = 6;
 export const MAX_SHAKE_MS = 200;
 /** Nothing flashes more often than this (NFR-7). */
 export const MAX_FLASHES_PER_SECOND = 3;
+
+/** Upgrades (FR-10). */
+export const UPGRADE_MAX: Readonly<Record<UpgradeId, number>> = {
+  ricochet: 2,
+  twinShot: 1,
+  piercing: 2,
+  explosive: 2,
+  rapidFire: 3,
+  engine: 2,
+  armor: 2,
+  shield: 2,
+};
+export const RAPID_FIRE_COOLDOWN_STEP = 4;
+export const RAPID_FIRE_VOLLEYS_PER_STACK = 1;
+export const ENGINE_SPEED_PER_STACK = 0.5;
+export const ARMOR_HP_PER_STACK = 1;
+/** Shield recharge by stacks (1, 2): 15 s and 10 s. */
+export const SHIELD_RECHARGE_STEPS: readonly number[] = [
+  15 * STEPS_PER_SECOND,
+  10 * STEPS_PER_SECOND,
+];
+/** Explosion radius in pixels by stacks (1, 2). */
+export const EXPLOSIVE_BLAST_RADIUS: readonly number[] = [48, 80];

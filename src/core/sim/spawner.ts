@@ -8,7 +8,7 @@ import type { Cell } from '../geometry';
 import { FOOTPRINT_SIZE } from '../level/types';
 import type { EnemyKind } from '../level/types';
 import type { SimEvent } from './events';
-import { tankBody } from './world';
+import { playerTank, tankBody } from './world';
 import type { EnemyTank, Tank, World } from './world';
 
 const SIZE = cellToPixel(FOOTPRINT_SIZE);
@@ -61,10 +61,7 @@ function respawnPlayers(world: World, events: SimEvent[]): void {
       spawnTank(
         world,
         {
-          ...tankBody(spawn, world.nextTankId++, 'player', 'up'),
-          kind: 'player',
-          playerIndex,
-          upgrades,
+          ...playerTank(spawn, world.nextTankId++, playerIndex, upgrades),
           invulnerabilityLeft: PLAYER_RESPAWN_INVULNERABILITY_STEPS,
         },
         events,

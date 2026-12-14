@@ -4,16 +4,10 @@ import { cellToPixel } from '../geometry';
 import type { Cell, Direction } from '../geometry';
 import type { EnemyKind, Level } from '../level/types';
 import { Rng } from '../rng';
+import { deriveStats } from '../upgrades/stats';
+import type { UpgradeId } from '../upgrades/catalog';
 
-export type UpgradeId =
-  | 'ricochet'
-  | 'twinShot'
-  | 'piercing'
-  | 'explosive'
-  | 'rapidFire'
-  | 'engine'
-  | 'armor'
-  | 'shield';
+export type { UpgradeId };
 
 export interface TankCommand {
   move: Direction | null;
@@ -64,7 +58,15 @@ interface TankBody {
 }
 
 export type PlayerTank = TankBody &
-  PlayerSetup & { kind: 'player'; playerIndex: number };
+  PlayerSetup & {
+    kind: 'player';
+    playerIndex: number;
+    maxHp: number;
+    /** Steps a spent shield takes to recharge; 0 means no shield. */
+    shieldRechargeSteps: number;
+    shieldReady: boolean;
+    shieldRechargeLeft: number;
+  };
 export interface BrainMemory {
   rng: Rng;
   spawnedAt: number;
@@ -97,6 +99,31 @@ export function tankBody(
     ...TANK_STATS[kind],
     cooldownLeft: 0,
     invulnerabilityLeft: 0,
+  };
+}
+
+/** A fresh player tank: full hit points and a ready shield from its upgrades. */
+export function playerTank(
+  spawn: Cell,
+  id: number,
+  playerIndex: number,
+  upgrades: readonly UpgradeId[],
+): PlayerTank {
+  const stats = deriveStats(upgrades);
+  return {
+    ...tankBody(spawn, id, 'player', 'up'),
+    speed: stats.speed,
+    hp: stats.hp,
+    projectileSpeed: stats.projectileSpeed,
+    cooldown: stats.cooldown,
+    liveVolleys: stats.liveVolleys,
+    kind: 'player',
+    playerIndex,
+    upgrades: [...upgrades],
+    maxHp: stats.hp,
+    shieldRechargeSteps: stats.shieldRechargeSteps,
+    shieldReady: stats.shieldRechargeSteps > 0,
+    shieldRechargeLeft: 0,
   };
 }
 
@@ -158,17 +185,14 @@ export function createWorld({
       (tile) => terrainCodes[tile],
     ),
     base: { cell: { ...level.base }, hp: BASE_HP },
-    tanks: players.map(({ upgrades }, playerIndex): PlayerTank => ({
-      ...tankBody(
+    tanks: players.map(({ upgrades }, playerIndex) =>
+      playerTank(
         level.playerSpawns[playerIndex],
         playerIndex + 1,
-        'player',
-        'up',
+        playerIndex,
+        upgrades,
       ),
-      kind: 'player',
-      playerIndex,
-      upgrades: [...upgrades],
-    })),
+    ),
     projectiles: [],
     nextTankId: players.length + 1,
     nextProjectileId: 1,

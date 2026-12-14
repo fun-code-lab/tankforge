@@ -41,6 +41,10 @@ export function step(
   for (const tank of world.tanks) {
     tank.cooldownLeft = Math.max(0, tank.cooldownLeft - 1);
     tank.invulnerabilityLeft = Math.max(0, tank.invulnerabilityLeft - 1);
+    if (tank.kind === 'player' && tank.shieldRechargeLeft > 0) {
+      tank.shieldRechargeLeft--;
+      tank.shieldReady = tank.shieldRechargeLeft === 0;
+    }
   }
   advanceSpawns(world, events);
   refreshNavigation(world);
