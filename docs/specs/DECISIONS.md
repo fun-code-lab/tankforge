@@ -344,3 +344,11 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Why:** The plan leaves the exact route, likeness and duration rules open. A parked tank is the obstacle a player meets; mirrored comparison catches a level that is another one flipped. Two bots win almost everything because they share four respawns and cover two lanes; the target there is only a floor.
 - **Alternatives:** Changing `balance.ts` (not needed: maps and rosters reached every win-rate target); raising level 1 to 9 or more raiders to reach 90 s (departs from the plan's table); raising the validator's 600-step interval limit (a SPEC rule).
 - **Affects:** P2.S11, P2.S13 (regression baseline), any later change to the bot, the AI or `balance.ts` (re-run `npm run test:slow`).
+
+### #42 — P2.S12 blocked: Kenney asset pack missing
+
+- **Who:** agent (claude/sonnet-5.5)
+- **Decision:** `assets-src/kenney_topdownTanksRedux.zip` is not present (only `assets-src/README.md`). Per DECISIONS #12 and the PLAN, P2.S12 is marked `BLOCKED`; nothing was downloaded and no `STOP.md` was written.
+- **Why:** Agents must not download the pack; the user provides it.
+- **Alternatives:** Downloading it ourselves (forbidden by #12).
+- **Affects:** P2.S12 only; no other subtask depends on it. Re-run once the zip is in place.
