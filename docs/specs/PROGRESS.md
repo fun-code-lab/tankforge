@@ -1,12 +1,12 @@
 # Progress
-Last updated: 2026-12-14 (P2.S6 complete)
+Last updated: 2026-12-14 (P2.S7 complete)
 
 ## Phases
 | Phase | Status | Done / Total |
 |---|---|---|
 | P0 Scaffolding | DONE | 3/3 |
 | P1 Prototype | DONE | 10/10 |
-| P2 MVP | IN_PROGRESS | 6/13 |
+| P2 MVP | IN_PROGRESS | 7/13 |
 | P3 Editor and sharing | TODO | 0/8 |
 
 ## Subtasks
@@ -31,10 +31,10 @@ Last updated: 2026-12-14 (P2.S6 complete)
 | P2.S4 | Sniper AI | DONE | P2.S3 | 179/179 | ai/sniper.ts registered in ai/index.ts. It moves to the cheapest firing position (forward distance field `costsFrom`, players before the base, re-chosen at most every 30 steps), aims still for 45 steps with `sniperAiming` (emitted by step at the muzzle) and fires a 12 px/step shot where it aimed. It retreats to the farthest position within 6 moves (`reachableWithin`) from a visible player under 5 cells; when cornered it fires an unannounced `quick` shot at 6 px/step. With no line on players or the base, it follows the raider's route and gives bricks announced shots. TankCommand gained `face` and `quick`; AiView gained `clearLine`, `shotsInFlight`, `costsFrom` and `reachableWithin`. Snipers' stuck-rule escapes never fire. The aiming line (view-sync `aimingLines`, drawn by the effects layer) runs from the muzzle to the first brick, steel, base or border. New tests: sniper.test.ts 6, sniper.int.test.ts 3 (10 prototype seeds: 54 aimed shots, all announced exactly 45 steps before; dodging 2 cells is never hit, 18 runs; 8 snipers × 3,600 steps ≈ 0.5 s), view-sync.test.ts 1. A 1-step aim mutation failed the dodge test. determinism.int.test.ts: longer roster and reserve 12, because snipers no longer idle out of reach; assertions unchanged (DECISIONS #35). Full suite 179/179, coverage 99.9% lines. Lint, typecheck, build and check:release passed. Screenshot checked: the purple aiming line runs from the sniper through the player to the steel. No E2E in this subtask. |
 | P2.S5 | Run, score and retries | DONE | P2.S1 | 188/188 | core/run: run.ts (RunState plain data, startRun, worldConfigFor, upgradeOffers derived from seed+level+player, completeLevel, chooseUpgrade, failLevel, retryLevel, abandonRun; misfit calls return `{ok:false}` and leave state unchanged; a player with nothing to offer picks 'none') and score.ts (`killPoints(events, tanksBeforeStep)`, `levelPoints(baseHp)`). Balance: CAMPAIGN_LEVELS, KILL_POINTS, LEVEL_WIN_POINTS, BASE_HP_POINTS. New tests: run.test.ts 7, score.test.ts 2 (full suite 188/188). Lint, typecheck, build passed. No E2E; no visual change. |
 | P2.S6 | Storage, autosave and settings | DONE | P2.S5 | 197/197 | platform/storage.ts (only user of localStorage; prefix `tankforge.`, {version,data} envelope, per-key decoder, `saved|unavailable|full`, every access in try/catch), settings.ts (defaults: volume 70, browser language, shake off under reduced motion, fullscreen off; field-wise normalise and clamp), run-store.ts (decodeRun checks level 0–7, players 1–2, upgrades known and within maximum, integer ranges, only phase playing; saveRun/loadRun/clearRun, best score). ESLint rule bans localStorage/sessionStorage outside storage.ts (verified with a probe file). New tests: storage 4, settings 2, run-store 3 (full suite 197/197). Lint, typecheck, build passed. No E2E, no visual change; wiring into screens is P2.S7/S9. |
-| P2.S7 | Menus, settings and navigation without a mouse | BLOCKED | P2.S6 | — | orchestrator: failed verification after 3 attempts, see .orchestrator/logs |
+| P2.S7 | Menus, settings and navigation without a mouse | DONE | P2.S6 | 217/217 | ui/focus.ts moves real DOM focus; title, settings, credits and pause screens (pause gains Settings, DECISIONS #36), full screen, small-window notice, `<html lang>` follows language. Lint (removed leftover e2e/tmp-a11y.spec.ts debug copy that failed prettier), typecheck, build, check:release passed. E2E run: menus.spec.ts 5/5 Chromium and Firefox, a11y.spec.ts 1/1 Chromium (axe, both languages), prototype.spec.ts 4/4 and smoke 3/3 Chromium.
 | P2.S8 | Two players: joining and devices | TODO | P2.S7 | — |  |
 | P2.S9 | Campaign flow | TODO | P2.S2, P2.S5, P2.S8 | — |  |
-| P2.S10 | Reachability checks and campaign simulator | BLOCKED | P2.S2, P2.S4 | — | orchestrator: failed verification after 3 attempts, see .orchestrator/logs |
+| P2.S10 | Reachability checks and campaign simulator | TODO | P2.S2, P2.S4 | — |  |
 | P2.S11 | The eight levels and their balance | TODO | P2.S9, P2.S10 | — |  |
 | P2.S12 | Final art | TODO | P2.S4, P2.S8 | — | Needs `assets-src/kenney_topdownTanksRedux.zip` (DECISIONS #12) |
 | P2.S13 | MVP polish and regression baseline | TODO | P2.S11 | — |  |

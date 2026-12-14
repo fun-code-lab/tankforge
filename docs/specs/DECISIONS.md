@@ -256,3 +256,12 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 - **Why:** SPEC §6.6 and the plan leave these points open. Only announced fast shots keep the sniper dodgeable (FR-8 counter-play). The integration test checks this on 10 seeds.
 - **Alternatives:** Distance from the target to the sniper, which would read the cached field backwards and ignore the cost of bricks in the right direction. Re-aiming at a moving player, which would remove the dodge. Firing unannounced fast shots when stuck. Mark P2.S4 `BLOCKED` over the determinism scenario, which tests determinism and not how long a level lasts.
 - **Affects:** P2.S4, P2.S10 (simulator), P2.S11 (balance).
+
+### #36 — Pause screen gains a Settings item
+
+- **Date:** 2026-12-14 · **Who:** agent (Claude Code/claude-sonnet-5-5)
+- **Decision:** The pause screen lists Resume, Settings and Quit to title, so volume, language, shake and full screen can be changed during a game (FR-16, FR-17). Going back from Settings returns to the screen that opened it, with the focus on the item that opened it.
+  - **Existing test.** `prototype.spec.ts › pauses and resumes` reached "Quit to title" with one ArrowDown, because it was the second item. It now presses ArrowDown twice. Every assertion is unchanged.
+- **Why:** SPEC §FR-17 requires the settings to be reachable; players change volume while playing. A pause screen without it would force quitting the run.
+- **Alternatives:** Settings only from the title, which loses the run to change volume. Settings as the last item, which makes the destructive Quit the second item.
+- **Affects:** P2.S7, P1.S9 test.

@@ -143,7 +143,7 @@ DEFAULT_CONFIG = {
             # Regexes searched in the tail of a failed run's output.
             "usage_limit_patterns": [
                 r"(?i)usage limit reached",
-                r"(?i)you(?:'|’)ve hit your (?:usage |weekly |session )?limit",
+                r"(?i)you(?:'|’)ve hit your (?:[\w-]+ ){0,2}limit",
                 r"(?i)\b(?:5-hour|weekly|session) limit reached",
                 r"(?i)credit balance is too low",
             ],

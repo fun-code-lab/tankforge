@@ -167,6 +167,7 @@ test('pauses and resumes', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible();
   await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
   await expect(
     page.getByRole('button', { name: 'Quit to title' }),
   ).toBeFocused();

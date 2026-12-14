@@ -12,7 +12,7 @@ function buttons(count: number): HTMLButtonElement[] {
   document.body.replaceChildren();
   return Array.from({ length: count }, (_, index) => {
     const button = document.createElement('button');
-    button.textContent = `item ${index}`;
+    button.textContent = `item ${String(index)}`;
     document.body.append(button);
     return button;
   });

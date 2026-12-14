@@ -15,7 +15,7 @@ function setup(options: { fullscreen?: FullscreenControl | null } = {}) {
   document.body.replaceChildren(ui);
   const checked = validateLevel(prototype);
   if (!checked.ok) throw new Error('prototype');
-  let pending: MenuAction[] = [];
+  const pending: MenuAction[] = [];
   let frame: ((elapsedMs: number) => void) | null = null;
   const changes: Settings[] = [];
   const resetInput = vi.fn();
