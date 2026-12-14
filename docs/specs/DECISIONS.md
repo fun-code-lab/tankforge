@@ -307,3 +307,40 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 - **Why:** Reuse of `navigation.ts` and `clearLine` keeps one idea of "route" and "line of fire" for the editor, the enemies and the tools.
 - **Alternatives:** Reporting `exposedBase` for any partial alignment (noisy on legitimate layouts); carrying the reserve between simulated levels (it would make each level depend on the one before).
 - **Affects:** P2.S11 (balance), P3.S4 (live validation shows these problems).
+
+### #41 — The eight campaign levels and their measured balance
+- **Date:** 2026-12-14 · **Who:** agent (Claude Code/claude-opus-5-5)
+- **Decision:**
+  - **Levels.** `src/levels/campaign/01.json`–`08.json` follow the plan's table (ideas, enemy kinds and counts). The base moves between levels (left, right, top, bottom-left, bottom-right, top-left, centre, right keep). Difficulty is set per level with the map, the spawn points, the roster order and `spawnIntervalSteps`; `balance.ts` did not need any change. The roster order matters: enemy *i* appears at spawn *i* mod the number of spawns, so it decides which spawn each sniper or hunter uses.
+  - **Names.** The stored `name` is the English name. `levelName()` in `src/levels/index.ts` shows `campaign.level1`–`level8` from `en.ts`/`es.ts` for the campaign's own levels (matched by identity) and the stored name for any other level. The level intro uses it.
+  - **Tests.** `campaign.int.test.ts`: "two independent routes" parks a 2×2 tank (as steel) at every cell-aligned position more than 4 cells (largest axis between top-left cells) from the base and every spawn, and checks that every enemy spawn still reaches the base with bricks passable (the navigation distance field). "Alike" compares the terrain with the base and spawns drawn in, cell by cell, against the other level as is, mirrored left-right, top-bottom and both, ignoring cells empty in both. `campaign.slow.test.ts` asserts, over seeds 0–19: level 1 ≥ 80 % for one player; every level ≥ 15 % for one player and ≥ 25 % for two; level 8 the hardest or second hardest for one player. It takes about 90 s, so it carries its own 4-minute timeout.
+  - **Duration.** Levels 2–8 have one-player medians of 94–113 s. Level 1 has 83 s: 8 raiders (plan) at the longest interval the validator accepts (600 steps, first spawn at step 600) cannot last 90 s when the player wins. It is the learning level, so it stays short instead of getting more enemies than the plan's table.
+  - **Simulator output** (`npm run sim:campaign`, then `-- --players 2`):
+
+```
+Bot, 1 player, 20 seeds per level
+Level  Name          Win rate     Median  Base HP  Defeats
+1      First Light   95% (19/20)  83 s    3        base 0, lives 1, time 0
+2      Steel Divide  60% (12/20)  112 s   3        base 0, lives 8, time 0
+3      Greenwood     55% (11/20)  98 s    3        base 0, lives 9, time 0
+4      Two Fords     45% (9/20)   113 s   3        base 0, lives 11, time 0
+5      Long Halls    45% (9/20)   94 s    1        base 6, lives 5, time 0
+6      Mason Maze    40% (8/20)   99 s    3        base 0, lives 12, time 0
+7      Crossfire     30% (6/20)   101 s   3        base 0, lives 14, time 0
+8      Iron Keep     25% (5/20)   106 s   3        base 0, lives 15, time 0
+
+Bot, 2 players, 20 seeds per level
+Level  Name          Win rate      Median  Base HP  Defeats
+1      First Light   100% (20/20)  83 s    3        base 0, lives 0, time 0
+2      Steel Divide  100% (20/20)  113 s   3        base 0, lives 0, time 0
+3      Greenwood     100% (20/20)  100 s   3        base 0, lives 0, time 0
+4      Two Fords     95% (19/20)   115 s   3        base 1, lives 0, time 0
+5      Long Halls    100% (20/20)  96 s    3        base 0, lives 0, time 0
+6      Mason Maze    100% (20/20)  147 s   3        base 0, lives 0, time 0
+7      Crossfire     100% (20/20)  110 s   3        base 0, lives 0, time 0
+8      Iron Keep     100% (20/20)  123 s   3        base 0, lives 0, time 0
+```
+
+- **Why:** The plan leaves the exact route, likeness and duration rules open. A parked tank is the obstacle a player meets; mirrored comparison catches a level that is another one flipped. Two bots win almost everything because they share four respawns and cover two lanes; the target there is only a floor.
+- **Alternatives:** Changing `balance.ts` (not needed: maps and rosters reached every win-rate target); raising level 1 to 9 or more raiders to reach 90 s (departs from the plan's table); raising the validator's 600-step interval limit (a SPEC rule).
+- **Affects:** P2.S11, P2.S13 (regression baseline), any later change to the bot, the AI or `balance.ts` (re-run `npm run test:slow`).

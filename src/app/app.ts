@@ -23,6 +23,7 @@ import type { UpgradeId } from '../core/upgrades/catalog';
 import { setLanguage, t } from '../i18n';
 import type { PlayerBinding } from '../input/devices';
 import type { MenuAction } from '../input/types';
+import { levelName } from '../levels';
 import { PlayerSlots } from '../input/players';
 import { memoryRunStorage } from '../platform/run-store';
 import type { RunStorage } from '../platform/run-store';
@@ -522,7 +523,7 @@ export class App {
       intro: {
         index: run.level,
         total: CAMPAIGN_LEVELS,
-        name: level.name,
+        name: levelName(level),
         newKinds: newEnemyKinds(this.campaign, index),
         saveFailed: this.saveFailed,
       },

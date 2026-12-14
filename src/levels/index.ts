@@ -1,7 +1,15 @@
-import { CAMPAIGN_LEVELS } from '../core/balance';
 import type { Level } from '../core/level/types';
 import { validateLevel } from '../core/level/validate';
-import prototype from './prototype.json';
+import { t } from '../i18n';
+import type { MessageKey } from '../i18n';
+import level01 from './campaign/01.json';
+import level02 from './campaign/02.json';
+import level03 from './campaign/03.json';
+import level04 from './campaign/04.json';
+import level05 from './campaign/05.json';
+import level06 from './campaign/06.json';
+import level07 from './campaign/07.json';
+import level08 from './campaign/08.json';
 
 function checked(input: unknown): Level {
   const result = validateLevel(input);
@@ -9,11 +17,39 @@ function checked(input: unknown): Level {
   return result.level;
 }
 
+/** The campaign level documents in play order, as stored. */
+export const CAMPAIGN_DOCUMENTS: readonly unknown[] = [
+  level01,
+  level02,
+  level03,
+  level04,
+  level05,
+  level06,
+  level07,
+  level08,
+];
+
+/** The campaign in play order (FR-9). */
+export const CAMPAIGN: readonly Level[] = CAMPAIGN_DOCUMENTS.map(checked);
+
+/** The visible names of the campaign levels, in play order. */
+export const CAMPAIGN_NAME_KEYS = [
+  'campaign.level1',
+  'campaign.level2',
+  'campaign.level3',
+  'campaign.level4',
+  'campaign.level5',
+  'campaign.level6',
+  'campaign.level7',
+  'campaign.level8',
+] as const satisfies readonly MessageKey[];
+
 /**
- * The campaign in play order. Until P2.S11 delivers the eight real levels,
- * the prototype stands in for each of them.
+ * The name to show for a level: in the current language for the campaign's
+ * own levels, as stored for any other level.
  */
-export const CAMPAIGN: readonly Level[] = Array.from(
-  { length: CAMPAIGN_LEVELS },
-  () => checked(prototype),
-);
+export function levelName(level: Level): string {
+  const index = CAMPAIGN.indexOf(level);
+  const key = CAMPAIGN_NAME_KEYS.at(index);
+  return index < 0 || key === undefined ? level.name : t(key);
+}
