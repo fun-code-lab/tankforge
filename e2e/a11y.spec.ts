@@ -71,3 +71,68 @@ test('menus have no serious axe violations', async ({ page }) => {
     );
   }
 });
+
+async function screenIs(page: Page, name: string): Promise<void> {
+  await page.waitForFunction(
+    (expected) => window.__tankforge?.state().screen === expected,
+    name,
+  );
+}
+
+test('campaign screens have no serious axe violations', async ({ page }) => {
+  // Five axe runs and a whole campaign played through the hook.
+  test.setTimeout(300_000);
+  await open(page);
+  await page.getByRole('button', { name: 'Start' }).click();
+  await screenIs(page, 'game');
+
+  // The level intro is a caption over the field.
+  await expect(page.locator('.intro')).toBeVisible();
+  expect(await serious(page), 'level intro').toEqual([]);
+
+  const win = async (): Promise<void> => {
+    await page.evaluate(() => {
+      window.__tankforge?.winLevel();
+    });
+  };
+  const chooseFirstCard = async (): Promise<void> => {
+    await screenIs(page, 'upgrade');
+    // Fire is ignored for a moment so the last shot does not pick a card.
+    await page.waitForFunction(
+      () => window.__tankforge?.state().upgrade?.ready === true,
+    );
+    await page.keyboard.press('Enter');
+    await screenIs(page, 'game');
+  };
+
+  await win();
+  await screenIs(page, 'upgrade');
+  await page.waitForFunction(
+    () => window.__tankforge?.state().upgrade?.ready === true,
+  );
+  expect(await serious(page), 'upgrade cards').toEqual([]);
+  await page.keyboard.press('Enter');
+  await screenIs(page, 'game');
+
+  await page.evaluate(() => {
+    window.__tankforge?.loseLevel();
+  });
+  await screenIs(page, 'lost');
+  expect(await serious(page), 'retry').toEqual([]);
+  await page.getByRole('button', { name: 'Quit to title' }).click();
+  await screenIs(page, 'title');
+  // The run is saved, so the title offers to continue it.
+  await expect(page.getByRole('button', { name: /^Continue/ })).toBeVisible();
+  expect(await serious(page), 'title with a saved run').toEqual([]);
+
+  await page.getByRole('button', { name: /^Continue/ }).click();
+  // The run resumes at level 2: six more cards, then the last level.
+  await screenIs(page, 'game');
+  for (let level = 1; level < 7; level++) {
+    await win();
+    await chooseFirstCard();
+  }
+  await win();
+  await screenIs(page, 'victory');
+  expect(await serious(page), 'victory').toEqual([]);
+});

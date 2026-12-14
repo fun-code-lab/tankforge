@@ -17,7 +17,8 @@
     "test:slow": "vitest run --mode slow",
     "e2e": "vite build --mode e2e --outDir dist-e2e && playwright test",
     "check:release": "node scripts/check-release.mjs",
-    "sim:campaign": "tsx scripts/sim-campaign.ts"
+    "sim:campaign": "tsx scripts/sim-campaign.ts",
+    "golden:update": "tsx scripts/golden-update.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

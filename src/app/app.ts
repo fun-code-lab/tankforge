@@ -5,6 +5,7 @@ import {
   RESERVE_ONE_PLAYER,
   RESERVE_TWO_PLAYERS,
 } from '../core/balance';
+import type { SoundId } from '../audio/sounds';
 import type { Level } from '../core/level/types';
 import { newEnemyKinds } from '../core/run/intro';
 import {
@@ -60,6 +61,8 @@ export interface EventSink {
   handle(events: readonly SimEvent[], world: World): void;
   /** Called when a new session starts, to forget the previous one. */
   reset?(): void;
+  /** A sound for a screen or a choice, not for a simulation event. */
+  cue?(id: SoundId): void;
 }
 
 /** Full screen for the whole app element. Absent when the browser has none. */
@@ -104,6 +107,8 @@ export interface StartOptions {
   /** Omitted: a new random seed on every start and restart. */
   seed?: number;
   players?: 1 | 2;
+  /** Upgrades each player starts with (scripted runs). Omitted: none. */
+  upgrades?: readonly (readonly UpgradeId[])[];
   /** Which devices drive each player. Omitted: the usual ones for the count. */
   bindings?: readonly PlayerBinding[];
   /** False: only `advance` steps the simulation (scripted runs). */
@@ -496,7 +501,9 @@ export class App {
     const players = options.players ?? 1;
     return this.launch({
       level: options.level,
-      players: Array.from({ length: players }, () => ({ upgrades: [] })),
+      players: Array.from({ length: players }, (_, index) => ({
+        upgrades: [...(options.upgrades?.[index] ?? [])],
+      })),
       seed: options.seed ?? this.deps.nextSeed(),
       reserve: players === 1 ? RESERVE_ONE_PLAYER : RESERVE_TWO_PLAYERS,
       bindings:
@@ -560,6 +567,7 @@ export class App {
     this.deps.resetInput();
     this.deps.sfx?.reset?.();
     if (options.intro) {
+      this.deps.sfx?.cue?.('levelStart');
       this.intro.show(options.intro);
       session.onIntroEnd((confirmed) => {
         this.intro.hide();
@@ -794,6 +802,7 @@ export class App {
     const next = chooseUpgrade(this.run, player, id);
     if (!next.ok) return;
     this.run = next.run;
+    this.deps.sfx?.cue?.('upgradePick');
     if (next.run.phase === 'playing') this.beginLevel();
   }
 

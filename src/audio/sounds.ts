@@ -92,6 +92,8 @@ export const SOUND_IDS = [
   'baseHit',
   'win',
   'loss',
+  'upgradePick',
+  'levelStart',
 ] as const;
 
 export type SoundId = (typeof SOUND_IDS)[number];
@@ -263,5 +265,24 @@ export const SOUNDS: Readonly<Record<SoundId, Sound>> = {
     release: 0.8,
     tremolo: 0.3,
     repeatTime: 0.2,
+  }),
+  // Screens, not events: a rising pair of notes when a card is confirmed.
+  upgradePick: sound({
+    volume: 0.5,
+    frequency: 523,
+    shape: 0,
+    pitchJump: 262,
+    pitchJumpTime: 0.07,
+    sustain: 0.1,
+    release: 0.2,
+  }),
+  // A short low-to-high sweep when a level begins.
+  levelStart: sound({
+    volume: 0.4,
+    frequency: 196,
+    shape: 1,
+    slide: 4,
+    sustain: 0.12,
+    release: 0.25,
   }),
 };

@@ -1,12 +1,12 @@
 # Progress
-Last updated: 2026-12-14 (P2.S11 complete)
+Last updated: 2026-12-14 (P2.S13 complete)
 
 ## Phases
 | Phase | Status | Done / Total |
 |---|---|---|
 | P0 Scaffolding | DONE | 3/3 |
 | P1 Prototype | DONE | 10/10 |
-| P2 MVP | IN_PROGRESS | 11/13 |
+| P2 MVP | IN_PROGRESS | 12/13 |
 | P3 Editor and sharing | TODO | 0/8 |
 
 ## Subtasks
@@ -37,7 +37,7 @@ Last updated: 2026-12-14 (P2.S11 complete)
 | P2.S10 | Reachability checks and campaign simulator | DONE | P2.S2, P2.S4 | 292/292 | level/reachability.ts (`unreachableBase` error, `isolatedPlayer` and `exposedBase` warnings) runs in `validateLevel` on the navigation DistanceField; `clearLine` is now a free function in ai/view.ts and `terrainFromRows` is exported from sim/world.ts. tests/support/bot.ts (12-step reaction, dodges, returns to base, chases nearest enemy; deterministic) and `playLevel`; scripts/sim-campaign.ts with `--players`, `--level`, `--seeds` and `npm run sim:campaign` (tsx added as dev dependency); 8 levels × 20 seeds ≈ 10 s. New tests: reachability 6, bot.int 5, sim-campaign 2 (full suite 292/292, coverage 99.55% lines). Lint, typecheck, build and check:release passed. prototype.json still validates. No E2E, no visual change. DECISIONS #40. The bot is weak against close-range alignments (prototype: ~15% with 1 player, more with 2), so use its rates to compare levels. |
 | P2.S11 | The eight levels and their balance | DONE | P2.S9, P2.S10 | 306/306 | Eight original levels in src/levels/campaign (plan ideas and rosters; tuned with map, spawns, roster order and interval, no balance.ts change), localized names (campaign.level1-8, levelName() for the intro), campaign.int.test.ts (validation, two routes, terrain by level 4, likeness), campaign.slow.test.ts (win-rate ranges, ~90 s), index.test.ts (names). Sim one player 95/60/55/45/45/40/30/25 %, two players >= 95 %; level 1 median 83 s (DECISIONS #41). Verified: lint, typecheck, unit 306/306, test:slow 1/1 (93 s), build, check:release, e2e 48/48 (Chromium and Firefox), screenshots of all eight levels checked. |
 | P2.S12 | Final art | BLOCKED | P2.S4, P2.S8 | — | BLOCKED: `assets-src/kenney_topdownTanksRedux.zip` is missing (DECISIONS #12). Place the zip there and re-run. |
-| P2.S13 | MVP polish and regression baseline | TODO | P2.S11 | — |  |
+| P2.S13 | MVP polish and regression baseline | DONE | P2.S11 | 315/315 | Golden runs (tests/golden: codec, runs.json with 4 bot games recorded by `npm run golden:update`, golden.int.test.ts 4 tests), tests/performance.int.test.ts (3,600 steps, 2 players with every upgrade, 9 enemies, best of 3 under 3 s), Sfx.cue with upgradePick and levelStart sounds wired in App (EventSink.cue), sfx.test.ts 2 new, app-campaign 1 new, effects.test.ts flash-limit test with every upgrade at maximum (fails if the limit is raised), hook gained hash() and start({upgrades}), e2e/golden.spec.ts (all four hashes equal in Chromium and Firefox), a11y.spec.ts campaign screens test, complete README. DECISIONS #43. Unit 315/315, coverage 99.55% lines. Verified: lint, typecheck, test:coverage, test:slow 1/1 (68 s), build, check:release, full e2e 58/58 (Chromium and Firefox). No visual change. |
 | P3.S1 | Editor document | TODO | P2.S13 | — |  |
 | P3.S2 | Link codec | TODO | P2.S13 | — |  |
 | P3.S3 | Editor screen | TODO | P3.S1 | — |  |

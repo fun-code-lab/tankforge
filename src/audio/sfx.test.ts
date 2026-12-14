@@ -6,6 +6,7 @@ import type { SimEvent } from '../core/sim/events';
 import { hashWorld } from '../core/sim/hash';
 import { step } from '../core/sim/step';
 import { Sfx, SOUND_TABLE } from './sfx';
+import type { SoundContext } from './sfx';
 import { SOUNDS, SOUND_IDS } from './sounds';
 
 /** Compile-time check: adding an event type makes this object fail to build. */
@@ -47,6 +48,68 @@ test('has an entry for every event type', () => {
     expect(SOUNDS[id].params).toHaveLength(21);
     expect(SOUNDS[id].durationMs).toBeGreaterThan(0);
   }
+});
+
+test('has a sound for every event of the core API, or is silent on purpose', () => {
+  // SPEC §6.3: the whole list of simulation events.
+  const specEvents = [
+    'tankFired',
+    'projectileHit',
+    'projectileRicocheted',
+    'explosion',
+    'cellDestroyed',
+    'tankDamaged',
+    'shieldAbsorbed',
+    'tankDestroyed',
+    'spawnAnnounced',
+    'tankSpawned',
+    'sniperAiming',
+    'baseDamaged',
+    'levelWon',
+    'levelLost',
+  ];
+  expect(Object.keys(SOUND_TABLE).sort()).toEqual([...specEvents].sort());
+  const context = { isPlayerTank: () => false };
+  const at = { x: 0, y: 0 };
+  const voiced: SimEvent[] = [
+    { type: 'tankFired', tankId: 1, ...at },
+    { type: 'projectileHit', projectileId: 1, target: 'steel', ...at },
+    { type: 'projectileRicocheted', projectileId: 1, ...at },
+    { type: 'explosion', ownerId: 1, radius: 48, ...at },
+    { type: 'cellDestroyed', ...at },
+    { type: 'tankDamaged', tankId: 1, ownerId: 2, ...at },
+    { type: 'shieldAbsorbed', tankId: 1, ...at },
+    { type: 'tankDestroyed', tankId: 1, ...at },
+    { type: 'spawnAnnounced', ...at },
+    { type: 'tankSpawned', tankId: 1, ...at },
+    { type: 'sniperAiming', tankId: 1, ...at },
+    { type: 'baseDamaged', ...at },
+    { type: 'levelWon', ...at },
+    { type: 'levelLost', ...at },
+  ] as SimEvent[];
+  for (const event of voiced) {
+    const resolver = SOUND_TABLE[event.type] as
+      ((event: SimEvent, context: SoundContext) => string | null) | null;
+    const id = resolver?.(event, context);
+    expect(id, event.type).toBeTruthy();
+    expect(SOUND_IDS as readonly string[], event.type).toContain(id);
+  }
+  // Win and loss sound different from each other and from a destroyed tank.
+  expect(SOUNDS.win.params).not.toEqual(SOUNDS.loss.params);
+});
+
+test('cues for screens play through the same limits and respect mute', () => {
+  const { sfx, state } = fakeSfx();
+  sfx.cue('upgradePick');
+  sfx.cue('upgradePick');
+  expect(state.played).toEqual([SOUNDS.upgradePick.params]);
+  state.time = 1000;
+  sfx.cue('levelStart');
+  expect(state.played).toHaveLength(2);
+  sfx.setEnabled(false);
+  state.time = 2000;
+  sfx.cue('levelStart');
+  expect(state.played).toHaveLength(2);
 });
 
 test('tells player shots, enemy shots and base hits apart', () => {

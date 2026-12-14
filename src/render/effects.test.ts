@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { aLevel } from '../../tests/support/level-builder';
 import { aWorld } from '../../tests/support/world-builder';
 import {
   MAX_FLASHES_PER_SECOND,
@@ -7,9 +8,11 @@ import {
   MAX_SHAKE_PX,
   PARTICLE_RESERVE,
 } from '../core/balance';
+import type { EnemyKind } from '../core/level/types';
 import type { SimEvent } from '../core/sim/events';
 import { hashWorld } from '../core/sim/hash';
 import { step } from '../core/sim/step';
+import { UPGRADE_IDS, maxStacks } from '../core/upgrades/catalog';
 import { EFFECT_TABLE, Effects } from './effects';
 
 const at = { x: 100, y: 100 };
@@ -184,4 +187,72 @@ test('simulation results are the same with effects on or off', () => {
     step(without, input);
   }
   expect(hashWorld(withEffects)).toBe(hashWorld(without));
+});
+
+test('flashes stay within three a second with every upgrade at maximum', () => {
+  const everything = UPGRADE_IDS.flatMap((id) =>
+    Array.from({ length: maxStacks(id) }, () => id),
+  );
+  const roster: EnemyKind[] = [];
+  for (let round = 0; round < 30; round++)
+    roster.push('raider', 'hunter', 'raider', 'hunter');
+  const world = aWorld({
+    seed: 99,
+    players: [{ upgrades: everything }, { upgrades: everything }],
+    level: aLevel({
+      enemySpawns: [
+        { x: 0, y: 0 },
+        { x: 17, y: 0 },
+        { x: 34, y: 0 },
+      ],
+      roster,
+      maxAlive: 8,
+      spawnIntervalSteps: 60,
+    }),
+  });
+  // Nobody wins or loses: the whole run is under fire.
+  world.base.hp = 1_000_000;
+  world.reserve = 1000;
+  const effects = new Effects({ reducedMotion: () => false });
+  const directions = ['left', 'down', 'right', 'up'] as const;
+  const onsets: number[] = [];
+  let asked = 0;
+  let wasFlashing = new Set<number>();
+  let lastAlpha = 0;
+  for (let tick = 0; tick < 3600; tick++) {
+    const events = step(world, [
+      { move: directions[Math.floor(tick / 45) % 4], fire: true },
+      { move: directions[Math.floor(tick / 70 + 2) % 4], fire: tick % 3 !== 0 },
+    ]);
+    asked += events.filter(
+      (event) =>
+        event.type === 'tankDamaged' ||
+        event.type === 'baseDamaged' ||
+        event.type === 'levelWon' ||
+        event.type === 'levelLost' ||
+        event.type === 'tankDestroyed',
+    ).length;
+    effects.handle(events, world);
+    effects.update(1000 / 60, world);
+    // A flash starts when the screen flash jumps up or a tank begins to flash.
+    const alpha = effects.screenFlashAlpha;
+    const now = new Set(
+      world.tanks
+        .filter((t) => effects.isDamageFlashing(t.id))
+        .map((t) => t.id),
+    );
+    const started =
+      (alpha > lastAlpha ? 1 : 0) +
+      [...now].filter((id) => !wasFlashing.has(id)).length;
+    for (let count = 0; count < started; count++) onsets.push(tick);
+    wasFlashing = now;
+    lastAlpha = alpha;
+  }
+  expect(asked).toBeGreaterThan(30);
+  expect(onsets.length).toBeGreaterThan(3);
+  // NFR-7: no window of one second (60 steps) holds more than three starts.
+  for (let index = 0; index + 3 < onsets.length; index++) {
+    const span = onsets[index + 3] - onsets[index];
+    expect(span, `flashes ${String(index)}…`).toBeGreaterThanOrEqual(60);
+  }
 });

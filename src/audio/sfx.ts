@@ -105,6 +105,11 @@ export class Sfx implements SoundContext {
     }
   }
 
+  /** A sound for something that is not a simulation event: a screen or a choice. */
+  cue(id: SoundId): void {
+    this.play(id);
+  }
+
   /** Forgets the tanks of a finished world. */
   reset(): void {
     this.playerTanks.clear();

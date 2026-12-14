@@ -22,6 +22,7 @@ import { memoryRunStorage } from '../platform/run-store';
 import type { RunStorage } from '../platform/run-store';
 import { defaultSettings } from '../platform/settings';
 import { App } from './app';
+import type { EventSink } from './app';
 
 const left: DeviceId = { kind: 'keyboard', layout: 'left' };
 const right: DeviceId = { kind: 'keyboard', layout: 'right' };
@@ -33,7 +34,12 @@ function baseLevel(): Level {
 }
 
 function setup(
-  options: { runs?: RunStorage; campaign?: Level[]; saved?: RunState } = {},
+  options: {
+    runs?: RunStorage;
+    campaign?: Level[];
+    saved?: RunState;
+    sfx?: EventSink;
+  } = {},
 ) {
   setLanguage('en');
   const ui = document.createElement('div');
@@ -72,6 +78,7 @@ function setup(
     },
     focus: { onLost: () => () => undefined },
     resetInput,
+    sfx: options.sfx,
     settings: defaultSettings({ languages: ['en'], reducedMotion: false }),
     firstLevel: level,
     campaign: options.campaign,
@@ -225,6 +232,24 @@ describe('campaign flow', () => {
     expect(state.stepCount).toBe(0);
     // The next level starts with a fresh save.
     expect(runs.load()).toMatchObject({ level: 1, upgrades: [[picked]] });
+  });
+
+  it('has a sound for the start of a level and for choosing an upgrade', () => {
+    const cues: string[] = [];
+    const sfx: EventSink = {
+      handle: () => undefined,
+      cue: (id) => {
+        cues.push(id);
+      },
+    };
+    const { press, fire, win, unlock } = setup({ sfx });
+    press('confirm');
+    expect(cues).toEqual(['levelStart']);
+    win();
+    unlock();
+    expect(cues).toEqual(['levelStart']);
+    fire(left);
+    expect(cues).toEqual(['levelStart', 'upgradePick', 'levelStart']);
   });
 
   it('keeps the reserve between levels', () => {
