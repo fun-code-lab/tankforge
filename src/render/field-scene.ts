@@ -47,7 +47,7 @@ class FieldScene extends Phaser.Scene {
     this.effects.update(delta, this.shown?.world ?? null);
     if (this.shown)
       this.fieldRenderer.render(this.shown.world, this.shown.alpha);
-    this.effectsLayer?.draw();
+    this.effectsLayer?.draw(this.shown?.world ?? null);
   }
 }
 

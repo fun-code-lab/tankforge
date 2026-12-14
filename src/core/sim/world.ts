@@ -12,6 +12,10 @@ export type { UpgradeId };
 export interface TankCommand {
   move: Direction | null;
   fire: boolean;
+  /** Enemies only: turn to this direction without moving, when `move` is null. */
+  face?: Direction;
+  /** Enemies only: fire at the normal enemy projectile speed (a cornered sniper). */
+  quick?: boolean;
 }
 export type PlayerInput = TankCommand;
 
@@ -83,6 +87,11 @@ export interface BrainMemory {
   lastSeen?: { cell: Cell; step: number };
   /** Hunter: the cell it is heading for while it chases or searches. */
   goal?: Cell;
+  /** Sniper: the firing position it is heading for, what it aims at from there, and when it was chosen. */
+  spot?: { cell: Cell; target: 'player' | 'base' | 'none' };
+  spotChosenAt?: number;
+  /** Sniper: an announced shot, aimed at step `since` in `direction`; it fires at step `fireAt`. */
+  aim?: { direction: Direction; since: number; fireAt: number };
 }
 
 export type EnemyTank = TankBody & {

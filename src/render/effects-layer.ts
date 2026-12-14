@@ -1,8 +1,15 @@
 import Phaser from 'phaser';
 import { FIELD_HEIGHT, FIELD_WIDTH } from '../core/level/types';
 import { CELL_SIZE } from '../core/geometry';
+import type { World } from '../core/sim/world';
 import type { Effects, Particle } from './effects';
+import { PALETTE } from './palette';
+import { aimingLines } from './view-sync';
+import type { AimingLine } from './view-sync';
 
+const AIM_WIDTH = 3;
+const AIM_ALPHA_START = 0.35;
+const AIM_ALPHA_END = 0.9;
 const FIELD_PX_W = FIELD_WIDTH * CELL_SIZE;
 const FIELD_PX_H = FIELD_HEIGHT * CELL_SIZE;
 const FLASH_COLOR = 0xffffff;
@@ -31,9 +38,13 @@ export class EffectsLayer {
     this.graphics = scene.add.graphics().setDepth(depth);
   }
 
-  draw(): void {
+  /** Redraws particles, flash and shake, and the aiming lines of `world`. */
+  draw(world: World | null): void {
     const { graphics, effects } = this;
     graphics.clear();
+    if (world) {
+      for (const line of aimingLines(world)) this.drawAimingLine(line);
+    }
     effects.forEachParticle((particle) => {
       this.drawParticle(particle);
     });
@@ -49,6 +60,22 @@ export class EffectsLayer {
     }
     const shake = effects.shakeOffsetPx;
     this.scene.cameras.main.setScroll(shake.x, shake.y);
+  }
+
+  /**
+   * A thin line that grows stronger until the shot: steady, never blinking,
+   * so it is a warning even with reduced motion (NFR-7).
+   */
+  private drawAimingLine(line: AimingLine): void {
+    const { graphics } = this;
+    const alpha =
+      AIM_ALPHA_START + (AIM_ALPHA_END - AIM_ALPHA_START) * line.progress;
+    graphics.lineStyle(AIM_WIDTH, PALETTE.sniper, alpha);
+    graphics.lineBetween(line.from.x, line.from.y, line.to.x, line.to.y);
+    graphics.lineStyle(1, PALETTE.stripe, alpha);
+    graphics.lineBetween(line.from.x, line.from.y, line.to.x, line.to.y);
+    graphics.fillStyle(PALETTE.sniper, alpha);
+    graphics.fillCircle(line.to.x, line.to.y, AIM_WIDTH + 1);
   }
 
   private drawParticle(particle: Particle): void {

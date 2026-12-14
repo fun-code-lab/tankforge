@@ -13,6 +13,19 @@ export const FOREST_REVEAL_DISTANCE = 128;
 export const FOREST_REVEAL_AFTER_SHOT_STEPS = 60;
 /** A hunter that lost sight of a player searches for this long before heading for the base. */
 export const HUNTER_SEARCH_STEPS = 180;
+/** A sniper shows its aiming line for this many steps, still, before it fires (0.75 s). */
+export const SNIPER_AIM_STEPS = 45;
+/** Preferred firing distance of a sniper, in cells between centres along the line of fire. */
+export const SNIPER_MIN_RANGE_CELLS = 6;
+export const SNIPER_MAX_RANGE_CELLS = 14;
+/** A visible player closer than this (cells, largest axis between centres) makes a sniper retreat. */
+export const SNIPER_RETREAT_CELLS = 5;
+/** A retreating sniper looks this many moves ahead for the farthest position. */
+export const SNIPER_RETREAT_MOVES = 6;
+/** Firing positions are chosen again at most this often. */
+export const SNIPER_EVALUATE_STEPS = 30;
+/** A cornered sniper fires without aiming, at the normal enemy projectile speed. */
+export const SNIPER_QUICK_SHOT_SPEED = 6;
 export const ESCAPE_MIN_STEPS = 30;
 export const ESCAPE_MAX_STEPS = 60;
 export const ENEMY_SPAWN_WARNING_STEPS = STEPS_PER_SECOND;

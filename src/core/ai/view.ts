@@ -9,7 +9,7 @@ import { FIELD_HEIGHT, FIELD_WIDTH, FOOTPRINT_SIZE } from '../level/types';
 import { canAdvance } from '../sim/movement';
 import { Terrain } from '../sim/world';
 import type { EnemyTank, PlayerTank, World } from '../sim/world';
-import { fieldFor } from './navigation';
+import { costsFrom, fieldFor, reachableWithin } from './navigation';
 
 const SIZE = cellToPixel(FOOTPRINT_SIZE);
 type Sight =
@@ -36,8 +36,56 @@ export class AiView {
   field(goal: Cell) {
     return fieldFor(this.world, goal);
   }
+  /** Costs of the cheapest routes from `start` to every position. */
+  costsFrom(start: Cell) {
+    return costsFrom(this.world, start);
+  }
+  /** Positions reachable in at most `moves` moves without breaking bricks. */
+  reachableWithin(start: Cell, moves: number) {
+    return reachableWithin(this.world, start, moves);
+  }
   free(self: EnemyTank, direction: Direction) {
     return canAdvance(this.world, self, direction);
+  }
+  /** Volleys this tank has in flight. */
+  shotsInFlight(self: EnemyTank): number {
+    const volleys = new Set<number>();
+    for (const shot of this.world.projectiles)
+      if (shot.ownerId === self.id) volleys.add(shot.volleyId);
+    return volleys.size;
+  }
+
+  /**
+   * Whether a shot from a tank at position `from` would fly to the footprint
+   * at `to` (same row or column) without meeting brick, steel or the base on
+   * the way. Both are 2×2 positions; the shot's line runs between their two
+   * rows or columns.
+   */
+  clearLine(from: Readonly<Cell>, to: Readonly<Cell>): boolean {
+    const horizontal = from.y === to.y;
+    if (!horizontal && from.x !== to.x) return false;
+    const along = horizontal ? 'x' : 'y';
+    const sign = Math.sign(to[along] - from[along]);
+    const first =
+      sign > 0 ? from[along] + FOOTPRINT_SIZE : to[along] + FOOTPRINT_SIZE;
+    const last = sign > 0 ? to[along] - 1 : from[along] - 1;
+    const base = this.base;
+    for (let depth = first; depth <= last; depth++) {
+      for (let lane = 0; lane < FOOTPRINT_SIZE; lane++) {
+        const x = horizontal ? depth : from.x + lane;
+        const y = horizontal ? from.y + lane : depth;
+        const tile = this.world.terrain[y * FIELD_WIDTH + x];
+        if (tile === Terrain.brick || tile === Terrain.steel) return false;
+        if (
+          x >= base.x &&
+          x < base.x + FOOTPRINT_SIZE &&
+          y >= base.y &&
+          y < base.y + FOOTPRINT_SIZE
+        )
+          return false;
+      }
+    }
+    return true;
   }
 
   /**

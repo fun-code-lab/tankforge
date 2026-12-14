@@ -1,11 +1,16 @@
 import { expect, test } from 'vitest';
-import { ENEMY_SPAWN_WARNING_STEPS } from '../core/balance';
+import { ENEMY_SPAWN_WARNING_STEPS, SNIPER_AIM_STEPS } from '../core/balance';
+import { cellToPixel } from '../core/geometry';
+import { FIELD_WIDTH } from '../core/level/types';
+import { createEnemy } from '../core/sim/spawner';
+import { Terrain } from '../core/sim/world';
 import { step } from '../core/sim/step';
 import { aLevel } from '../../tests/support/level-builder';
 import { aProjectile, aWorld, run } from '../../tests/support/world-builder';
 import {
   MAX_INTERPOLATION_DISTANCE,
   ViewSync,
+  aimingLines,
   announcedSpawns,
   changedTerrainCells,
   interpolateProjectile,
@@ -171,4 +176,33 @@ test('lists announced spawns and the terrain cells that changed', () => {
   world.terrain[41] = 1;
   world.terrain[700] = 3;
   expect(changedTerrainCells(before, world.terrain)).toEqual([41, 700]);
+});
+
+test('draws an aiming line from the muzzle to the first wall, only while aiming', () => {
+  const world = aWorld({ level: aLevel({ base: { x: 30, y: 17 } }) });
+  world.rosterLeft = 0;
+  // A brick across the sniper's row, past the player.
+  world.terrain[10 * FIELD_WIDTH + 20] = Terrain.brick;
+  const player = world.tanks[0];
+  player.x = cellToPixel(15);
+  player.y = cellToPixel(10);
+  player.invulnerabilityLeft = 1000;
+  const sniper = createEnemy(world, { x: 5, y: 10 }, 'sniper');
+  world.tanks.push(sniper);
+  expect(aimingLines(world)).toEqual([]);
+  while (!sniper.memory?.aim) step(world, [{ move: null, fire: false }]);
+  const [line] = aimingLines(world);
+  expect(line).toEqual({
+    tankId: sniper.id,
+    from: { x: cellToPixel(7), y: cellToPixel(11) },
+    // The player does not stop the line; the brick does.
+    to: { x: cellToPixel(20), y: cellToPixel(11) },
+    progress: 0,
+  });
+  run(world, [{ move: null, fire: false }], SNIPER_AIM_STEPS - 1);
+  expect(aimingLines(world)[0].progress).toBeCloseTo(
+    (SNIPER_AIM_STEPS - 1) / SNIPER_AIM_STEPS,
+  );
+  run(world, [{ move: null, fire: false }], 1);
+  expect(aimingLines(world)).toEqual([]);
 });

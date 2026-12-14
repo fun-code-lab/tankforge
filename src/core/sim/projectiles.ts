@@ -1,6 +1,7 @@
 import {
   MAX_PROJECTILE_SUBSTEP,
   PROJECTILE_SIZE,
+  SNIPER_QUICK_SHOT_SPEED,
   TWIN_SHOT_OFFSET,
 } from '../balance';
 import {
@@ -68,7 +69,10 @@ export function fireTank(world: World, tank: Tank, events: SimEvent[]): void {
       volleyId,
       x: x - SIZE / 2 + (dir.x === 0 ? offset : 0),
       y: y - SIZE / 2 + (dir.y === 0 ? offset : 0),
-      speed: tank.projectileSpeed,
+      speed:
+        tank.kind !== 'player' && tank.command.quick
+          ? SNIPER_QUICK_SHOT_SPEED
+          : tank.projectileSpeed,
       direction: tank.facing,
       // Both projectiles of a twin shot share the strip of the tank's centre line.
       volleyLine: dir.x === 0 ? x : y,

@@ -1,15 +1,22 @@
 import { expect, it } from 'vitest';
 import { aLevel } from '../../../tests/support/level-builder';
 import { aWorld } from '../../../tests/support/world-builder';
+import type { EnemyKind } from '../level/types';
 import type { SimEvent } from './events';
 import { hashWorld } from './hash';
 import { step } from './step';
 import type { WorldConfig } from './world';
 
 it('same seed and inputs give the same hash every step', () => {
+  // Snipers no longer idle at their spawn point (P2.S4), so a longer roster
+  // and a bigger reserve keep the level going for the whole script
+  // (DECISIONS #35).
+  const roster: EnemyKind[] = [];
+  for (let round = 0; round < 3; round++)
+    roster.push('raider', 'hunter', 'sniper', 'raider', 'hunter', 'sniper');
   const config: WorldConfig = {
     seed: 727,
-    reserve: 4,
+    reserve: 12,
     players: [{ upgrades: [] }, { upgrades: [] }],
     level: aLevel({
       playerSpawns: [
@@ -22,7 +29,7 @@ it('same seed and inputs give the same hash every step', () => {
         // Keep the level active through the entire script.
         { x: 32, y: 2 },
       ],
-      roster: ['raider', 'hunter', 'sniper', 'raider', 'hunter', 'sniper'],
+      roster,
       maxAlive: 2,
     }),
   };

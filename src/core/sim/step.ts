@@ -1,12 +1,15 @@
 import { enemyCommand } from '../ai';
 import { refreshNavigation } from '../ai/navigation';
 import { AiView } from '../ai/view';
-import { cellToPixel } from '../geometry';
+import { DIRECTION_VECTORS, cellToPixel } from '../geometry';
+import { FOOTPRINT_SIZE } from '../level/types';
 import type { SimEvent } from './events';
 import { moveTank } from './movement';
 import { fireTank, moveProjectiles } from './projectiles';
 import { advanceSpawns, removeDestroyedTanks } from './spawner';
 import type { PlayerInput, Tank, World } from './world';
+
+const TANK_SIZE = cellToPixel(FOOTPRINT_SIZE);
 
 function movementOrder(a: Tank, b: Tank): number {
   if (a.kind === 'player')
@@ -51,8 +54,18 @@ export function step(
   const ordered = world.tanks.toSorted(movementOrder);
   const view = new AiView(world);
   for (const tank of ordered) {
-    if (tank.kind !== 'player' && tank.hp > 0)
-      tank.command = enemyCommand(tank, view);
+    if (tank.kind === 'player' || tank.hp <= 0) continue;
+    tank.command = enemyCommand(tank, view);
+    const aim = tank.memory?.aim;
+    if (aim?.since === world.stepCount) {
+      const vector = DIRECTION_VECTORS[aim.direction];
+      events.push({
+        type: 'sniperAiming',
+        tankId: tank.id,
+        x: tank.x + ((1 + vector.x) * TANK_SIZE) / 2,
+        y: tank.y + ((1 + vector.y) * TANK_SIZE) / 2,
+      });
+    }
   }
   const firing: Tank[] = [];
   for (const tank of ordered) {
@@ -62,6 +75,8 @@ export function step(
     const command =
       tank.kind === 'player' ? inputs.at(tank.playerIndex) : tank.command;
     if (command?.move) moveTank(world, tank, command.move);
+    else if (tank.kind !== 'player' && tank.command.face)
+      tank.facing = tank.command.face;
     if (command?.fire) firing.push(tank);
   }
   for (const tank of firing) fireTank(world, tank, events);

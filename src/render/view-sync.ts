@@ -1,5 +1,12 @@
-import { ENEMY_SPAWN_WARNING_STEPS } from '../core/balance';
-import { DIRECTION_VECTORS, cellToPixel } from '../core/geometry';
+import { ENEMY_SPAWN_WARNING_STEPS, PROJECTILE_SIZE } from '../core/balance';
+import {
+  CELL_SIZE,
+  DIRECTION_VECTORS,
+  cellToPixel,
+  pixelToCell,
+} from '../core/geometry';
+import { FIELD_HEIGHT, FIELD_WIDTH, FOOTPRINT_SIZE } from '../core/level/types';
+import { Terrain } from '../core/sim/world';
 import type { Projectile, Tank, World } from '../core/sim/world';
 
 /** Tanks move at most 2.5 px per step; a bigger jump is a teleport. */
@@ -139,6 +146,76 @@ export function announcedSpawns(world: World): AnnouncedSpawn[] {
 export function spawnMarkerAlpha(stepsLeft: number): number {
   const period = stepsLeft > ENEMY_SPAWN_WARNING_STEPS / 2 ? 16 : 8;
   return Math.floor(stepsLeft / (period / 2)) % 2 === 0 ? 1 : 0.4;
+}
+
+export interface AimingLine {
+  /** The tank that aims; stable while the aim lasts. */
+  tankId: number;
+  from: Point;
+  to: Point;
+  /** 0 when the aim begins, 1 on the step it fires. */
+  progress: number;
+}
+
+const TANK_SIZE = cellToPixel(FOOTPRINT_SIZE);
+
+/**
+ * The aiming line of every enemy that is aiming: from its muzzle along the
+ * shot's path to the first brick, steel, base or border. Players are not
+ * stops: the line shows where the shot will go, whoever is there.
+ */
+export function aimingLines(world: World): AimingLine[] {
+  const lines: AimingLine[] = [];
+  const base = world.base.cell;
+  for (const tank of world.tanks) {
+    const aim = tank.kind === 'player' ? undefined : tank.memory?.aim;
+    if (!aim || tank.hp <= 0) continue;
+    const vector = DIRECTION_VECTORS[aim.direction];
+    const horizontal = vector.x !== 0;
+    const from = {
+      x: tank.x + ((1 + vector.x) * TANK_SIZE) / 2,
+      y: tank.y + ((1 + vector.y) * TANK_SIZE) / 2,
+    };
+    const along = horizontal ? from.x : from.y;
+    const centre = horizontal ? from.y : from.x;
+    const half = PROJECTILE_SIZE / 2;
+    const limit = horizontal ? FIELD_WIDTH : FIELD_HEIGHT;
+    const sign = horizontal ? vector.x : vector.y;
+    let depth = sign > 0 ? pixelToCell(along) : pixelToCell(along) - 1;
+    let end = sign > 0 ? cellToPixel(limit) : 0;
+    for (; depth >= 0 && depth < limit; depth += sign) {
+      let stop = false;
+      for (
+        let lane = pixelToCell(centre - half);
+        lane < Math.ceil((centre + half) / CELL_SIZE);
+        lane++
+      ) {
+        const x = horizontal ? depth : lane;
+        const y = horizontal ? lane : depth;
+        const tile = world.terrain[y * FIELD_WIDTH + x];
+        const onBase =
+          x >= base.x &&
+          x < base.x + FOOTPRINT_SIZE &&
+          y >= base.y &&
+          y < base.y + FOOTPRINT_SIZE;
+        if (tile === Terrain.brick || tile === Terrain.steel || onBase)
+          stop = true;
+      }
+      if (stop) {
+        end = cellToPixel(sign > 0 ? depth : depth + 1);
+        break;
+      }
+    }
+    lines.push({
+      tankId: tank.id,
+      from,
+      to: horizontal ? { x: end, y: from.y } : { x: from.x, y: end },
+      progress: clamp01(
+        (world.stepCount - aim.since) / Math.max(1, aim.fireAt - aim.since),
+      ),
+    });
+  }
+  return lines;
 }
 
 /** Indices of the cells whose terrain differs from what is currently drawn. */
