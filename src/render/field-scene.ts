@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
+import type { SimEvent } from '../core/sim/events';
 import type { World } from '../core/sim/world';
-import { FieldRenderer } from './field-renderer';
+import { Effects } from './effects';
+import { EffectsLayer } from './effects-layer';
+import { DEPTH, FieldRenderer } from './field-renderer';
 import { registerTextures } from './textures';
 
 export type Rgba = readonly [number, number, number, number];
@@ -9,9 +12,11 @@ export type Rgba = readonly [number, number, number, number];
 export interface FieldHandle {
   /** Draw this world every frame, between its last two steps by `alpha`. */
   show(world: World, alpha?: number): void;
+  /** Show the effects of one simulation step. Effects never change the world. */
+  handle(events: readonly SimEvent[], world: World): void;
   /** Stop drawing a world and remove everything drawn for it. */
   clear(): void;
-  /** Number of Phaser game objects alive in the field scene. */
+  /** Number of Phaser game objects alive in the field scene, without the effects layer. */
   objectCount(): number;
   /** Reads one canvas pixel (game coordinates) from the next rendered frame. */
   readPixel(x: number, y: number): Promise<Rgba>;
@@ -19,34 +24,47 @@ export interface FieldHandle {
 
 class FieldScene extends Phaser.Scene {
   fieldRenderer: FieldRenderer | null = null;
+  effectsLayer: EffectsLayer | null = null;
   shown: { world: World; alpha: number } | null = null;
   clearRequested = false;
 
-  constructor() {
+  constructor(readonly effects: Effects) {
     super('field');
   }
 
   create(): void {
     registerTextures(this);
-    this.fieldRenderer = new FieldRenderer(this);
+    this.fieldRenderer = new FieldRenderer(this, this.effects);
+    this.effectsLayer = new EffectsLayer(this, this.effects, DEPTH.effects);
   }
 
-  override update(): void {
+  override update(_time: number, delta: number): void {
     if (!this.fieldRenderer) return;
     if (this.clearRequested) {
       this.fieldRenderer.reset();
       this.clearRequested = false;
     }
+    this.effects.update(delta, this.shown?.world ?? null);
     if (this.shown)
       this.fieldRenderer.render(this.shown.world, this.shown.alpha);
+    this.effectsLayer?.draw();
   }
+}
+
+export interface FieldOptions {
+  /** True when the user asked for less motion: no shake and no flashes (NFR-7). */
+  reducedMotion?: () => boolean;
 }
 
 export function startField(
   parent: string,
   onReady?: (field: FieldHandle) => void,
+  options: FieldOptions = {},
 ): FieldHandle {
-  const scene = new FieldScene();
+  const effects = new Effects({
+    reducedMotion: options.reducedMotion ?? (() => false),
+  });
+  const scene = new FieldScene(effects);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
@@ -65,11 +83,15 @@ export function startField(
     show: (world, alpha = 1) => {
       scene.shown = { world, alpha };
     },
+    handle: (events, world) => {
+      effects.handle(events, world);
+    },
     clear: () => {
+      effects.reset();
       scene.shown = null;
       scene.clearRequested = true;
     },
-    objectCount: () => scene.children.length,
+    objectCount: () => scene.children.length - EffectsLayer.OBJECT_COUNT,
     readPixel: (x, y) =>
       new Promise((resolve) => {
         game.renderer.snapshotPixel(x, y, (snapshot) => {

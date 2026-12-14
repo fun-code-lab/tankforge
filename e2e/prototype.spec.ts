@@ -175,3 +175,52 @@ test('pauses and resumes', async ({ page }) => {
     page.getByRole('heading', { name: 'TankForge', level: 1 }),
   ).toBeVisible();
 });
+
+/** Bricks and steel to shoot at, a few raiders arriving over time. */
+function playLevel() {
+  const rows = Array.from({ length: HEIGHT }, () =>
+    Array.from({ length: WIDTH }, () => '.'),
+  );
+  for (let x = 4; x < 32; x += 1) {
+    if (x % 2 === 0) rows[5][x] = 'B';
+    if (x % 3 === 0) rows[17][x] = 'B';
+  }
+  for (let y = 2; y < 18; y += 4) rows[y][20] = 'S';
+  return {
+    ...duelLevel('Play'),
+    terrain: rows.map((row) => row.join('')),
+    enemySpawns: [
+      { x: 0, y: 0 },
+      { x: 17, y: 0 },
+    ],
+    roster: ['raider', 'raider', 'raider', 'raider', 'raider', 'raider'],
+    maxAlive: 2,
+    spawnIntervalSteps: 300,
+  };
+}
+
+test('plays a whole level without errors', async ({ page }, testInfo) => {
+  await open(page);
+  await page.evaluate((level) => {
+    window.__tankforge?.start({ level, seed: 7, players: 1 });
+  }, playLevel());
+
+  // 60 simulated seconds: the script fires all the time and changes
+  // direction every half second. Browser errors fail the test by themselves.
+  const directions = ['up', 'right', 'down', 'left'] as const;
+  for (let chunk = 0; chunk < 120; chunk++) {
+    await page.evaluate(
+      ({ move }) => {
+        window.__tankforge?.advance(30, [{ move, fire: true }]);
+      },
+      { move: directions[chunk % directions.length] },
+    );
+    if ((await state(page)).status !== 'playing') break;
+  }
+
+  const final = await state(page);
+  expect(final.stepCount).toBeGreaterThan(0);
+  expect(['playing', 'won', 'lost']).toContain(final.status);
+  await expect(page.locator('#field canvas')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('play.png') });
+});

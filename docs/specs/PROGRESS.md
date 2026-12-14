@@ -1,11 +1,11 @@
 # Progress
-Last updated: 2026-12-13 (P1.S8 complete)
+Last updated: 2026-12-14 (P1.S10 complete)
 
 ## Phases
 | Phase | Status | Done / Total |
 |---|---|---|
 | P0 Scaffolding | DONE | 3/3 |
-| P1 Prototype | IN_PROGRESS | 9/10 |
+| P1 Prototype | DONE | 10/10 |
 | P2 MVP | TODO | 0/13 |
 | P3 Editor and sharing | TODO | 0/8 |
 
@@ -24,7 +24,7 @@ Last updated: 2026-12-13 (P1.S8 complete)
 | P1.S7 | Keyboard and gamepad input | DONE | P1.S1 | 11/11 | KeyboardInput (both layouts, last-pressed priority, tap latch, blur release, editable targets ignored, preventDefault only while playing), GamepadReader (dead zone 0.4, hysteresis 0.15, non-standard fallback) and Devices (menu presses, per-player bindings) in src/input. Focused 11/11 and full suite 99/99. Lint, typecheck and build passed. No E2E in this subtask. |
 | P1.S8 | Field renderer | DONE | P0.S2, P1.S5 | 7/7 | src/render: texture-keys (typed keys), palette, textures (Graphics-generated, one painter per key), view-sync (pure view bookkeeping, interpolation, blink, spawn markers, terrain diff), tank-view, field-renderer (layers by depth, only changed terrain cells redrawn, reset on a new world) and field-scene (FieldHandle: show/clear/objectCount/readPixel). E2E hook gained start({level, seed}), advance(steps), objectCount() and pixel(x, y); P1.S9 completes it. Unit 5/5 (full suite 104/104); E2E field.spec.ts 2/2 in Chromium and Firefox (full e2e 10/10). 20 restarts kept 7 objects. Screenshot checked: distinct silhouettes for all tank types, player stripes, base pips, spawn marker. Lint, typecheck, build and check:release passed. |
 | P1.S9 | Game session, HUD and basic screens | DONE | P1.S6, P1.S7, P1.S8 | 123/123 | app: session (running/paused/ended, pauses on blur/hidden without simulating the paused time), app, browser (frame loop, focus source); ui: screen-manager, hud, title/menu/pause/result screens; i18n en/es; full e2e-hook (start, advance, state, objectCount, pixel). Unit: 123/123 in the full suite. E2E prototype.spec.ts 3/3 in Chromium and Firefox (full e2e 16/16). Lint, typecheck, build and check:release passed. DECISIONS #30: one Playwright worker. Removed leftover debug logging and e2e/dbg.spec.ts from the timed-out attempt. |
-| P1.S10 | Game feel: sound, effects and tuning | TODO | P1.S9 | — |  |
+| P1.S10 | Game feel: sound, effects and tuning | DONE | P1.S9 | 136/136 | audio: sounds (18 ZzFX sounds), sfx (typed table, one entry per event, 8 at once, 40 ms per sound), output (lazy ZzFX player started by the first key or click). render: effects (pure: pool of 200 particles, shake ≤6 px/≤200 ms, ≤3 flashes/s, recoil, damage flash, tread marks that leave 80 particles free), effects-layer (one Graphics, camera shake), tank-view flash and recoil. FieldHandle.handle(events, world) and App wiring; reduced motion read from `prefers-reduced-motion`. Fixed `this` loss in the sfx table. Unit: sfx 5 and effects 8 new tests (full suite 136/136), both check the simulation hash is the same with sound or effects on. E2E prototype.spec.ts › plays a whole level without errors 60 s, full e2e 18/18 in Chromium and Firefox. Lint, typecheck, build and check:release passed. Screenshot checked: brick debris and tread marks are drawn. README explains how to play. DECISIONS #31: no simulation numbers changed (crossing ≈7.7 s); level length estimated, not measured with a human. |
 | P2.S1 | Upgrade catalogue and tank statistics | TODO | P1.S10 | — |  |
 | P2.S2 | Projectile upgrades | TODO | P2.S1 | — |  |
 | P2.S3 | Hunter AI and forest cover | TODO | P1.S10 | — |  |

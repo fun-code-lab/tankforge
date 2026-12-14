@@ -201,3 +201,12 @@ Append-only. Each entry records the date, the decision, why, the alternatives co
 - **Why:** Chromium and Firefox render the Phaser canvas with software WebGL (SwiftShader), which is CPU-bound. Two pages rendering at once starve each other, so steps that depend on animation frames (pause, resume, keyboard movement) time out intermittently. One worker made the 16 E2E tests pass in Chromium and Firefox.
 - **Alternatives:** Longer timeouts, which would hide the starvation. Running only one browser, which would drop required coverage.
 - **Affects:** All subtasks with E2E tests.
+
+### #31 — Game-feel limits and first tuning pass
+
+- **Date:** 2026-12-14 · **Who:** agent (Claude Code/claude-sonnet-5-5, continuing an earlier run)
+- **Decision:** Sound limits (8 at once, 40 ms per sound), the particle pool (200, 80 kept free of tread marks), shake (6 px, 200 ms) and the flash rate (3 per second) live in `balance.ts`. No simulation number changes in this subtask: the player crosses the 1152 px field in 1152 / (2.5 px × 60 steps) ≈ 7.7 s, inside the 7–8 s target, and the prototype level (10 raiders, at most 3 alive, one arrival every 2.5 s, raiders firing every 1.25 s at 1.5 px/step) needs at least 25 s of arrivals plus the time to find and shoot each one, which is in the 2–3 minute range by arithmetic. It was not measured with a human player, so P1's play session decides whether to retune.
+- **Why:** The targets were already met by the P1.S4–S6 numbers, and changing them would also change the golden simulations without a gameplay reason. The `explosion` event is never emitted by the core yet, so it has an effect and a sound that nothing triggers until P2.
+- **Also:** `FieldHandle.objectCount()` does not count the single Graphics object of the effects layer, so the existing leak test (7 objects across 20 restarts) still measures only objects that belong to a world. Reduced motion (`prefers-reduced-motion: reduce`) turns off shake, screen and damage flashes and recoil; particles stay.
+- **Alternatives:** Retune speeds blindly; count the effects layer and change the leak test's expected number, which would weaken it.
+- **Affects:** P1.S10, P2.S7 (settings can override reduced motion), P2.S13.

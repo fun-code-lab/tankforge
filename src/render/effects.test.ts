@@ -1,0 +1,169 @@
+import { expect, test } from 'vitest';
+import { aWorld } from '../../tests/support/world-builder';
+import {
+  MAX_FLASHES_PER_SECOND,
+  MAX_PARTICLES,
+  MAX_SHAKE_MS,
+  MAX_SHAKE_PX,
+  PARTICLE_RESERVE,
+} from '../core/balance';
+import type { SimEvent } from '../core/sim/events';
+import { hashWorld } from '../core/sim/hash';
+import { step } from '../core/sim/step';
+import { EFFECT_TABLE, Effects } from './effects';
+
+const at = { x: 100, y: 100 };
+const baseHit: SimEvent = { type: 'baseDamaged', ...at };
+const destroyed: SimEvent = {
+  type: 'tankDestroyed',
+  tankId: 1,
+  ownerId: 2,
+  ...at,
+};
+const EVENT_TYPES = [
+  'tankFired',
+  'projectileHit',
+  'projectileRicocheted',
+  'explosion',
+  'cellDestroyed',
+  'tankDamaged',
+  'shieldAbsorbed',
+  'tankDestroyed',
+  'spawnAnnounced',
+  'tankSpawned',
+  'sniperAiming',
+  'baseDamaged',
+  'levelWon',
+  'levelLost',
+] as const satisfies readonly SimEvent['type'][];
+
+function maxOffset(effects: Effects, steps: number): number {
+  let largest = 0;
+  for (let index = 0; index < steps; index++) {
+    effects.update(10, null);
+    const { x, y } = effects.shakeOffsetPx;
+    largest = Math.max(largest, Math.abs(x), Math.abs(y));
+  }
+  return largest;
+}
+
+test('has an entry for every event type', () => {
+  expect(Object.keys(EFFECT_TABLE).sort()).toEqual([...EVENT_TYPES].sort());
+});
+
+test('disables shake and flashes with reduced motion', () => {
+  const world = aWorld();
+  const effects = new Effects({ reducedMotion: () => true });
+  const hit: SimEvent = {
+    type: 'tankDamaged',
+    tankId: 1,
+    ownerId: 2,
+    ...at,
+  };
+  const shot: SimEvent = { type: 'tankFired', tankId: 1, ...at };
+  effects.handle([baseHit, destroyed, hit, shot], world);
+  expect(maxOffset(effects, 30)).toBe(0);
+  expect(effects.screenFlashAlpha).toBe(0);
+  expect(effects.isDamageFlashing(1)).toBe(false);
+  expect(effects.recoilOffset(1)).toEqual({ x: 0, y: 0 });
+  // The explosion itself is still drawn.
+  expect(effects.particleCount).toBeGreaterThan(0);
+
+  // The same events do shake and flash without it.
+  const normal = new Effects({ reducedMotion: () => false });
+  normal.handle([baseHit, hit], world);
+  expect(normal.screenFlashAlpha).toBeGreaterThan(0);
+  expect(normal.isDamageFlashing(1)).toBe(true);
+  expect(maxOffset(normal, 5)).toBeGreaterThan(0);
+});
+
+test('stops shaking when reduced motion is turned on', () => {
+  let reduced = false;
+  const effects = new Effects({ reducedMotion: () => reduced });
+  effects.handle([baseHit], aWorld());
+  effects.update(10, null);
+  reduced = true;
+  effects.update(10, null);
+  expect(effects.shakeOffsetPx).toEqual({ x: 0, y: 0 });
+});
+
+test('keeps shake within its pixel and time limits', () => {
+  const effects = new Effects({ reducedMotion: () => false });
+  effects.handle([baseHit, baseHit, destroyed], aWorld());
+  expect(maxOffset(effects, MAX_SHAKE_MS / 10)).toBeLessThanOrEqual(
+    MAX_SHAKE_PX,
+  );
+  effects.update(1, null);
+  expect(effects.shakeOffsetPx).toEqual({ x: 0, y: 0 });
+});
+
+test('never flashes more than three times a second', () => {
+  const effects = new Effects({ reducedMotion: () => false });
+  const world = aWorld();
+  const hits = [1, 2, 3, 4, 5].map((tankId): SimEvent => ({
+    type: 'tankDamaged',
+    tankId,
+    ownerId: 9,
+    ...at,
+  }));
+  effects.handle(hits, world);
+  const flashing = [1, 2, 3, 4, 5].filter((id) => effects.isDamageFlashing(id));
+  expect(flashing).toHaveLength(MAX_FLASHES_PER_SECOND);
+  // A second later flashes are allowed again.
+  effects.update(100, null);
+  effects.update(100, null);
+  for (let index = 0; index < 9; index++) effects.update(100, null);
+  effects.handle([hits[3]], world);
+  expect(effects.isDamageFlashing(4)).toBe(true);
+});
+
+test('never exceeds the particle limit', () => {
+  const effects = new Effects({ reducedMotion: () => false });
+  const world = aWorld();
+  const events: SimEvent[] = [];
+  for (let index = 0; index < 100; index++) events.push(baseHit, destroyed);
+  effects.handle(events, world);
+  expect(effects.particleCount).toBe(MAX_PARTICLES);
+  let visited = 0;
+  effects.forEachParticle(() => visited++);
+  expect(visited).toBe(MAX_PARTICLES);
+  // Particles expire and the pool is reused.
+  effects.update(100, null);
+  effects.update(100, null);
+  effects.update(100, null);
+  expect(effects.particleCount).toBeLessThan(MAX_PARTICLES);
+  effects.reset();
+  expect(effects.particleCount).toBe(0);
+});
+
+test('tread marks leave room for impacts', () => {
+  const effects = new Effects({ reducedMotion: () => false });
+  const world = aWorld();
+  const tank = world.tanks[0];
+  effects.update(16, world);
+  for (let index = 1; index < 400; index++) {
+    tank.x += 20;
+    effects.update(16, world);
+  }
+  expect(effects.particleCount).toBeGreaterThan(0);
+  expect(effects.particleCount).toBeLessThanOrEqual(
+    MAX_PARTICLES - PARTICLE_RESERVE,
+  );
+  effects.handle([baseHit], world);
+  expect(effects.particleCount).toBeGreaterThan(
+    MAX_PARTICLES - PARTICLE_RESERVE,
+  );
+});
+
+test('simulation results are the same with effects on or off', () => {
+  const withEffects = aWorld();
+  const without = aWorld();
+  const effects = new Effects({ reducedMotion: () => false });
+  const input = [{ move: 'right', fire: true }] as const;
+  for (let tick = 0; tick < 600; tick++) {
+    effects.handle(step(withEffects, input), withEffects);
+    effects.update(16, withEffects);
+    step(without, input);
+  }
+  expect(hashWorld(withEffects)).toBe(hashWorld(without));
+});

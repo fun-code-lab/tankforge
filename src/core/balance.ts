@@ -52,3 +52,15 @@ export const TANK_STATS = {
 /** Shared respawn reserve at the start of a level (DECISIONS #8). */
 export const RESERVE_ONE_PLAYER = 2;
 export const RESERVE_TWO_PLAYERS = 4;
+
+/** Game-feel limits (P1.S10). They shape sound and effects, never the simulation. */
+export const MAX_SIMULTANEOUS_SOUNDS = 8;
+/** The same sound is not started again within this many milliseconds. */
+export const SOUND_REPEAT_MS = 40;
+export const MAX_PARTICLES = 200;
+/** Particles kept free for impacts and explosions: tread marks never take them. */
+export const PARTICLE_RESERVE = 80;
+export const MAX_SHAKE_PX = 6;
+export const MAX_SHAKE_MS = 200;
+/** Nothing flashes more often than this (NFR-7). */
+export const MAX_FLASHES_PER_SECOND = 3;

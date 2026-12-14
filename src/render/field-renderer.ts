@@ -10,6 +10,7 @@ import {
   projectileTextureKey,
   terrainTextureKey,
 } from './texture-keys';
+import type { Effects } from './effects';
 import { TankView } from './tank-view';
 import {
   ViewSync,
@@ -22,7 +23,7 @@ import {
 } from './view-sync';
 import type { AnnouncedSpawn } from './view-sync';
 
-/** Draw order, bottom to top. P1.S10 adds its effects above the forest. */
+/** Draw order, bottom to top. Effects are above the forest. */
 export const DEPTH = {
   ground: 0,
   water: 10,
@@ -59,7 +60,10 @@ export class FieldRenderer {
   private readonly projectiles: ViewSync<Projectile, Phaser.GameObjects.Image>;
   private readonly markers: ViewSync<AnnouncedSpawn, Phaser.GameObjects.Image>;
 
-  constructor(private readonly scene: Phaser.Scene) {
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly effects: Effects,
+  ) {
     this.ground = scene.add
       .tileSprite(
         0,
@@ -78,6 +82,10 @@ export class FieldRenderer {
           tank,
           interpolateTank(tank, this.alpha, isNew),
           isTankVisible(world.stepCount, tank.invulnerabilityLeft),
+          {
+            recoil: this.effects.recoilOffset(tank.id),
+            flash: this.effects.isDamageFlashing(tank.id),
+          },
         );
       },
       destroy: (view) => {

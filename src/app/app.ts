@@ -1,5 +1,6 @@
 import { RESERVE_ONE_PLAYER, RESERVE_TWO_PLAYERS } from '../core/balance';
 import type { Level } from '../core/level/types';
+import type { SimEvent } from '../core/sim/events';
 import type { PlayerInput, World } from '../core/sim/world';
 import type { PlayerBinding } from '../input/devices';
 import type { FieldHandle } from '../render/field-scene';
@@ -16,6 +17,13 @@ import type {
   SessionState,
 } from './session';
 
+/** Anything that reacts to simulation events without changing the world. */
+export interface EventSink {
+  handle(events: readonly SimEvent[], world: World): void;
+  /** Called when a new session starts, to forget the previous one. */
+  reset?(): void;
+}
+
 export interface AppDeps {
   doc: Document;
   /** Element that holds the HUD and the screens. */
@@ -24,6 +32,8 @@ export interface AppDeps {
   devices: SessionDevices;
   frames: FrameSource;
   focus: FocusSource;
+  /** Sound for the events of the running session (P1.S10). */
+  sfx?: EventSink;
   /** Clears held keys and latched taps, so a menu press is not read as a shot. */
   resetInput: () => void;
   /** The level the title screen starts. */
@@ -124,6 +134,11 @@ export class App {
     this.screens.hide();
     this.hud.show();
     this.deps.resetInput();
+    this.deps.sfx?.reset?.();
+    session.onEvents((events, world) => {
+      this.deps.field.handle(events, world);
+      this.deps.sfx?.handle(events, world);
+    });
     session.onMenu((actions) => {
       this.screens.handle(actions);
     });
