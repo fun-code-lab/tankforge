@@ -10,3 +10,5 @@ assets-src/*.zip
 *.log
 .DS_Store
 __pycache__/
+# Unpacked art sources
+assets-src/*/

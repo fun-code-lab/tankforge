@@ -13,7 +13,8 @@ const FULL_VOLUME_GAIN = 0.45;
 
 /**
  * Plays sounds with ZzFX. The audio context is created only after the first
- * key or click, because browsers refuse to start it before. Until then, and if
+ * key or click, because browsers refuse to start it before, and every later one
+ * starts it again if it is not running. Until then, and if
  * the browser has no Web Audio, sounds are dropped silently.
  */
 export class ZzfxPlayer implements SoundPlayer {
@@ -31,20 +32,31 @@ export class ZzfxPlayer implements SoundPlayer {
     return (FULL_VOLUME_GAIN * this.percent) / 100;
   }
 
-  /** Call from a user gesture (key, click, gamepad button). */
+  /** Call from every key press and click: not all of them may start audio. */
   unlock(): void {
+    if (this.module) {
+      this.resume(this.module);
+      return;
+    }
     if (this.loading) return;
     this.loading = true;
     import('zzfx')
       .then((loaded) => {
         loaded.ZZFX.volume = this.gain();
         this.module = loaded;
-        return loaded.ZZFX.audioContext.resume();
+        this.resume(loaded);
       })
       .catch(() => {
-        // No Web Audio, or the context was refused: the game stays silent.
+        // No Web Audio: the game stays silent.
         this.module = null;
       });
+  }
+
+  private resume(module: ZzfxModule): void {
+    const context = module.ZZFX.audioContext;
+    if (context.state === 'running') return;
+    // Refused for now: the next gesture tries again.
+    context.resume().catch(() => undefined);
   }
 
   play(params: readonly number[]): void {
