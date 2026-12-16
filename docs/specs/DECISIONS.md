@@ -382,3 +382,17 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Why:** Keeps invalid drafts unrepresentable where it is cheap, and leaves the rest to the one validator (FR-20).
 - **Alternatives:** Allowing overlapping placements and letting validation flag them (more invalid states to explain in the UI); a mutable document with command objects for undo (more code, same behaviour).
 - **Affects:** P3.S3, P3.S4, P3.S5, P3.S8.
+
+### #46 — Link codec details
+
+- **Date:** 2026-12-16 · **Who:** agent (Claude Code/claude-opus-5-5)
+- **Decision:**
+  - **What it encodes.** `encodeLevel(level)` returns the value of the `map` parameter, `1.<payload>`; P3.S7 adds `#map=` and the page address. The JSON is rebuilt field by field in the format's order, so nothing outside the format reaches a link. `decodeLevel(text)` takes the same value.
+  - **Order of checks.** More than 8,192 characters → `tooLarge`. A version written without leading zeros, then a dot, or else `corrupt`. A version other than 1 → `unsupportedVersion`, checked before the payload, so a newer format may spell its payload differently. Then canonical base64url (alphabet `A–Z a–z 0–9 - _`, no padding, no length ≡ 1 mod 4, no stray bits in the last character), raw DEFLATE, strict UTF-8 (`TextDecoder` with `fatal`) and `JSON.parse`: any failure → `corrupt`. A JSON value that `validateLevel` rejects → `invalidLevel`, with its `problems`. Trailing data after the DEFLATE stream and a truncated stream are `corrupt` (browsers and Node both reject them).
+  - **Limit.** Output bytes are counted per chunk read and the stream is cancelled once the count passes 65,536 (`tooLarge`). Input is handed to the decompressor 128 bytes at a time, so an implementation that inflates a whole input chunk eagerly still produces at most about 130 KB before the check.
+  - **Errors.** The write side's rejection is observed at once and cancels the read side, so a read cannot wait forever and nothing rejects unhandled. A missing `DecompressionStream` is `corrupt`.
+  - **Bomb test.** It wraps the real `DecompressionStream` and counts what the decoder reads. It does not measure bytes written: Node accepts writes into its buffer without waiting, so that count says nothing about how much was inflated.
+  - `src/core/web-globals.d.ts` declares `TextDecoder` and `DecompressionStream` for the core type check; the unused `atob` declaration was removed (base64url is coded by hand, to enforce the canonical form).
+- **Why:** SPEC §7.3 and the plan fix the format and the error names, but not the order of the checks or what text the functions take.
+- **Alternatives:** Taking the whole fragment (`#map=…`) in the codec, which ties it to URL parsing; `atob` after replacing `-_` (accepts padding and stray bits unless checked separately); checking the version after decompression (a newer link would be reported as corrupt).
+- **Affects:** P3.S2, P3.S7.
