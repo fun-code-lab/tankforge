@@ -1,5 +1,5 @@
 # Progress
-Last updated: 2026-12-16 (P3.S6 complete)
+Last updated: 2026-12-16 (P3.S7 complete)
 
 ## Phases
 | Phase | Status | Done / Total |
@@ -7,7 +7,7 @@ Last updated: 2026-12-16 (P3.S6 complete)
 | P0 Scaffolding | DONE | 3/3 |
 | P1 Prototype | DONE | 10/10 |
 | P2 MVP | DONE | 13/13 |
-| P3 Editor and sharing | IN_PROGRESS | 6/8 |
+| P3 Editor and sharing | IN_PROGRESS | 7/8 |
 
 ## Subtasks
 | ID | Title | Status | Depends on | Tests (pass/total) | Notes |
@@ -44,7 +44,7 @@ Last updated: 2026-12-16 (P3.S6 complete)
 | P3.S4 | Enemies panel and live validation | DONE | P3.S3 | 15/15 | Level panel (`view/level-panel.ts`): drawer over the right of the field, toggled by a "Level" button with a status word; name, enemy counts per type, maximum alive, pace, checks list, Play and Share (enabled only by `canPlay`, the reason shown when disabled; handlers wired in P3.S5/S7). `view/problems.ts`: `checkDocument` (todo, error, warning in order; new todo code `name`), `LiveValidation` (200 ms after the last change); texts for every code in en and es; picking an entry marks its cell (`EditorFieldView.marks`) or picks the tool that fixes it; polite live region. Unit: problems.test 8, editor-screen.test 3 new (full suite 378/378). E2E editor.spec.ts 12/12 in Chromium (4 new: unreachable base, play enablement, keyboard counts, axe on the panel); full Chromium e2e passed (menus.spec once timed out under load, 5/5 on rerun). Lint, typecheck, build, check:release passed. Screenshot looked at (1024×640, empty level, panel open). Firefox not run. DECISIONS #49. |
 | P3.S5 | Playtest from the editor | DONE | P3.S4 | 388/388 | Playtest via App.startSingle (generic single-level mode, no run/saving), EditorScreen suspend/resume keeps document and undo history, Play / Play with two players buttons and T key, Edit and Play again result, pause back to editor, join bindings remembered (DECISIONS #50). New: single-level.test.ts (6), editor-screen and shortcuts tests, e2e/editor-playtest.spec.ts (4). Full unit suite, lint, typecheck, build, check:release and 92/92 E2E (Chromium and Firefox) passed. |
 | P3.S6 | Level library | DONE | P3.S4 | 408/408 | Implemented (DECISIONS #51): platform/level-store.ts (LevelLibrary, per-level validation, 50 limit, re-read before write), ui/screens/library.ts and ui/thumbnail.ts, Save button and Ctrl+S in the editor, "My levels" on the editor start screen, en/es texts, e2e/library.spec.ts (4, passing in Chromium and Firefox when run alone). Unit 408/408, lint, typecheck, build, check:release green. Full `npm run e2e` 100/100 (Chromium and Firefox, run alone; a first run beside the unit suite timed out from load). Screenshots of the library and a level page looked at. |
-| P3.S7 | Sharing by link | TODO | P3.S2, P3.S5, P3.S6 | — |  |
+| P3.S7 | Sharing by link | DONE | P3.S2, P3.S5, P3.S6 | 429/429 | Implemented (DECISIONS #52): app/shared-link.ts (buildShareUrl, mapFromHash, LinkHost), App.watchLinks (hash read on load and hashchange, removed with replaceState, newest link wins), Copy link in the editor and library with read-only selected-field fallback, ui/screens/shared-level.ts (preview, error, leave-confirmation screens; name via textContent only), en/es texts, pause-and-ask when a game or unsaved editor is open. Tests: shared-link.test.ts (3), app-share.test.ts, e2e/share.spec.ts (5 plan tests + manual-copy fallback + Chromium<->Firefox cross-browser). Unit 429/429, lint, typecheck, build, check:release green. Full npm run e2e 116/116 (Chromium and Firefox). |
 | P3.S8 | Final review and documentation | TODO | P3.S7 | — |  |
 
 Status legend: TODO · IN_PROGRESS · VERIFY_E2E (E2E pending host verification) · DONE · BLOCKED

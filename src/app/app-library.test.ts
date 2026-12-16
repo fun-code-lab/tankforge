@@ -252,8 +252,8 @@ describe('level library screens', () => {
     expect(document.activeElement?.textContent).toMatch(/^Second/);
     press(s, 'confirm');
     expect(s.screen()).toBe('library-level');
-    // Down to Delete: Edit, Play, Play with two, Rename, Duplicate, Delete.
-    for (let n = 0; n < 5; n += 1) press(s, 'down');
+    // Down to Delete: Edit, Play, Play with two, Copy link, Rename, Duplicate, Delete.
+    for (let n = 0; n < 6; n += 1) press(s, 'down');
     expect(document.activeElement?.textContent).toBe('Delete');
     press(s, 'confirm');
     expect(s.screen()).toBe('library-delete');

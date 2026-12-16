@@ -40,14 +40,23 @@ export interface EditorScreenDeps {
    * document as saved only when it did.
    */
   save?: (document: EditorDocument) => SaveReport;
-  /** Share the level being edited (P3.S7). Called only when it can be played. */
-  share?: (document: EditorDocument) => void;
+  /**
+   * Make the link to the level being edited and copy it. Called only when the
+   * level can be played. When the browser refused to copy, the report carries
+   * the link, which the editor shows in a selected field to copy by hand.
+   */
+  share?: (document: EditorDocument) => Promise<ShareReport>;
 }
 
 /** The outcome of a save, as the editor shows it. */
 export interface SaveReport {
   ok: boolean;
   message: string;
+}
+
+/** The outcome of sharing: what to tell the author, and a link to copy by hand. */
+export interface ShareReport extends SaveReport {
+  link?: string;
 }
 
 /** What the E2E hook can read about the editor. */
@@ -71,6 +80,8 @@ export interface EditorSnapshot {
   panelOpen: boolean;
   /** What the last save said, until the next change. */
   saveNote: string;
+  /** The link shown to copy by hand, or an empty string. */
+  shareLink: string;
   /** The last validation: what is still to do, wrong or only worth a warning. */
   checks: ProblemEntry[];
   /** A change is waiting for its validation. */
@@ -200,6 +211,8 @@ export class EditorScreen {
   private readonly exitButton: HTMLButtonElement;
   private readonly saveButton: HTMLButtonElement;
   private readonly saveNote: HTMLElement;
+  private readonly linkRow: HTMLElement;
+  private readonly linkField: HTMLInputElement;
   private readonly status: HTMLElement;
   private readonly bar: HTMLElement;
   private readonly panel: LevelPanel;
@@ -280,7 +293,7 @@ export class EditorScreen {
         this.playtest(players);
       },
       share: () => {
-        this.run(deps.share);
+        this.share();
       },
     });
     this.checks = checkDocument(deps.document);
@@ -307,6 +320,15 @@ export class EditorScreen {
     this.saveNote = element(doc, 'p', 'editor-save-note');
     this.saveNote.setAttribute('role', 'status');
     this.saveNote.hidden = true;
+
+    this.linkRow = element(doc, 'label', 'editor-link');
+    this.linkRow.hidden = true;
+    this.linkRow.append(t('editor.share.field'));
+    this.linkField = element(doc, 'input', 'editor-input editor-link-field');
+    this.linkField.type = 'text';
+    this.linkField.readOnly = true;
+    this.linkField.autocomplete = 'off';
+    this.linkRow.append(this.linkField);
 
     this.dialog = element(doc, 'div', 'editor-dialog');
     this.dialog.hidden = true;
@@ -336,6 +358,7 @@ export class EditorScreen {
       help,
       this.status,
       this.saveNote,
+      this.linkRow,
       this.dialog,
     );
 
@@ -375,6 +398,7 @@ export class EditorScreen {
       spawnIntervalSteps: document.spawnIntervalSteps,
       panelOpen: this.panel.open,
       saveNote: this.saveNote.hidden ? '' : this.saveNote.textContent,
+      shareLink: this.linkRow.hidden ? '' : this.linkField.value,
       checks: this.checks.entries.map((entry) => ({
         ...entry,
         ...(entry.cell ? { cell: { ...entry.cell } } : {}),
@@ -748,11 +772,29 @@ export class EditorScreen {
     this.saveNote.classList.toggle('editor-save-failed', !report.ok);
   }
 
-  private run(action: ((document: EditorDocument) => void) | undefined): void {
+  /** Makes the link to the draft and says whether it was copied. */
+  private share(): void {
+    const share = this.deps.share;
+    if (!share || this.confirming || this.suspended) return;
+    this.session.endStroke();
     this.validation.flush();
-    // The panel's buttons are only a view of `canPlay`: ask again here.
+    // The panel's button is only a view of `canPlay`: ask again here.
     if (!this.canStart() || !canPlay(this.session.document)) return;
-    action?.(this.session.document);
+    const shared = this.session.document;
+    void share(shared).then((report) => {
+      // The author may have gone on editing while the link was being made.
+      if (this.disposed || this.session.document !== shared) return;
+      this.saveNote.textContent = report.message;
+      this.saveNote.hidden = false;
+      this.saveNote.classList.toggle('editor-save-failed', !report.ok);
+      this.linkRow.hidden = report.link === undefined;
+      if (report.link !== undefined) {
+        this.linkField.value = report.link;
+        // Selected, so one Ctrl+C copies it.
+        this.linkField.focus();
+        this.linkField.select();
+      }
+    });
   }
 
   private validate(): void {
@@ -810,6 +852,7 @@ export class EditorScreen {
     if (document !== this.scheduledFor) {
       this.scheduledFor = document;
       this.saveNote.hidden = true;
+      this.linkRow.hidden = true;
       this.panel.sync(document);
       this.panel.showPending();
       this.validation.schedule();

@@ -271,6 +271,44 @@ export const es: Record<MessageKey, string> = {
   'editor.save': 'Guardar',
   'editor.saved': 'Guardado en Mis niveles.',
   'editor.savedDraft': 'Guardado como borrador: aún tiene problemas.',
+  'editor.share.copied': 'Enlace copiado. Pégalo para compartir el nivel.',
+  'editor.share.manual':
+    'El navegador no permitió copiar. Copia el enlace del campo de abajo.',
+  'editor.share.field': 'Enlace a este nivel',
+  'editor.share.failed': 'No se pudo crear el enlace.',
+  'result.shared': 'Volver al nivel compartido',
+  'pause.shared': 'Volver al nivel compartido',
+  'library.copyLink': 'Copiar enlace',
+  'library.link.heading': 'Enlace a este nivel',
+  'library.link.copied': 'Enlace copiado. Pégalo para compartir el nivel.',
+  'library.link.manual':
+    'El navegador no permitió copiar. Copia el enlace del campo.',
+  'shared.heading': 'Nivel compartido',
+  'shared.name': 'Nombre del nivel: {name}',
+  'shared.enemies':
+    'Enemigos: {raider} merodeador(es), {hunter} cazador(es), {sniper} francotirador(es). Hasta {max} a la vez.',
+  'shared.notice':
+    'Alguien ha compartido este nivel contigo. No se guarda nada salvo que edites una copia y la guardes.',
+  'shared.warnings': 'Este nivel tiene {n} aviso(s): puede ser injusto.',
+  'shared.play': 'Jugar',
+  'shared.play2': 'Jugar con dos jugadores',
+  'shared.edit': 'Editar una copia',
+  'shared.cancel': 'Cancelar',
+  'shared.leave.heading': '¿Abrir el nivel compartido?',
+  'shared.leave.detail':
+    'Tienes una partida o cambios sin guardar en curso. Abrir el nivel compartido los abandona.',
+  'shared.leave.keep': 'Seguir con lo que hacía',
+  'shared.leave.open': 'Abrir el nivel compartido',
+  'shared.error.heading': 'No se puede abrir este enlace',
+  'shared.error.corrupt':
+    'El enlace está dañado o incompleto. Pídelo de nuevo, o cópialo entero.',
+  'shared.error.tooLarge':
+    'El enlace es demasiado grande para ser un nivel de este juego.',
+  'shared.error.unsupportedVersion':
+    'Este nivel se hizo con una versión más nueva del juego. Actualiza o recarga la página e inténtalo de nuevo.',
+  'shared.error.invalidLevel':
+    'El enlace contiene algo que no es un nivel válido, así que no se abrió.',
+  'shared.error.title': 'Ir a la pantalla de título',
   'editor.library': 'Mis niveles ({n})',
   'result.library': 'Volver a Mis niveles',
   'pause.library': 'Volver a Mis niveles',

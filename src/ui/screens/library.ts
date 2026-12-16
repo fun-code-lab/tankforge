@@ -121,6 +121,7 @@ export interface LevelActions {
   edit: () => void;
   play: () => void;
   playTwo: () => void;
+  copyLink: () => void;
   rename: () => void;
   duplicate: () => void;
   remove: () => void;
@@ -141,6 +142,7 @@ export function buildLevelScreen(
     items.push(
       { label: t('library.play'), action: actions.play },
       { label: t('library.play2'), action: actions.playTwo },
+      { label: t('library.copyLink'), action: actions.copyLink },
     );
   }
   items.push(

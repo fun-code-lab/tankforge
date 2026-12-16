@@ -11,9 +11,15 @@ import type { Level } from '../core/level/types';
 import { emptyDocument, fromLevel, toLevel } from '../editor/model/document';
 import type { EditorDocument } from '../editor/model/document';
 import { EditorScreen } from '../editor/view/editor-screen';
-import type { EditorSnapshot, SaveReport } from '../editor/view/editor-screen';
+import type {
+  EditorSnapshot,
+  SaveReport,
+  ShareReport,
+} from '../editor/view/editor-screen';
 import { buildEditorStartScreen } from '../editor/view/start-screen';
 import { newEnemyKinds } from '../core/run/intro';
+import { decodeLevel, encodeLevel } from '../core/share/codec';
+import type { DecodeResult } from '../core/share/codec';
 import {
   chooseUpgrade,
   completeLevel,
@@ -63,11 +69,19 @@ import {
 } from '../ui/screens/library';
 import { buildPauseScreen } from '../ui/screens/pause';
 import { buildResultScreen } from '../ui/screens/result';
+import {
+  buildLinkScreen,
+  buildSharedErrorScreen,
+  buildSharedLeaveScreen,
+  buildSharedLevelScreen,
+} from '../ui/screens/shared-level';
 import { buildSettingsScreen } from '../ui/screens/settings';
 import { buildTitleScreen } from '../ui/screens/title';
 import { buildUpgradeScreen } from '../ui/screens/upgrade';
 import type { UpgradeScreen } from '../ui/screens/upgrade';
 import { GameSession } from './session';
+import { buildShareUrl, mapFromHash } from './shared-link';
+import type { LinkHost } from './shared-link';
 import type {
   FocusSource,
   FrameSource,
@@ -119,6 +133,8 @@ export interface AppDeps {
   runs?: RunStorage;
   /** Where the saved levels are kept. Omitted: in memory only. */
   library?: LevelLibrary;
+  /** The page's address and clipboard, for sharing levels by link. */
+  links?: LinkHost;
   /** A fresh seed for a game that does not set one. */
   nextSeed: () => number;
 }
@@ -237,6 +253,9 @@ export class App {
   private playtesting = false;
   /** Who plays the playtest, remembered while the editor stays open. */
   private playtestBindings: readonly PlayerBinding[] | null = null;
+  /** Counts the links read, so that a slow decode of an old one is dropped. */
+  private linkToken = 0;
+  private stopHashWatch: (() => void) | null = null;
 
   constructor(private readonly deps: AppDeps) {
     this.runs = deps.runs ?? memoryRunStorage();
@@ -404,6 +423,7 @@ export class App {
         this.playtest(draft, players);
       },
       save: (draft) => this.saveFromEditor(draft, saved),
+      share: (draft) => this.shareFromEditor(draft),
     });
     this.editor = editor;
     this.deps.ui.append(editor.element);
@@ -463,6 +483,193 @@ export class App {
       ok: true,
       message: t(result.entry.draft ? 'editor.savedDraft' : 'editor.saved'),
     };
+  }
+
+  // ------------------------------------------------------- sharing by link
+
+  /** The link to `level` on this page, and whether it reached the clipboard. */
+  private async makeLink(
+    level: Level,
+  ): Promise<{ url: string; copied: boolean } | null> {
+    const links = this.deps.links;
+    if (!links) return null;
+    let value: string;
+    try {
+      value = await encodeLevel(level);
+    } catch {
+      return null;
+    }
+    const url = buildShareUrl(links.href(), value);
+    return { url, copied: await links.copy(url) };
+  }
+
+  private async shareFromEditor(draft: EditorDocument): Promise<ShareReport> {
+    const checked = toLevel(draft);
+    const made = checked.ok ? await this.makeLink(checked.level) : null;
+    if (made === null) return { ok: false, message: t('editor.share.failed') };
+    return made.copied
+      ? { ok: true, message: t('editor.share.copied') }
+      : { ok: true, message: t('editor.share.manual'), link: made.url };
+  }
+
+  /** "Copy link" on a saved level: copies, or shows the link to copy by hand. */
+  private async copyLinkOf(entry: LibraryEntry): Promise<void> {
+    const checked = toLevel(entry.document);
+    const made = checked.ok ? await this.makeLink(checked.level) : null;
+    // The screen may have changed while the link was being made.
+    if (this.screens.active?.element.dataset.screen !== 'library-level') return;
+    if (made === null) {
+      this.showLevel(entry.id, t('editor.share.failed'));
+    } else if (made.copied) {
+      this.showLevel(entry.id, t('library.link.copied'));
+    } else {
+      const screen = buildLinkScreen(
+        this.deps.doc,
+        { url: made.url, copied: false },
+        {
+          back: () => {
+            this.showLevel(entry.id);
+          },
+        },
+      );
+      this.screens.show(screen);
+      screen.focusField();
+    }
+  }
+
+  /**
+   * Opens the level in the page's address, if it has one, and from now on any
+   * that arrives while the page stays open. Call it once the title is up.
+   */
+  watchLinks(): void {
+    const links = this.deps.links;
+    if (!links) return;
+    this.stopHashWatch?.();
+    this.stopHashWatch = links.onHashChange(() => {
+      void this.openLinkFromAddress();
+    });
+    void this.openLinkFromAddress();
+  }
+
+  /**
+   * Reads `#map=` from the address and takes it out, so that reloading does
+   * not bring the preview back. A link is untrusted until `decodeLevel` says so.
+   */
+  private async openLinkFromAddress(): Promise<void> {
+    const links = this.deps.links;
+    if (!links) return;
+    const value = mapFromHash(links.hash());
+    if (value === null) return;
+    links.clearHash();
+    this.linkToken += 1;
+    const token = this.linkToken;
+    const result = await decodeLevel(value);
+    // A newer link arrived while this one was being read.
+    if (token !== this.linkToken) return;
+    this.receiveLink(result);
+  }
+
+  /** A game running or unsaved changes would be lost by opening another level. */
+  private inProgress(): boolean {
+    if (this.session !== null && this.session.state !== 'ended') return true;
+    return this.editor?.dirty === true;
+  }
+
+  private receiveLink(result: DecodeResult): void {
+    const open = (): void => {
+      if (result.ok) this.showShared(result.level, result.warnings.length);
+      else this.showSharedError(result.error);
+    };
+    if (!this.inProgress()) {
+      open();
+      return;
+    }
+    // Pause what is going on and ask. Keeping it puts everything back.
+    const session = this.session;
+    const editor = this.editor;
+    let keep: () => void;
+    if (session !== null && session.state !== 'ended') {
+      session.pause();
+      keep = () => {
+        this.renderPaused(session);
+      };
+    } else if (editor !== null) {
+      editor.suspend();
+      keep = () => {
+        this.screens.hide();
+        editor.resume();
+      };
+    } else {
+      open();
+      return;
+    }
+    this.screens.show(buildSharedLeaveScreen(this.deps.doc, { keep, open }));
+  }
+
+  /** Drops whatever is on screen: the editor, a game, a run's screens. */
+  private leaveForShared(): void {
+    this.playtesting = false;
+    this.playtestBindings = null;
+    this.single = null;
+    this.last = null;
+    this.run = null;
+    this.settingsBack = null;
+    this.endSession();
+    this.menuLoop();
+  }
+
+  /** The preview: nothing starts and nothing is saved until a button is pressed. */
+  private showShared(level: Level, warnings: number): void {
+    this.leaveForShared();
+    const back = (): void => {
+      this.showShared(level, warnings);
+    };
+    const play = (players: 1 | 2): void => {
+      this.pickDevicesThen(
+        (bindings) => {
+          this.startSingle(
+            { level, players, bindings },
+            {
+              quitLabel: t('result.shared'),
+              pauseQuitLabel: t('pause.shared'),
+              quit: back,
+            },
+          );
+        },
+        players,
+        back,
+      );
+    };
+    this.screens.show(
+      buildSharedLevelScreen(this.deps.doc, level, warnings, {
+        play: () => {
+          play(1);
+        },
+        playTwo: () => {
+          play(2);
+        },
+        edit: () => {
+          // `fromLevel` copies: the link's level is never changed.
+          this.openEditor(fromLevel(level));
+        },
+        cancel: () => {
+          this.showTitle();
+        },
+      }),
+    );
+  }
+
+  private showSharedError(
+    error: Parameters<typeof buildSharedErrorScreen>[1],
+  ): void {
+    this.leaveForShared();
+    this.screens.show(
+      buildSharedErrorScreen(this.deps.doc, error, {
+        title: () => {
+          this.showTitle();
+        },
+      }),
+    );
   }
 
   private failureText(reason: LibraryFailure): string {
@@ -533,6 +740,9 @@ export class App {
           },
           playTwo: () => {
             this.playSaved(entry, 2);
+          },
+          copyLink: () => {
+            void this.copyLinkOf(entry);
           },
           rename: () => {
             this.showRename(entry);
@@ -960,11 +1170,10 @@ export class App {
     const run = this.run;
     const upgrade = this.upgrade;
     return {
+      // A suspended editor (a playtest, a question) leaves the screen to others.
       screen:
-        this.editor !== null
-          ? this.playtesting
-            ? (this.screens.active?.element.dataset.screen ?? 'game')
-            : 'editor'
+        this.editor !== null && !this.editor.isSuspended
+          ? 'editor'
           : (this.screens.active?.element.dataset.screen ??
             (session ? 'game' : 'none')),
       editor: this.editor?.snapshot() ?? null,

@@ -1,4 +1,5 @@
 import type { FullscreenControl } from './app';
+import type { LinkHost } from './shared-link';
 import type { FocusSource, FrameSource } from './session';
 
 /** One shared animation-frame loop that runs only while someone listens. */
@@ -83,6 +84,41 @@ export function createFullscreen(
       return () => {
         doc.removeEventListener('fullscreenchange', callback);
       };
+    },
+  };
+}
+
+/** The page's address and clipboard. */
+export function createLinkHost(win: Window): LinkHost {
+  return {
+    href: () => win.location.href,
+    hash: () => win.location.hash,
+    clearHash: () => {
+      try {
+        win.history.replaceState(
+          win.history.state,
+          '',
+          win.location.pathname + win.location.search,
+        );
+      } catch {
+        // A sandboxed page may refuse to touch its address: the link then
+        // stays, which only means that a reload shows the preview again.
+      }
+    },
+    onHashChange: (callback) => {
+      win.addEventListener('hashchange', callback);
+      return () => {
+        win.removeEventListener('hashchange', callback);
+      };
+    },
+    copy: async (text) => {
+      try {
+        await win.navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // No permission, no secure context or no clipboard at all.
+        return false;
+      }
     },
   };
 }

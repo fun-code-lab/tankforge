@@ -460,3 +460,17 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Why:** The plan fixes the goals and tests, not the format or flow. Keeping documents lets drafts with errors round-trip.
 - **Alternatives:** Storing `Level` (cannot hold an incomplete draft); one button row per level (hundreds of focus stops); a Library item on the title (shifts keyboard positions that E2E tests use).
 - **Affects:** P3.S7 (Copy link in the library), P3.S8.
+
+### #52 — Sharing by link: flow, "in progress" and the new menu item
+
+- **Date:** 2026-12-16 · **Who:** agent (Claude Code/claude-sonnet-5-5)
+- **Decision:**
+  - **Link.** `app/shared-link.ts`: `buildShareUrl(href, value)` is the page's current address without its fragment, then `#map=<value>` (so it works locally and under any folder; the query is kept). `mapFromHash` finds the `map` parameter in a fragment; a fragment without it is left alone. The page's address and clipboard are behind `LinkHost` (`createLinkHost(window)` in `browser.ts`); `App` takes it as the optional `links` dependency and `App.watchLinks()` (called by `main.ts` after the title) reads the address once and then on every `hashchange`. The fragment is removed with `history.replaceState` before decoding; if several links arrive close together the newest wins (a counter drops the older decode).
+  - **Copy.** `navigator.clipboard.writeText`; when it fails the link is shown in a read-only, selected field: in the editor a labelled field (`editor-link-field`, `state().editor.shareLink` in the hook) that goes away with the next change; in the library a page (`library-link`). The editor's Share button and the library's new "Copy link" item (not shown for drafts) are the two entry points; both need a valid level.
+  - **Preview.** `ui/screens/shared-level.ts`: `shared` screen (thumbnail, name, enemy counts, warnings count, a note that nothing is saved; Play, Play with two players, Edit a copy, Cancel), `shared-error` (one text per codec error, one button to the title) and `shared-leave`. The name goes through `textContent` only. Play uses `startSingle` and returns to the preview ("Back to the shared level"); Edit a copy opens the editor on `fromLevel(level)` (not dirty, not saved).
+  - **"A game or unsaved changes".** A session that is running or paused, or an editor whose document is dirty (a playtest counts as a game). Then the game is paused (or the editor suspended) and `shared-leave` asks; "Keep what I was doing" puts the pause menu or the editor back, "Open the shared level" goes on. An error link asks the same question. Between the levels of a campaign (upgrade, retry and victory screens) nothing is asked: the run is already saved and continues from the title.
+  - **Snapshot.** `AppSnapshot.screen` is `editor` only while the editor is not suspended; a suspended editor (playtest or question) reports the screen on top.
+  - **Library page.** "Copy link" is a new item after "Play with two players", so `app-library.test.ts › is usable with a keyboard or a gamepad only` goes down one more step to reach Delete (as in #48: no assertion removed).
+- **Why:** The plan fixes the behaviour (FR-26, NFR-5), not where the link lives or what counts as work in progress.
+- **Alternatives:** Reading `location` directly from `App` (untestable without a browser); asking also between campaign levels (needs restoring screens that tick); a "Copy link" at the end of the library page (next to Back, away from the other actions).
+- **Affects:** P3.S8.

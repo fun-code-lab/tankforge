@@ -891,3 +891,39 @@ body {
   padding: 0.5cqw 2cqw;
   font-size: 1.8cqw;
 }
+
+/* The link to copy by hand when the browser would not copy it. */
+.editor-link {
+  position: absolute;
+  left: 50%;
+  bottom: 6cqw;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  padding: 0.6cqw 1.4cqw;
+  font-size: 1.4cqw;
+  color: #14181c;
+  background-color: #fff3d6;
+  border: 0.2cqw solid #14181c;
+  border-radius: 0.5cqw;
+}
+
+.editor-link[hidden] {
+  display: none;
+}
+
+.editor-link-field,
+.library-link-input {
+  width: 52cqw;
+}
+
+.library-link-input {
+  font-size: 1.6cqw;
+}
+
+.screen-shared .library-thumb {
+  width: 18cqw;
+  height: 10cqw;
+  margin: 0.6cqw 0;
+}

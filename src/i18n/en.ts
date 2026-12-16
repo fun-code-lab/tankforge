@@ -262,6 +262,43 @@ export const en = {
   'editor.save': 'Save',
   'editor.saved': 'Saved to My levels.',
   'editor.savedDraft': 'Saved as a draft: it still has problems.',
+  'editor.share.copied': 'Link copied. Paste it to share the level.',
+  'editor.share.manual':
+    'The browser did not allow copying. Copy the link from the field below.',
+  'editor.share.field': 'Link to this level',
+  'editor.share.failed': 'The link could not be made.',
+  'result.shared': 'Back to the shared level',
+  'pause.shared': 'Back to the shared level',
+  'library.copyLink': 'Copy link',
+  'library.link.heading': 'Link to this level',
+  'library.link.copied': 'Link copied. Paste it to share the level.',
+  'library.link.manual':
+    'The browser did not allow copying. Copy the link from the field.',
+  'shared.heading': 'Shared level',
+  'shared.name': 'Level name: {name}',
+  'shared.enemies':
+    'Enemies: {raider} raider(s), {hunter} hunter(s), {sniper} sniper(s). Up to {max} at once.',
+  'shared.notice':
+    'Someone shared this level with you. Nothing is saved unless you edit a copy and save it.',
+  'shared.warnings': 'This level has {n} warning(s): it may be unfair.',
+  'shared.play': 'Play',
+  'shared.play2': 'Play with two players',
+  'shared.edit': 'Edit a copy',
+  'shared.cancel': 'Cancel',
+  'shared.leave.heading': 'Open the shared level?',
+  'shared.leave.detail':
+    'You have a game or unsaved changes in progress. Opening the shared level leaves them.',
+  'shared.leave.keep': 'Keep what I was doing',
+  'shared.leave.open': 'Open the shared level',
+  'shared.error.heading': 'This link cannot be opened',
+  'shared.error.corrupt':
+    'The link is damaged or incomplete. Ask for it again, or copy it whole.',
+  'shared.error.tooLarge': 'The link is too large to be a level of this game.',
+  'shared.error.unsupportedVersion':
+    'This level was made with a newer version of the game. Update or reload the page, then try again.',
+  'shared.error.invalidLevel':
+    'The link holds something that is not a valid level, so it was not opened.',
+  'shared.error.title': 'Go to the title screen',
   'editor.library': 'My levels ({n})',
   'result.library': 'Back to My levels',
   'pause.library': 'Back to My levels',
