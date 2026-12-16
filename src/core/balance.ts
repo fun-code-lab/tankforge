@@ -126,3 +126,6 @@ export const BASE_HP_POINTS = 250;
 
 /** The spawn paces of the level editor, as steps between enemy spawns (SPEC §7.1). */
 export const EDITOR_PACE_STEPS = { slow: 240, normal: 150, fast: 75 } as const;
+
+/** How many levels the library keeps on the device (SPEC FR-25). */
+export const LIBRARY_MAX_LEVELS = 50;

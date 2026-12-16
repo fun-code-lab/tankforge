@@ -385,7 +385,8 @@ export function enemySpawnAt(document: EditorDocument, cell: Cell): number {
 
 // --------------------------------------------------------------- settings
 
-function limitName(name: string): string {
+/** Drops control characters and cuts a name to 40 characters. */
+export function limitName(name: string): string {
   return Array.from(name.replace(/[\p{Cc}\p{Bidi_Control}]/gu, ''))
     .slice(0, MAX_NAME_LENGTH)
     .join('');

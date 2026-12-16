@@ -268,4 +268,49 @@ export const es: Record<MessageKey, string> = {
   'editor.blocked':
     'Todavía no: {n} elemento(s) de las comprobaciones necesitan tu atención.',
   'editor.blocked.checking': 'Todavía no: se está comprobando el nivel.',
+  'editor.save': 'Guardar',
+  'editor.saved': 'Guardado en Mis niveles.',
+  'editor.savedDraft': 'Guardado como borrador: aún tiene problemas.',
+  'editor.library': 'Mis niveles ({n})',
+  'result.library': 'Volver a Mis niveles',
+  'pause.library': 'Volver a Mis niveles',
+  'library.title': 'Mis niveles',
+  'library.count': '{n} de {max} niveles guardados en este dispositivo.',
+  'library.empty':
+    'Aún no hay nada guardado. Crea un nivel en el editor y pulsa Guardar.',
+  'library.unreadable':
+    'No se pudieron leer {n} nivel(es) guardado(s) y se han dejado fuera. Se borran la próxima vez que guardes algo.',
+  'library.back': 'Volver',
+  'library.draft': 'Borrador',
+  'library.untitled': 'Sin nombre',
+  'library.alt':
+    'Vista previa: {enemies} enemigos; {brick} celdas de ladrillo, {steel} de acero, {water} de agua y {forest} de bosque.',
+  'library.draftNote':
+    'Este nivel aún tiene problemas, así que es un borrador. Ábrelo en el editor para terminarlo.',
+  'library.edit': 'Editar',
+  'library.play': 'Jugar',
+  'library.play2': 'Jugar con dos jugadores',
+  'library.rename': 'Renombrar',
+  'library.duplicate': 'Duplicar',
+  'library.delete': 'Borrar',
+  'library.copyName': '{name} (copia)',
+  'library.rename.heading': 'Renombrar nivel',
+  'library.rename.label': 'Nombre',
+  'library.rename.save': 'Guardar nombre',
+  'library.rename.cancel': 'Cancelar',
+  'library.delete.heading': '¿Borrar este nivel?',
+  'library.delete.detail': '¿Borrar "{name}"? No se puede deshacer.',
+  'library.delete.keep': 'Conservarlo',
+  'library.delete.confirm': 'Borrar',
+  'library.done.renamed': 'Renombrado.',
+  'library.done.duplicated': 'Duplicado.',
+  'library.done.deleted': 'Borrado.',
+  'library.error.limit':
+    'La biblioteca está llena ({max} niveles). Borra uno para guardar otro.',
+  'library.error.full':
+    'El almacenamiento del dispositivo está lleno, así que el nivel no se guardó. No se perdió nada.',
+  'library.error.unavailable':
+    'Este navegador no puede guardar niveles aquí (almacenamiento bloqueado). No se perdió nada.',
+  'library.error.missing': 'Ese nivel ya no está en la biblioteca.',
+  'library.error.invalid': 'El nombre no puede estar vacío.',
 };

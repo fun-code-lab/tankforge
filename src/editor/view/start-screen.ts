@@ -6,6 +6,8 @@ export interface EditorStartActions {
   empty: () => void;
   /** Start from a copy of the campaign level at this index. */
   copy: (index: number) => void;
+  /** Open "My levels"; `count` is how many are saved. Omitted: no entry. */
+  library?: { count: number; open: () => void };
   back: () => void;
 }
 
@@ -37,6 +39,12 @@ export function buildEditorStartScreen(
   const list = doc.createElement('div');
   list.className = 'menu';
   list.append(fresh);
+  const saved = actions.library
+    ? button(t('editor.library', { n: actions.library.count }), () => {
+        actions.library?.open();
+      })
+    : null;
+  if (saved) list.append(saved);
 
   const copiesHeading = doc.createElement('p');
   copiesHeading.id = 'editor-copy-heading';
@@ -60,7 +68,7 @@ export function buildEditorStartScreen(
   element.append(heading, hint, list, copiesHeading, copies, backList);
   return {
     element,
-    items: [fresh, ...copyButtons, back],
+    items: [fresh, ...(saved ? [saved] : []), ...copyButtons, back],
     onBack: actions.back,
   };
 }

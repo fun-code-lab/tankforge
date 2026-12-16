@@ -446,3 +446,17 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Why:** FR-24 and the plan; one generic mode avoids a second path through `GameSession`.
 - **Alternatives:** Disposing and rebuilding the editor from its document (loses the undo history); a second `GameSession` owner outside `App` (duplicates the wiring).
 - **Affects:** P3.S6, P3.S7.
+
+### #51 — Level library: storage shape, screens and saving
+
+- **Date:** 2026-12-16 · **Who:** agent (Claude Code/claude-sonnet-5-5)
+- **Decision:**
+  - **Storage.** `platform/level-store.ts` `LevelLibrary` keeps `tankforge.levels` as `{ levels: [{ id, draft, document }] }`, where `document` is the editor document (so a draft with no base or spawn can be kept). Ids are base-36 counters chosen after re-reading. Every change reads the storage again just before writing (two tabs), and a failed write leaves the old value. The limit (50) is `LIBRARY_MAX_LEVELS` in `balance.ts`; saving over an existing level is allowed at the limit, adding or duplicating is refused with `limit`.
+  - **Reading.** Each level is decoded on its own (document shape field by field, ids, a `draft: false` level must pass `canPlay`, duplicated ids and anything past 50 are counted as unreadable). Reading deletes nothing; the next successful write stores only the readable ones, which is the "user saves something" moment. The screen says how many were left out.
+  - **Draft or playable.** Decided by `canPlay` when saving. A draft cannot be played from the library (its page has no Play, and says why); Edit opens it.
+  - **Save in the editor.** A "Save" button (in the Edit group) and Ctrl/Cmd+S. It saves over the level the editor was opened from, or over the one it saved before, else adds a new one. Success calls `markSaved()`; failure leaves the document dirty and shows the reason in a visible status note (`editor-save-note`, cleared on the next change; `state().editor.saveNote` in the hook). The title menu is unchanged: "My levels (n)" is the second item of the editor start screen.
+  - **Screens.** `ui/screens/library.ts`: a grid of one button per level (thumbnail canvas, name, "Draft" tag; the button's `aria-label` carries the text alternative), then a page per level (Edit, Play, Play with two players, Rename, Duplicate, Delete, Back), a delete question where Keep has the focus, and a rename page whose text field takes the focus and stops key events from reaching the screen layer (which cancels Space and Enter). Everything but typing a new name works with the menu presses, so keyboard and gamepad reach it; Escape or back goes up one level. Playing a saved level reuses `startSingle` and returns to the level's page.
+  - **Thumbnails.** `ui/thumbnail.ts`: `thumbnailPixels` (pure, 3 px per cell) drawn with `putImageData`; no canvas means no picture, and the text alternative stays.
+- **Why:** The plan fixes the goals and tests, not the format or flow. Keeping documents lets drafts with errors round-trip.
+- **Alternatives:** Storing `Level` (cannot hold an incomplete draft); one button row per level (hundreds of focus stops); a Library item on the title (shifts keyboard positions that E2E tests use).
+- **Affects:** P3.S7 (Copy link in the library), P3.S8.

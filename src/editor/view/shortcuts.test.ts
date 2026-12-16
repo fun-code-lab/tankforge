@@ -14,6 +14,16 @@ function key(name: string, modifiers: Partial<KeyLike> = {}): KeyLike {
 }
 
 describe('editor shortcuts', () => {
+  it('saves with Ctrl+S or Cmd+S, and a bare S does nothing', () => {
+    expect(commandForKey(key('s', { ctrlKey: true }))).toEqual({
+      type: 'save',
+    });
+    expect(commandForKey(key('S', { metaKey: true }))).toEqual({
+      type: 'save',
+    });
+    expect(commandForKey(key('s'))).toBeNull();
+  });
+
   it('picks the five terrains with 1 to 5', () => {
     expect(
       ['1', '2', '3', '4', '5'].map((name) => commandForKey(key(name))),

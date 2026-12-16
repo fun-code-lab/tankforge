@@ -34,8 +34,20 @@ export interface EditorScreenDeps {
   resetInput?: () => void;
   /** Play the level being edited (P3.S5). Called only when it can be played. */
   play?: (document: EditorDocument, players: 1 | 2) => void;
+  /**
+   * Save the level being edited in the library (any draft can be saved). It
+   * says whether it worked and what to tell the author; the editor counts the
+   * document as saved only when it did.
+   */
+  save?: (document: EditorDocument) => SaveReport;
   /** Share the level being edited (P3.S7). Called only when it can be played. */
   share?: (document: EditorDocument) => void;
+}
+
+/** The outcome of a save, as the editor shows it. */
+export interface SaveReport {
+  ok: boolean;
+  message: string;
 }
 
 /** What the E2E hook can read about the editor. */
@@ -57,6 +69,8 @@ export interface EditorSnapshot {
   spawnIntervalSteps: number;
   /** The settings panel is open. */
   panelOpen: boolean;
+  /** What the last save said, until the next change. */
+  saveNote: string;
   /** The last validation: what is still to do, wrong or only worth a warning. */
   checks: ProblemEntry[];
   /** A change is waiting for its validation. */
@@ -184,6 +198,8 @@ export class EditorScreen {
   private readonly undoButton: HTMLButtonElement;
   private readonly redoButton: HTMLButtonElement;
   private readonly exitButton: HTMLButtonElement;
+  private readonly saveButton: HTMLButtonElement;
+  private readonly saveNote: HTMLElement;
   private readonly status: HTMLElement;
   private readonly bar: HTMLElement;
   private readonly panel: LevelPanel;
@@ -241,6 +257,12 @@ export class EditorScreen {
         this.refresh();
       }),
     );
+    this.saveButton = this.actionButton('editor.save', () => {
+      this.save();
+    });
+    this.saveButton.setAttribute('aria-keyshortcuts', 'Control+S');
+    this.saveButton.hidden = deps.save === undefined;
+    edit.append(this.saveButton);
     this.exitButton = this.actionButton('editor.exit', () => {
       this.requestExit();
     });
@@ -282,6 +304,10 @@ export class EditorScreen {
     this.status.setAttribute('role', 'status');
     this.status.setAttribute('aria-live', 'polite');
 
+    this.saveNote = element(doc, 'p', 'editor-save-note');
+    this.saveNote.setAttribute('role', 'status');
+    this.saveNote.hidden = true;
+
     this.dialog = element(doc, 'div', 'editor-dialog');
     this.dialog.hidden = true;
     this.dialog.setAttribute('role', 'dialog');
@@ -309,6 +335,7 @@ export class EditorScreen {
       this.panel.element,
       help,
       this.status,
+      this.saveNote,
       this.dialog,
     );
 
@@ -347,6 +374,7 @@ export class EditorScreen {
       maxAlive: document.maxAlive,
       spawnIntervalSteps: document.spawnIntervalSteps,
       panelOpen: this.panel.open,
+      saveNote: this.saveNote.hidden ? '' : this.saveNote.textContent,
       checks: this.checks.entries.map((entry) => ({
         ...entry,
         ...(entry.cell ? { cell: { ...entry.cell } } : {}),
@@ -562,6 +590,9 @@ export class EditorScreen {
       case 'play':
         this.playtest(this.playPlayers);
         break;
+      case 'save':
+        this.save();
+        break;
       case 'exit':
         this.requestExit();
         break;
@@ -706,6 +737,17 @@ export class EditorScreen {
     this.deps.play?.(this.session.document, players);
   }
 
+  /** Saves the draft, whatever its state, and says how it went. */
+  private save(): void {
+    if (this.confirming || this.suspended || !this.deps.save) return;
+    this.session.endStroke();
+    const report = this.deps.save(this.session.document);
+    if (report.ok) this.markSaved();
+    this.saveNote.textContent = report.message;
+    this.saveNote.hidden = false;
+    this.saveNote.classList.toggle('editor-save-failed', !report.ok);
+  }
+
   private run(action: ((document: EditorDocument) => void) | undefined): void {
     this.validation.flush();
     // The panel's buttons are only a view of `canPlay`: ask again here.
@@ -767,6 +809,7 @@ export class EditorScreen {
     const { document } = this.session;
     if (document !== this.scheduledFor) {
       this.scheduledFor = document;
+      this.saveNote.hidden = true;
       this.panel.sync(document);
       this.panel.showPending();
       this.validation.schedule();

@@ -1,6 +1,7 @@
 import {
   CAMPAIGN_LEVELS,
   LEVEL_INTRO_MS,
+  LIBRARY_MAX_LEVELS,
   UPGRADE_LOCK_MS,
   RESERVE_ONE_PLAYER,
   RESERVE_TWO_PLAYERS,
@@ -10,7 +11,7 @@ import type { Level } from '../core/level/types';
 import { emptyDocument, fromLevel, toLevel } from '../editor/model/document';
 import type { EditorDocument } from '../editor/model/document';
 import { EditorScreen } from '../editor/view/editor-screen';
-import type { EditorSnapshot } from '../editor/view/editor-screen';
+import type { EditorSnapshot, SaveReport } from '../editor/view/editor-screen';
 import { buildEditorStartScreen } from '../editor/view/start-screen';
 import { newEnemyKinds } from '../core/run/intro';
 import {
@@ -31,6 +32,12 @@ import type { PlayerBinding } from '../input/devices';
 import type { MenuAction } from '../input/types';
 import { levelName } from '../levels';
 import { PlayerSlots } from '../input/players';
+import { memoryLibrary } from '../platform/level-store';
+import type {
+  LevelLibrary,
+  LibraryEntry,
+  LibraryFailure,
+} from '../platform/level-store';
 import { memoryRunStorage } from '../platform/run-store';
 import type { RunStorage } from '../platform/run-store';
 import type { Settings } from '../platform/settings';
@@ -47,6 +54,13 @@ import {
 import { buildCreditsScreen } from '../ui/screens/credits';
 import { buildDeviceLostScreen, buildJoinScreen } from '../ui/screens/join';
 import type { JoinScreen } from '../ui/screens/join';
+import {
+  buildDeleteScreen,
+  buildLevelScreen,
+  buildLibraryScreen,
+  buildRenameScreen,
+  displayName,
+} from '../ui/screens/library';
 import { buildPauseScreen } from '../ui/screens/pause';
 import { buildResultScreen } from '../ui/screens/result';
 import { buildSettingsScreen } from '../ui/screens/settings';
@@ -103,6 +117,8 @@ export interface AppDeps {
   campaign?: readonly Level[];
   /** Where the run and the best score are kept. Omitted: in memory only. */
   runs?: RunStorage;
+  /** Where the saved levels are kept. Omitted: in memory only. */
+  library?: LevelLibrary;
   /** A fresh seed for a game that does not set one. */
   nextSeed: () => number;
 }
@@ -208,6 +224,7 @@ export class App {
   private titlePlayers: 1 | 2 = 1;
   private readonly intro: Intro;
   private readonly runs: RunStorage;
+  private readonly library: LevelLibrary;
   private readonly campaign: readonly Level[];
   /** The campaign run being played, or null outside the campaign. */
   private run: RunState | null = null;
@@ -223,6 +240,7 @@ export class App {
 
   constructor(private readonly deps: AppDeps) {
     this.runs = deps.runs ?? memoryRunStorage();
+    this.library = deps.library ?? memoryLibrary();
     this.campaign =
       deps.campaign && deps.campaign.length > 0
         ? deps.campaign
@@ -352,6 +370,12 @@ export class App {
             // `fromLevel` copies, so the campaign level is never touched.
             this.openEditor(fromLevel(this.campaign[index]));
           },
+          library: {
+            count: this.library.list().entries.length,
+            open: () => {
+              this.showLibrary();
+            },
+          },
           back: () => {
             this.renderTitle(3);
           },
@@ -361,7 +385,9 @@ export class App {
   }
 
   /** Opens the level editor on `document`, in place of the screens. */
-  private openEditor(document: EditorDocument): void {
+  private openEditor(document: EditorDocument, savedAs?: string): void {
+    // The library level this document is saved as, once it is.
+    const saved = { id: savedAs };
     this.playtesting = false;
     this.playtestBindings = null;
     this.endSession();
@@ -377,6 +403,7 @@ export class App {
       play: (draft, players) => {
         this.playtest(draft, players);
       },
+      save: (draft) => this.saveFromEditor(draft, saved),
     });
     this.editor = editor;
     this.deps.ui.append(editor.element);
@@ -424,6 +451,171 @@ export class App {
     }
   }
 
+  private saveFromEditor(
+    draft: EditorDocument,
+    saved: { id: string | undefined },
+  ): SaveReport {
+    const result = this.library.save(draft, saved.id);
+    if (!result.ok)
+      return { ok: false, message: this.failureText(result.reason) };
+    saved.id = result.entry.id;
+    return {
+      ok: true,
+      message: t(result.entry.draft ? 'editor.savedDraft' : 'editor.saved'),
+    };
+  }
+
+  private failureText(reason: LibraryFailure): string {
+    switch (reason) {
+      case 'limit':
+        return t('library.error.limit', { max: LIBRARY_MAX_LEVELS });
+      case 'full':
+        return t('library.error.full');
+      case 'missing':
+        return t('library.error.missing');
+      case 'invalid':
+        return t('library.error.invalid');
+      case 'unavailable':
+        return t('library.error.unavailable');
+    }
+  }
+
+  /** Menus read the devices on every frame while no game or editor runs. */
+  private menuLoop(): void {
+    this.stopTitleLoop?.();
+    this.stopTitleLoop = this.deps.frames.subscribe(() => {
+      this.screens.handle(this.deps.devices.poll());
+    });
+  }
+
+  /** "My levels": the saved levels, with a thumbnail each. */
+  private showLibrary(notice?: string, index?: number): void {
+    this.menuLoop();
+    const { entries, unreadable } = this.library.list();
+    this.screens.show(
+      buildLibraryScreen(
+        this.deps.doc,
+        { entries, unreadable, notice },
+        {
+          open: (id) => {
+            this.showLevel(id);
+          },
+          back: () => {
+            this.showEditorStart();
+          },
+        },
+      ),
+      index,
+    );
+  }
+
+  /** What can be done with one saved level. */
+  private showLevel(id: string, notice?: string): void {
+    this.menuLoop();
+    const entry = this.library.get(id);
+    if (!entry) {
+      this.showLibrary(t('library.error.missing'));
+      return;
+    }
+    const again = (): void => {
+      this.showLevel(id);
+    };
+    this.screens.show(
+      buildLevelScreen(
+        this.deps.doc,
+        entry,
+        {
+          edit: () => {
+            this.openEditor(entry.document, entry.id);
+          },
+          play: () => {
+            this.playSaved(entry, 1);
+          },
+          playTwo: () => {
+            this.playSaved(entry, 2);
+          },
+          rename: () => {
+            this.showRename(entry);
+          },
+          duplicate: () => {
+            const copy = this.library.duplicate(
+              id,
+              t('library.copyName', { name: displayName(entry) }),
+            );
+            this.showLibrary(
+              copy.ok
+                ? t('library.done.duplicated')
+                : this.failureText(copy.reason),
+            );
+          },
+          remove: () => {
+            this.screens.show(
+              buildDeleteScreen(this.deps.doc, entry, {
+                keep: again,
+                remove: () => {
+                  const done = this.library.remove(id);
+                  this.showLibrary(
+                    done.ok
+                      ? t('library.done.deleted')
+                      : this.failureText(done.reason),
+                  );
+                },
+              }),
+            );
+          },
+          back: () => {
+            this.showLibrary();
+          },
+        },
+        notice,
+      ),
+    );
+  }
+
+  private showRename(entry: LibraryEntry): void {
+    const screen = buildRenameScreen(this.deps.doc, entry.document.name, {
+      save: (name) => {
+        const done = this.library.rename(entry.id, name);
+        this.showLevel(
+          entry.id,
+          done.ok ? t('library.done.renamed') : this.failureText(done.reason),
+        );
+      },
+      cancel: () => {
+        this.showLevel(entry.id);
+      },
+    });
+    this.screens.show(screen);
+    screen.focusInput();
+  }
+
+  /** Plays a saved level on its own; ending returns to its page in the library. */
+  private playSaved(entry: LibraryEntry, players: 1 | 2): void {
+    const checked = toLevel(entry.document);
+    if (!checked.ok) return;
+    const { level } = checked;
+    const back = (): void => {
+      this.single = null;
+      this.last = null;
+      this.endSession();
+      this.showLevel(entry.id);
+    };
+    this.pickDevicesThen(
+      (bindings) => {
+        this.startSingle(
+          { level, players, bindings },
+          {
+            quitLabel: t('result.library'),
+            pauseQuitLabel: t('pause.library'),
+            quit: back,
+          },
+        );
+      },
+      players,
+      back,
+    );
+  }
+
   /** Ends the playtest and shows the editor as it was left. */
   private backToEditor(): void {
     const editor = this.editor;
@@ -466,8 +658,9 @@ export class App {
   private pickDevicesThen(
     go: (bindings: readonly PlayerBinding[]) => void,
     players: 1 | 2 = this.titlePlayers,
+    back?: () => void,
   ): void {
-    if (players === 2) this.showJoin(go);
+    if (players === 2) this.showJoin(go, back);
     else go(SINGLE_PLAYER);
   }
 

@@ -9,6 +9,7 @@ export type EditorCommand =
   | { type: 'undo' }
   | { type: 'redo' }
   | { type: 'play' }
+  | { type: 'save' }
   | { type: 'exit' };
 
 /** The parts of a keyboard event the shortcuts read, so they can be tested. */
@@ -58,6 +59,7 @@ export function commandForKey(event: KeyLike): EditorCommand | null {
   if (key === 'Escape') return { type: 'exit' };
   const command = event.ctrlKey || event.metaKey;
   if (command && !event.altKey) {
+    if (key === 's' && !event.shiftKey) return { type: 'save' };
     if (key === 'z') return { type: event.shiftKey ? 'redo' : 'undo' };
     return key === 'y' ? { type: 'redo' } : null;
   }

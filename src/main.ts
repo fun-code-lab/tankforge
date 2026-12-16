@@ -9,6 +9,7 @@ import { ZzfxPlayer } from './audio/output';
 import { Devices } from './input/devices';
 import { KeyboardInput } from './input/keyboard';
 import { CAMPAIGN } from './levels';
+import { LevelLibrary } from './platform/level-store';
 import { deviceRunStorage } from './platform/run-store';
 import {
   defaultSettings,
@@ -77,6 +78,7 @@ startField(
       firstLevel: CAMPAIGN[0],
       campaign: CAMPAIGN,
       runs: deviceRunStorage(),
+      library: new LevelLibrary(),
       nextSeed: () => Math.floor(Math.random() * 2 ** 32),
     });
     app.showTitle();
