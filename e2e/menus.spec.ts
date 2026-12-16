@@ -120,8 +120,12 @@ test('reaches every screen with the keyboard only', async ({ page }) => {
   await expectScreen(page, 'title');
   await expect(page.getByRole('button', { name: 'Credits' })).toBeFocused();
 
-  // The focus wraps around from the last item to the first, then start a
-  // game, pause it and open settings from the pause screen.
+  // The focus wraps around from the last item (the editor, after Credits) to
+  // the first, then start a game, pause it and open settings from the pause screen.
+  await page.keyboard.press('ArrowDown');
+  await expect(
+    page.getByRole('button', { name: 'Level editor' }),
+  ).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('button', { name: 'Start' })).toBeFocused();
   await page.keyboard.press('Enter');
@@ -171,7 +175,9 @@ test('reaches every screen with a gamepad only', async ({ page }) => {
   await tap(page, B);
   await expectScreen(page, 'title');
 
-  // The press that starts the game must not also fire in it.
+  // The press that starts the game must not also fire in it. Credits is not
+  // the last item any more: the editor follows it, then the menu wraps to Start.
+  await tap(page, DOWN);
   await tap(page, DOWN);
   await tap(page, A);
   await expectScreen(page, 'game');

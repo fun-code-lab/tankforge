@@ -1,5 +1,5 @@
 # Progress
-Last updated: 2026-12-16 (P3.S2 complete)
+Last updated: 2026-12-16 (P3.S3 complete)
 
 ## Phases
 | Phase | Status | Done / Total |
@@ -7,7 +7,7 @@ Last updated: 2026-12-16 (P3.S2 complete)
 | P0 Scaffolding | DONE | 3/3 |
 | P1 Prototype | DONE | 10/10 |
 | P2 MVP | DONE | 13/13 |
-| P3 Editor and sharing | IN_PROGRESS | 2/8 |
+| P3 Editor and sharing | IN_PROGRESS | 3/8 |
 
 ## Subtasks
 | ID | Title | Status | Depends on | Tests (pass/total) | Notes |
@@ -40,7 +40,7 @@ Last updated: 2026-12-16 (P3.S2 complete)
 | P2.S13 | MVP polish and regression baseline | DONE | P2.S11 | 315/315 | Golden runs (tests/golden: codec, runs.json with 4 bot games recorded by `npm run golden:update`, golden.int.test.ts 4 tests), tests/performance.int.test.ts (3,600 steps, 2 players with every upgrade, 9 enemies, best of 3 under 3 s), Sfx.cue with upgradePick and levelStart sounds wired in App (EventSink.cue), sfx.test.ts 2 new, app-campaign 1 new, effects.test.ts flash-limit test with every upgrade at maximum (fails if the limit is raised), hook gained hash() and start({upgrades}), e2e/golden.spec.ts (all four hashes equal in Chromium and Firefox), a11y.spec.ts campaign screens test, complete README. DECISIONS #43. Unit 315/315, coverage 99.55% lines. Verified: lint, typecheck, test:coverage, test:slow 1/1 (68 s), build, check:release, full e2e 58/58 (Chromium and Firefox). No visual change. |
 | P3.S1 | Editor document | DONE | P2.S13 | 17/17 | `src/editor/model`: immutable `EditorDocument` (document.ts), generic `History` with 100 steps (history.ts), `EditorSession` with tools, brushes and strokes (tools.ts). All 8 listed tests plus 9 extra. Full suite 336/336, lint and typecheck pass. See DECISIONS #45. |
 | P3.S2 | Link codec | DONE | P2.S13 | 7/7 | `src/core/share/codec.ts`: `encodeLevel` gives `1.<payload>` (base64url, no padding, of raw DEFLATE via `CompressionStream`); `decodeLevel` never throws or rejects and returns `tooLarge`, `corrupt`, `unsupportedVersion` or `invalidLevel` (with problems). Canonical base64url only; output counted per chunk and the stream cancelled past 65,536 bytes; input fed 128 bytes at a time; write and read errors handled together. web-globals.d.ts declares TextDecoder and DecompressionStream. Campaign links 296–369 characters. Mutations checked: no limit fails the bomb and error tests, no stray-bit check fails the error test. Full suite 343/343, codec.ts 98% lines; lint, typecheck and build passed. No E2E in this subtask; no dependency added. DECISIONS #46. |
-| P3.S3 | Editor screen | TODO | P3.S1 | — |  |
+| P3.S3 | Editor screen | DONE | P3.S1 | 31/31 | `src/editor/view`: editor-screen (palette in the 80 px bar, DOM pointer events with capture, left paints/right erases, shortcuts 1–5 B P E [ ] Ctrl+Z/Y/Shift+Z that ignore typing, in-page leave question and `beforeunload`), pointer.ts, shortcuts.ts, start-screen.ts (new or copy of a campaign level); `render/editor-renderer.ts` and `FieldHandle.showEditor/canvas`; "Level editor" last on the title; `state().editor` in the hook; `#ui` is now pointer-events none. DECISIONS #47, #48 (menus.spec wrap-around steps updated, no assertion removed). Unit: pointer 2, shortcuts 5, editor-screen 12, app-editor 4 (full suite 367/367); E2E editor.spec.ts 8/8 in Chromium and Firefox (full e2e 72/72 after the menus.spec fix, which then passed 10/10). Lint, typecheck, build, check:release passed. Screenshots looked at (1024×640, English and Spanish: palette, field, start screen, leave question). |
 | P3.S4 | Enemies panel and live validation | TODO | P3.S3 | — |  |
 | P3.S5 | Playtest from the editor | TODO | P3.S4 | — |  |
 | P3.S6 | Level library | TODO | P3.S4 | — |  |

@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import type { SimEvent } from '../core/sim/events';
 import type { World } from '../core/sim/world';
 import { Effects } from './effects';
+import { EditorRenderer } from './editor-renderer';
+import type { EditorFieldView } from './editor-renderer';
 import { EffectsLayer } from './effects-layer';
 import { DEPTH, FieldRenderer } from './field-renderer';
 import {
@@ -21,6 +23,10 @@ export interface FieldHandle {
   handle(events: readonly SimEvent[], world: World): void;
   /** Stop drawing a world and remove everything drawn for it. */
   clear(): void;
+  /** Draw the level editor's document instead of a world; null stops drawing it. */
+  showEditor(view: EditorFieldView | null): void;
+  /** The canvas the field is drawn on, where the editor reads the pointer. */
+  readonly canvas: HTMLCanvasElement;
   /** Number of Phaser game objects alive in the field scene, without the effects layer. */
   objectCount(): number;
   /** Reads one canvas pixel (game coordinates) from the next rendered frame. */
@@ -32,6 +38,8 @@ class FieldScene extends Phaser.Scene {
   effectsLayer: EffectsLayer | null = null;
   shown: { world: World; alpha: number } | null = null;
   clearRequested = false;
+  editorRenderer: EditorRenderer | null = null;
+  editorView: EditorFieldView | null = null;
 
   constructor(readonly effects: Effects) {
     super('field');
@@ -54,6 +62,13 @@ class FieldScene extends Phaser.Scene {
     if (this.clearRequested) {
       this.fieldRenderer.reset();
       this.clearRequested = false;
+    }
+    if (this.editorView) {
+      this.editorRenderer ??= new EditorRenderer(this);
+      this.editorRenderer.render(this.editorView);
+    } else if (this.editorRenderer) {
+      this.editorRenderer.destroy();
+      this.editorRenderer = null;
     }
     this.effects.update(delta, this.shown?.world ?? null);
     if (this.shown)
@@ -99,6 +114,12 @@ export function startField(
     },
     handle: (events, world) => {
       effects.handle(events, world);
+    },
+    showEditor: (view) => {
+      scene.editorView = view;
+    },
+    get canvas() {
+      return game.canvas;
     },
     clear: () => {
       effects.reset();

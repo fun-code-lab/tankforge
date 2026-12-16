@@ -61,6 +61,8 @@ function setup(
       clear: () => undefined,
       objectCount: () => 0,
       readPixel: () => Promise.resolve([0, 0, 0, 0]),
+      showEditor: () => undefined,
+      canvas: document.createElement('canvas'),
     },
     devices: {
       poll: () => menu.splice(0),

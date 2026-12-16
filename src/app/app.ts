@@ -7,6 +7,11 @@ import {
 } from '../core/balance';
 import type { SoundId } from '../audio/sounds';
 import type { Level } from '../core/level/types';
+import { emptyDocument, fromLevel } from '../editor/model/document';
+import type { EditorDocument } from '../editor/model/document';
+import { EditorScreen } from '../editor/view/editor-screen';
+import type { EditorSnapshot } from '../editor/view/editor-screen';
+import { buildEditorStartScreen } from '../editor/view/start-screen';
 import { newEnemyKinds } from '../core/run/intro';
 import {
   chooseUpgrade,
@@ -154,6 +159,8 @@ export interface AppSnapshot {
     | 'upgrades'
     | 'playerCount'
   > | null;
+  /** The level editor, or null when it is not open. */
+  editor: EditorSnapshot | null;
   /** The level intro is showing and the simulation is held. */
   intro: boolean;
   /** The upgrade screen: whether it takes presses yet, each cursor and each pick. */
@@ -200,6 +207,7 @@ export class App {
   private saveFailed = false;
   private upgrade: UpgradeScreen | null = null;
   private stopUpgradeTick: (() => void) | null = null;
+  private editor: EditorScreen | null = null;
 
   constructor(private readonly deps: AppDeps) {
     this.runs = deps.runs ?? memoryRunStorage();
@@ -309,9 +317,52 @@ export class App {
             }),
           );
         },
+        editor: () => {
+          this.showEditorStart();
+        },
       }),
       index === undefined ? undefined : index + offset,
     );
+  }
+
+  /** The editor's first screen: an empty field, or a copy of a campaign level. */
+  private showEditorStart(): void {
+    this.screens.show(
+      buildEditorStartScreen(
+        this.deps.doc,
+        this.campaign.map((level) => levelName(level)),
+        {
+          empty: () => {
+            this.openEditor(emptyDocument(''));
+          },
+          copy: (index) => {
+            // `fromLevel` copies, so the campaign level is never touched.
+            this.openEditor(fromLevel(this.campaign[index]));
+          },
+          back: () => {
+            this.renderTitle(3);
+          },
+        },
+      ),
+    );
+  }
+
+  /** Opens the level editor on `document`, in place of the screens. */
+  private openEditor(document: EditorDocument): void {
+    this.endSession();
+    this.screens.hide();
+    const editor = new EditorScreen({
+      doc: this.deps.doc,
+      field: this.deps.field,
+      document,
+      exit: () => {
+        this.showTitle();
+      },
+      resetInput: this.deps.resetInput,
+    });
+    this.editor = editor;
+    this.deps.ui.append(editor.element);
+    editor.focus();
   }
 
   /** Start: asks first when a saved run would be replaced. */
@@ -632,8 +683,11 @@ export class App {
     const upgrade = this.upgrade;
     return {
       screen:
-        this.screens.active?.element.dataset.screen ??
-        (session ? 'game' : 'none'),
+        this.editor !== null
+          ? 'editor'
+          : (this.screens.active?.element.dataset.screen ??
+            (session ? 'game' : 'none')),
+      editor: this.editor?.snapshot() ?? null,
       session: session?.state ?? null,
       run:
         run === null
@@ -813,6 +867,8 @@ export class App {
   }
 
   private endSession(): void {
+    this.editor?.dispose();
+    this.editor = null;
     this.stopTitleLoop?.();
     this.stopTitleLoop = null;
     this.stopUpgradeTick?.();

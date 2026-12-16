@@ -1,0 +1,610 @@
+import { FIELD_HEIGHT, FIELD_WIDTH } from '../../core/level/types';
+import type { Cell } from '../../core/geometry';
+import { t } from '../../i18n';
+import type { MessageKey } from '../../i18n';
+import { isEditableTarget } from '../../input/keyboard';
+import type { EditorFieldView } from '../../render/editor-renderer';
+import type { TextureKey } from '../../render/texture-keys';
+import { enemyCounts } from '../model/document';
+import type { EditorDocument } from '../model/document';
+import { EDITOR_TOOLS, EditorSession } from '../model/tools';
+import type { Brush, EditorTool } from '../model/tools';
+import { pointerToCell } from './pointer';
+import { TOOL_KEY_LABELS, commandForKey } from './shortcuts';
+
+/** The part of the field the editor needs. `FieldHandle` provides it. */
+export interface EditorField {
+  showEditor(view: EditorFieldView | null): void;
+  /** The element the field is drawn on; the pointer is read from it. */
+  readonly canvas: HTMLElement;
+}
+
+export interface EditorScreenDeps {
+  doc: Document;
+  field: EditorField;
+  /** The level to start from. */
+  document: EditorDocument;
+  /** Leave the editor. Called only after the author agreed to lose any changes. */
+  exit: () => void;
+  /** Forget keys and presses that the game's input read while the editor was open. */
+  resetInput?: () => void;
+}
+
+/** What the E2E hook can read about the editor. */
+export interface EditorSnapshot {
+  tool: EditorTool;
+  brush: Brush;
+  canUndo: boolean;
+  canRedo: boolean;
+  dirty: boolean;
+  /** The "leave without saving?" question is showing. */
+  confirming: boolean;
+  name: string;
+  terrain: string[];
+  base: Cell | null;
+  playerSpawns: (Cell | null)[];
+  enemySpawns: Cell[];
+  enemies: { raider: number; hunter: number; sniper: number };
+}
+
+/** The editor's texts that take no parameters. */
+type PlainKey = Exclude<
+  Extract<MessageKey, `editor.${string}`>,
+  'editor.copy' | 'editor.announce.tool' | 'editor.announce.brush'
+>;
+
+interface ToolInfo {
+  name: PlainKey;
+  hint?: PlainKey;
+  /** What the pointer preview shows; null is an outline only. */
+  texture: TextureKey | null;
+  /** Colour of the small swatch on the button. */
+  swatch: string;
+  /** Size of the preview in cells: the brush, or 2 for a placement. */
+  placement: boolean;
+}
+
+const TOOLS: Readonly<Record<EditorTool, ToolInfo>> = {
+  brick: {
+    name: 'editor.tool.brick',
+    texture: 'terrain.brick',
+    swatch: '#b4532a',
+    placement: false,
+  },
+  steel: {
+    name: 'editor.tool.steel',
+    texture: 'terrain.steel',
+    swatch: '#9aa5ad',
+    placement: false,
+  },
+  water: {
+    name: 'editor.tool.water',
+    texture: 'terrain.water',
+    swatch: '#3a78c8',
+    placement: false,
+  },
+  forest: {
+    name: 'editor.tool.forest',
+    texture: 'terrain.forest',
+    swatch: '#2f7d3a',
+    placement: false,
+  },
+  erase: {
+    name: 'editor.tool.erase',
+    texture: null,
+    swatch: 'transparent',
+    placement: false,
+  },
+  base: {
+    name: 'editor.tool.base',
+    hint: 'editor.tool.baseHint',
+    texture: 'base.hp3',
+    swatch: '#e8c14a',
+    placement: true,
+  },
+  player1: {
+    name: 'editor.tool.player1',
+    hint: 'editor.tool.player1Hint',
+    texture: 'tank.player1',
+    swatch: '#4fae5a',
+    placement: true,
+  },
+  player2: {
+    name: 'editor.tool.player2',
+    hint: 'editor.tool.player2Hint',
+    texture: 'tank.player2',
+    swatch: '#a4d0ff',
+    placement: true,
+  },
+  enemy: {
+    name: 'editor.tool.enemy',
+    hint: 'editor.tool.enemyHint',
+    texture: 'marker.spawn',
+    swatch: '#d24a3c',
+    placement: true,
+  },
+};
+
+const TERRAIN_TOOLS: readonly EditorTool[] = EDITOR_TOOLS.slice(0, 5);
+const PLACE_TOOLS: readonly EditorTool[] = EDITOR_TOOLS.slice(5);
+const BRUSHES: readonly Brush[] = [1, 2];
+const PLACEMENT_SIZE = 2;
+
+function element<K extends keyof HTMLElementTagNameMap>(
+  doc: Document,
+  tag: K,
+  className: string,
+): HTMLElementTagNameMap[K] {
+  const created = doc.createElement(tag);
+  created.className = className;
+  return created;
+}
+
+function clampOrigin(cell: Cell, size: number): Cell {
+  return {
+    x: Math.min(Math.max(cell.x, 0), FIELD_WIDTH - size),
+    y: Math.min(Math.max(cell.y, 0), FIELD_HEIGHT - size),
+  };
+}
+
+/**
+ * The level editor over the field: a tool palette in the bar above it, the
+ * pointer on the field itself, keyboard shortcuts, and the question before
+ * unsaved changes are lost. The document and the undo history live in the
+ * `EditorSession`; this class only turns input into calls on it and draws.
+ */
+export class EditorScreen {
+  readonly element: HTMLElement;
+  readonly session: EditorSession;
+  private baseline: EditorDocument;
+  private readonly abort = new AbortController();
+  private readonly toolButtons = new Map<EditorTool, HTMLButtonElement>();
+  private readonly brushButtons = new Map<Brush, HTMLButtonElement>();
+  private readonly undoButton: HTMLButtonElement;
+  private readonly redoButton: HTMLButtonElement;
+  private readonly exitButton: HTMLButtonElement;
+  private readonly status: HTMLElement;
+  private readonly bar: HTMLElement;
+  private readonly dialog: HTMLElement;
+  private readonly keepButton: HTMLButtonElement;
+  private readonly discardButton: HTMLButtonElement;
+  private hover: Cell | null = null;
+  private activePointer: number | null = null;
+  private toolBeforeErase: EditorTool | null = null;
+  private confirming = false;
+  private disposed = false;
+
+  constructor(private readonly deps: EditorScreenDeps) {
+    const { doc } = deps;
+    this.baseline = deps.document;
+    this.session = new EditorSession(deps.document);
+
+    this.element = element(doc, 'section', 'editor');
+    this.element.dataset.screen = 'editor';
+    this.element.setAttribute('role', 'region');
+    this.element.setAttribute('aria-label', t('editor.label'));
+    this.element.setAttribute('aria-describedby', 'editor-help');
+
+    this.bar = element(doc, 'div', 'editor-bar');
+    this.bar.setAttribute('role', 'toolbar');
+    this.bar.setAttribute('aria-label', t('editor.toolbar'));
+
+    const terrain = this.group('editor.group.terrain');
+    for (const tool of TERRAIN_TOOLS) terrain.append(this.toolButton(tool));
+    const place = this.group('editor.group.place');
+    for (const tool of PLACE_TOOLS) place.append(this.toolButton(tool));
+    const brush = this.group('editor.group.brush');
+    for (const size of BRUSHES) brush.append(this.brushButton(size));
+    const edit = this.group('editor.group.edit');
+    this.undoButton = this.actionButton('editor.undo', () => {
+      this.undo();
+    });
+    this.redoButton = this.actionButton('editor.redo', () => {
+      this.redo();
+    });
+    edit.append(
+      this.undoButton,
+      this.redoButton,
+      this.actionButton('editor.clear', () => {
+        this.session.clear();
+        this.say(t('editor.announce.clear'));
+        this.refresh();
+      }),
+    );
+    this.exitButton = this.actionButton('editor.exit', () => {
+      this.requestExit();
+    });
+    this.exitButton.classList.add('editor-exit');
+    this.bar.append(terrain, place, brush, edit, this.exitButton);
+
+    const help = element(doc, 'p', 'editor-hidden');
+    help.id = 'editor-help';
+    help.textContent = t('editor.help');
+    this.status = element(doc, 'div', 'editor-hidden');
+    this.status.setAttribute('role', 'status');
+    this.status.setAttribute('aria-live', 'polite');
+
+    this.dialog = element(doc, 'div', 'editor-dialog');
+    this.dialog.hidden = true;
+    this.dialog.setAttribute('role', 'dialog');
+    this.dialog.setAttribute('aria-modal', 'true');
+    this.dialog.setAttribute('aria-labelledby', 'editor-leave-heading');
+    this.dialog.setAttribute('aria-describedby', 'editor-leave-detail');
+    const heading = element(doc, 'h1', 'editor-dialog-heading');
+    heading.id = 'editor-leave-heading';
+    heading.textContent = t('editor.leave.heading');
+    const detail = element(doc, 'p', 'editor-dialog-detail');
+    detail.id = 'editor-leave-detail';
+    detail.textContent = t('editor.leave.detail');
+    this.keepButton = this.plainButton('editor.leave.keep', () => {
+      this.closeDialog();
+    });
+    this.discardButton = this.plainButton('editor.leave.discard', () => {
+      this.leave();
+    });
+    const answers = element(doc, 'div', 'editor-dialog-buttons');
+    answers.append(this.keepButton, this.discardButton);
+    this.dialog.append(heading, detail, answers);
+
+    this.element.append(this.bar, help, this.status, this.dialog);
+
+    this.listen();
+    deps.resetInput?.();
+    this.refresh();
+  }
+
+  /** True while the document differs from the one opened or last saved. */
+  get dirty(): boolean {
+    return this.session.document !== this.baseline;
+  }
+
+  /** The current document counts as saved: leaving no longer asks. */
+  markSaved(): void {
+    this.baseline = this.session.document;
+    this.refresh();
+  }
+
+  snapshot(): EditorSnapshot {
+    const { document } = this.session;
+    return {
+      tool: this.session.tool,
+      brush: this.session.brush,
+      canUndo: this.session.canUndo,
+      canRedo: this.session.canRedo,
+      dirty: this.dirty,
+      confirming: this.confirming,
+      name: document.name,
+      terrain: [...document.terrain],
+      base: document.base && { ...document.base },
+      playerSpawns: document.playerSpawns.map((cell) => cell && { ...cell }),
+      enemySpawns: document.enemySpawns.map((cell) => ({ ...cell })),
+      enemies: { ...enemyCounts(document) },
+    };
+  }
+
+  /** Leaves at once when nothing would be lost, otherwise asks first. */
+  requestExit(): void {
+    if (this.confirming) return;
+    this.session.endStroke();
+    if (!this.dirty) {
+      this.leave();
+      return;
+    }
+    this.confirming = true;
+    this.dialog.hidden = false;
+    this.bar.setAttribute('inert', '');
+    this.keepButton.focus();
+    this.refresh();
+  }
+
+  /** Puts the keyboard focus on the first tool, so a keyboard user can start. */
+  focus(): void {
+    this.toolButtons.get(this.session.tool)?.focus();
+  }
+
+  /** Stops listening and takes the editor off the field. Safe to call twice. */
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.abort.abort();
+    this.element.remove();
+    this.deps.field.showEditor(null);
+    this.deps.resetInput?.();
+  }
+
+  // ------------------------------------------------------------- building
+
+  private group(label: PlainKey): HTMLElement {
+    const group = element(this.deps.doc, 'div', 'editor-group');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', t(label));
+    return group;
+  }
+
+  private plainButton(label: PlainKey, action: () => void): HTMLButtonElement {
+    const button = element(this.deps.doc, 'button', 'editor-button');
+    button.type = 'button';
+    button.textContent = t(label);
+    button.addEventListener('click', action);
+    return button;
+  }
+
+  private actionButton(label: PlainKey, action: () => void): HTMLButtonElement {
+    return this.plainButton(label, action);
+  }
+
+  private toolButton(tool: EditorTool): HTMLButtonElement {
+    const info = TOOLS[tool];
+    const { doc } = this.deps;
+    const button = element(doc, 'button', 'editor-button editor-tool');
+    button.type = 'button';
+    button.dataset.tool = tool;
+    const swatch = element(doc, 'span', 'editor-swatch');
+    swatch.setAttribute('aria-hidden', 'true');
+    swatch.style.backgroundColor = info.swatch;
+    const label = element(doc, 'span', 'editor-label');
+    label.textContent = t(info.name);
+    const key = element(doc, 'span', 'editor-key');
+    key.setAttribute('aria-hidden', 'true');
+    key.textContent = TOOL_KEY_LABELS[tool];
+    button.append(swatch, label, key);
+    const title = `${t(info.hint ?? info.name)} (${TOOL_KEY_LABELS[tool]})`;
+    button.title = title;
+    if (tool !== 'player2') {
+      button.setAttribute('aria-keyshortcuts', TOOL_KEY_LABELS[tool]);
+    }
+    button.addEventListener('click', () => {
+      this.pickTool(tool);
+    });
+    this.toolButtons.set(tool, button);
+    return button;
+  }
+
+  private brushButton(size: Brush): HTMLButtonElement {
+    const button = this.plainButton(
+      size === 1 ? 'editor.brush1' : 'editor.brush2',
+      () => {
+        this.pickBrush(size);
+      },
+    );
+    button.dataset.brush = String(size);
+    button.setAttribute('aria-keyshortcuts', size === 1 ? '[' : ']');
+    this.brushButtons.set(size, button);
+    return button;
+  }
+
+  // -------------------------------------------------------------- input
+
+  private listen(): void {
+    const { doc, field } = this.deps;
+    const { signal } = this.abort;
+    const canvas = field.canvas;
+    doc.addEventListener('keydown', this.onKeyDown, { signal });
+    doc.defaultView?.addEventListener('beforeunload', this.onBeforeUnload, {
+      signal,
+    });
+    this.dialog.addEventListener('keydown', this.onDialogKey, { signal });
+    canvas.addEventListener('pointerdown', this.onPointerDown, { signal });
+    canvas.addEventListener('pointermove', this.onPointerMove, { signal });
+    canvas.addEventListener('pointerup', this.onPointerEnd, { signal });
+    canvas.addEventListener('pointercancel', this.onPointerEnd, { signal });
+    canvas.addEventListener('lostpointercapture', this.onPointerEnd, {
+      signal,
+    });
+    canvas.addEventListener(
+      'pointerleave',
+      () => {
+        if (this.activePointer === null) {
+          this.hover = null;
+          this.refresh();
+        }
+      },
+      { signal },
+    );
+    canvas.addEventListener(
+      'contextmenu',
+      (event) => {
+        event.preventDefault();
+      },
+      { signal },
+    );
+  }
+
+  private readonly onBeforeUnload = (event: BeforeUnloadEvent): void => {
+    if (!this.dirty) return;
+    // Cancelling the event makes the browser ask before the page goes away.
+    event.preventDefault();
+  };
+
+  private readonly onKeyDown = (event: KeyboardEvent): void => {
+    // Typing a name (or anything else) must never act as a shortcut.
+    if (isEditableTarget(event.target)) return;
+    if (this.confirming) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.closeDialog();
+      }
+      return;
+    }
+    const command = commandForKey(event);
+    if (command === null) return;
+    // Holding a key repeats only undo and redo; the rest would be noise.
+    if (event.repeat && command.type !== 'undo' && command.type !== 'redo') {
+      return;
+    }
+    event.preventDefault();
+    switch (command.type) {
+      case 'tool':
+        this.pickTool(command.tool);
+        break;
+      case 'player':
+        this.pickTool(this.session.tool === 'player1' ? 'player2' : 'player1');
+        break;
+      case 'brush':
+        this.pickBrush(command.brush);
+        break;
+      case 'undo':
+        this.undo();
+        break;
+      case 'redo':
+        this.redo();
+        break;
+      case 'exit':
+        this.requestExit();
+        break;
+    }
+  };
+
+  /** Tab stays inside the question. */
+  private readonly onDialogKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Tab') {
+      const first = this.keepButton;
+      const last = this.discardButton;
+      const active = this.deps.doc.activeElement;
+      if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  };
+
+  private cellOf(event: PointerEvent): Cell | null {
+    return pointerToCell(
+      event.clientX,
+      event.clientY,
+      this.deps.field.canvas.getBoundingClientRect(),
+    );
+  }
+
+  private readonly onPointerDown = (event: PointerEvent): void => {
+    if (this.confirming || this.activePointer !== null) return;
+    // Left paints, right erases; any other button is left to the browser.
+    if (event.button !== 0 && event.button !== 2) return;
+    const cell = this.cellOf(event);
+    if (cell === null) return;
+    event.preventDefault();
+    try {
+      this.deps.field.canvas.setPointerCapture(event.pointerId);
+    } catch {
+      // The browser refuses a pointer that is no longer active: the stroke
+      // then simply ends with the next event, which is what we want.
+    }
+    this.activePointer = event.pointerId;
+    if (event.button === 2) {
+      this.toolBeforeErase = this.session.tool;
+      this.session.setTool('erase');
+    }
+    this.hover = cell;
+    this.session.pointerDown(cell);
+    this.refresh();
+  };
+
+  private readonly onPointerMove = (event: PointerEvent): void => {
+    const cell = this.cellOf(event);
+    this.hover = cell;
+    if (
+      cell !== null &&
+      this.activePointer === event.pointerId &&
+      !this.confirming
+    ) {
+      this.session.pointerMove(cell);
+    }
+    this.refresh();
+  };
+
+  private readonly onPointerEnd = (event: PointerEvent): void => {
+    if (this.activePointer !== event.pointerId) return;
+    this.activePointer = null;
+    this.session.endStroke();
+    if (this.toolBeforeErase !== null) {
+      this.session.setTool(this.toolBeforeErase);
+      this.toolBeforeErase = null;
+    }
+    this.refresh();
+  };
+
+  // ------------------------------------------------------------ commands
+
+  private pickTool(tool: EditorTool): void {
+    this.session.setTool(tool);
+    this.say(t('editor.announce.tool', { name: t(TOOLS[tool].name) }));
+    this.refresh();
+  }
+
+  private pickBrush(size: Brush): void {
+    this.session.setBrush(size);
+    this.say(
+      t('editor.announce.brush', {
+        name: t(size === 1 ? 'editor.brush1' : 'editor.brush2'),
+      }),
+    );
+    this.refresh();
+  }
+
+  private undo(): void {
+    if (!this.session.canUndo) return;
+    this.session.undo();
+    this.say(t('editor.announce.undo'));
+    this.refresh();
+  }
+
+  private redo(): void {
+    if (!this.session.canRedo) return;
+    this.session.redo();
+    this.say(t('editor.announce.redo'));
+    this.refresh();
+  }
+
+  private closeDialog(): void {
+    if (!this.confirming) return;
+    this.confirming = false;
+    this.dialog.hidden = true;
+    this.bar.removeAttribute('inert');
+    this.exitButton.focus();
+    this.refresh();
+  }
+
+  private leave(): void {
+    this.deps.exit();
+  }
+
+  private say(text: string): void {
+    this.status.textContent = text;
+  }
+
+  // ------------------------------------------------------------- drawing
+
+  private cursorView(): EditorFieldView['cursor'] {
+    if (this.hover === null || this.confirming) return null;
+    const info = TOOLS[this.session.tool];
+    const size = info.placement ? PLACEMENT_SIZE : this.session.brush;
+    return {
+      cell: info.placement ? clampOrigin(this.hover, size) : this.hover,
+      size,
+      texture: info.texture,
+    };
+  }
+
+  private refresh(): void {
+    if (this.disposed) return;
+    const { document } = this.session;
+    this.deps.field.showEditor({
+      terrain: document.terrain,
+      base: document.base,
+      playerSpawns: document.playerSpawns,
+      enemySpawns: document.enemySpawns,
+      cursor: this.cursorView(),
+    });
+    for (const [tool, button] of this.toolButtons) {
+      button.setAttribute('aria-pressed', String(tool === this.session.tool));
+    }
+    for (const [size, button] of this.brushButtons) {
+      button.setAttribute('aria-pressed', String(size === this.session.brush));
+    }
+    this.undoButton.disabled = !this.session.canUndo;
+    this.redoButton.disabled = !this.session.canRedo;
+  }
+}

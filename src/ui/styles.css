@@ -26,6 +26,7 @@ body {
 
 #field canvas {
   display: block;
+  touch-action: none;
   width: 100%;
   height: 100%;
 }
@@ -33,6 +34,8 @@ body {
 #ui {
   position: absolute;
   inset: 0;
+  /* Screens and the editor bar take presses; the field below takes the rest. */
+  pointer-events: none;
 }
 
 /* HUD: the 80 px bar above the field (1/9 of the page). */
@@ -432,4 +435,164 @@ body {
   min-height: 1.4em;
   font-size: 1.5cqw;
   color: #ffd9a8;
+}
+
+/* Level editor: the tool palette sits in the 80 px bar, the field stays whole. */
+.editor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.editor-bar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(100% / 9);
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  gap: 0.5cqw 1.2cqw;
+  padding: 0 1.2cqw;
+  background-color: #25303b;
+  pointer-events: auto;
+}
+
+.editor-group {
+  display: flex;
+  align-items: center;
+  gap: 0.4cqw;
+}
+
+.editor-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5cqw;
+  box-sizing: border-box;
+  min-height: 2.9cqw;
+  padding: 0.2cqw 0.8cqw;
+  font: inherit;
+  font-size: 1.25cqw;
+  font-weight: 600;
+  color: #f3eee6;
+  background-color: #2a3139;
+  border: 0.15cqw solid #6b7782;
+  border-radius: 0.4cqw;
+  cursor: pointer;
+}
+
+.editor-button:hover:not(:disabled) {
+  background-color: #38424c;
+  border-color: #ff8a1f;
+}
+
+.editor-button:disabled {
+  color: #9aa6b0;
+  border-style: dashed;
+  cursor: default;
+}
+
+.editor-button:focus-visible {
+  outline: 0.3cqw solid #fff3d6;
+  outline-offset: 0.15cqw;
+}
+
+/* The chosen tool or brush is filled, bold and framed: not told by colour alone. */
+.editor-button[aria-pressed='true'] {
+  color: #14181c;
+  font-weight: 800;
+  background-color: #ff9a2e;
+  border-color: #fff3d6;
+  border-width: 0.25cqw;
+}
+
+.editor-swatch {
+  display: inline-block;
+  width: 1cqw;
+  height: 1cqw;
+  border: 0.12cqw solid #e8ecef;
+  border-radius: 0.15cqw;
+}
+
+.editor-tool[data-tool='erase'] .editor-swatch {
+  border-style: dashed;
+}
+
+.editor-key {
+  font-size: 0.95cqw;
+  padding: 0 0.3cqw;
+  border: 0.1cqw solid currentcolor;
+  border-radius: 0.2cqw;
+  opacity: 0.85;
+}
+
+.editor-exit {
+  margin-left: auto;
+}
+
+.editor-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.editor-dialog {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4cqw;
+  padding: 2cqw;
+  box-sizing: border-box;
+  text-align: center;
+  background-color: rgb(20 24 28 / 0.92);
+  pointer-events: auto;
+}
+
+.editor-dialog[hidden] {
+  display: none;
+}
+
+.editor-dialog-heading {
+  margin: 0;
+  font-size: 3.6cqw;
+  color: #ffa24d;
+}
+
+.editor-dialog-detail {
+  margin: 0;
+  max-width: 60cqw;
+  font-size: 1.8cqw;
+  color: #d3d9de;
+}
+
+.editor-dialog-buttons {
+  display: flex;
+  gap: 1.5cqw;
+  margin-top: 1cqw;
+}
+
+.editor-dialog .editor-button {
+  font-size: 2cqw;
+  padding: 0.6cqw 1.6cqw;
+}
+
+/* The editor's first screen: a grid of campaign levels to copy. */
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: 88cqw;
+  min-width: 0;
+  margin-top: 0;
+}
+
+.menu-grid button {
+  font-size: 1.7cqw;
 }

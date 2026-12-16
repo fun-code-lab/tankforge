@@ -42,7 +42,7 @@ describe('i18n', () => {
 
   it('keeps visible text in the language files', () => {
     const root = fileURLToPath(new URL('..', import.meta.url));
-    const files = ['ui', 'app'].flatMap((folder) =>
+    const files = ['ui', 'app', 'editor/view'].flatMap((folder) =>
       readdirSync(join(root, folder), { recursive: true, withFileTypes: true })
         .filter(
           (entry) =>

@@ -396,3 +396,26 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Why:** SPEC §7.3 and the plan fix the format and the error names, but not the order of the checks or what text the functions take.
 - **Alternatives:** Taking the whole fragment (`#map=…`) in the codec, which ties it to URL parsing; `atob` after replacing `-_` (accepts padding and stray bits unless checked separately); checking the version after decompression (a newer link would be reported as corrupt).
 - **Affects:** P3.S2, P3.S7.
+
+### #47 — Editor screen: layout, input and entry point
+
+- **Date:** 2026-12-16 · **Who:** agent (Claude Code/claude-sonnet-5-5)
+- **Decision:**
+  - **Entry.** "Level editor" is the last item of the title menu (after Credits), so the keyboard positions that the existing E2E tests use for Start, Settings and Credits do not move. It opens `editor-start`: "New empty level" or a copy of one of the 8 campaign levels (`fromLevel` copies, so the campaign is never touched). The copy keeps the level's visible (localized) name as the document name.
+  - **Layout.** The palette is in the 80 px bar (two rows of buttons, groups: terrain, place, brush, edit, Exit); the field below stays whole at 1024×640. The editor is a `section[data-screen=editor]` appended to `#ui`, not shown through the `ScreenManager`: that one cancels Enter and Space on its layer, and the toolbar needs their native button behaviour. For that, `#ui` is now `pointer-events: none` (before, it covered the canvas and would have swallowed every click on the field); screens, the HUD and the editor bar set their own.
+  - **Drawing.** `FieldHandle.showEditor(view)` takes a plain `EditorFieldView` (terrain rows, base, spawns, pointer preview); `render/editor-renderer.ts` draws it with the game's textures, redrawing only changed cells, plus a faint grid and the preview. `FieldHandle.canvas` is the element the pointer is read from (DOM pointer events with pointer capture; `editor/view/pointer.ts` converts to cells for any displayed size).
+  - **Input.** Left paints and right erases (the tool comes back after the stroke). `1`–`5` terrain (brick, steel, water, forest, erase), `B` base, `P` player spawn (a second `P` switches to player 2), `E` enemy spawn, `[` and `]` brush 1 and 2 (also with AltGr, which many layouts need), Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z (Cmd on a Mac). Nothing acts while the target is an input, select or textarea, nor while the leave question is open. Letters and digits are read from `event.key`, so they follow the layout. The game's own keyboard reader still sees these keys, so the editor calls `resetInput` when it opens and when it closes: a press recorded in the editor must not start a game on the title.
+  - **Leaving.** `dirty` is "the document is not the one opened or last saved" (a reference check, so undoing back to the start is clean; `markSaved()` is for P3.S6). A dirty Exit or Escape shows an in-page dialog (Keep editing has the focus; Escape keeps editing; Tab stays inside). `beforeunload` calls `preventDefault` while dirty (`returnValue` is deprecated).
+  - **Hook.** `state().editor` carries tool, brush, undo/redo availability, dirty, confirming, name, terrain, base, spawns and enemy counts; `state().screen` is `editor` or `editor-start`.
+  - **Not here.** The name field, the enemy counts and the validation list are P3.S4; the shortcut guard for typing is already in place and tested with an input element.
+- **Why:** The plan leaves the exact layout and keys open; the choices keep the existing screens and tests intact and the field whole.
+- **Alternatives:** Editor item right after Start (shifts positions used by existing E2E tests); a side panel (shrinks the field at 1024×640); `window.confirm` for leaving (unstyled, not testable with the hook, blocked in some embeddings).
+- **Affects:** P3.S4, P3.S5 (playtest must keep the `EditorSession` alive while the game runs), P3.S6, P3.S7, P3.S8.
+
+### #48 — Title menu tests updated for the Editor item
+
+- **Date:** 2026-12-16 · **Who:** agent (Claude Code/claude-sonnet-5-5)
+- **Decision:** `menus.spec.ts` "reaches every screen with the keyboard only" and "… with a gamepad only" assumed the title menu ended at Credits (focus wraps from Credits to Start). The plan adds "Editor" to the title screen (P3.S3), so the menu now ends at the editor. The two tests keep every assertion and gain one extra step: the keyboard test checks that the focus goes from Credits to "Level editor" and then wraps to Start; the gamepad test presses Down twice after Credits. No assertion was removed or relaxed.
+- **Why:** A menu with a new item needs one more step to reach the wrap-around; the behaviour tested (wrap, no stray fire into the game) is unchanged.
+- **Alternatives:** Putting the editor before Settings (shifts three more tests and the confirm flow).
+- **Affects:** P3.S3.
