@@ -419,3 +419,18 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Why:** A menu with a new item needs one more step to reach the wrap-around; the behaviour tested (wrap, no stray fire into the game) is unchanged.
 - **Alternatives:** Putting the editor before Settings (shifts three more tests and the confirm flow).
 - **Affects:** P3.S3.
+
+### #49 — Level panel and live checks
+
+- **Date:** 2026-12-16 · **Who:** agent (Claude Code/claude-sonnet-5-5)
+- **Decision:**
+  - **Where.** The settings and checks live in a drawer over the right 31% of the field, closed by default so the field stays whole (DECISIONS #47). A "Level" button in the bar toggles it and always shows a short status ("4 to do", "ready", "checking…"). A drawer over the field was chosen over a side panel (shrinks the field at 1024×640) and over more bar rows (the bar has room for two).
+  - **Checks.** `view/problems.ts` `checkDocument` lists, in order: things still to do (`base`, `player1`, `player2`, `name`), then errors, then warnings. `todo` is a fourth kind next to the validator's `error` and `warning`: it blocks play like an error but is worded and styled as a checklist item, so an empty level does not look like a failure. The validator runs only when base and both spawns are placed (as `toLevel` already requires). An empty name is the new code `name` (a todo) instead of the validator's `schema`, which is skipped in that case. `canPlay(document)` in `model/document.ts` is the one rule for playing and sharing (`toLevel(document).ok`); the Play and Share buttons are disabled while a validation is pending, when `checkDocument` is not ok, and `run()` asks again before acting.
+  - **Timing.** `LiveValidation` runs the check 200 ms after the last change (a stroke is one run). Meanwhile Play and Share are disabled with "being checked".
+  - **Locating.** Picking an entry marks its 2×2 cell on the field (`EditorFieldView.marks`, a dark and pink double frame); a `todo` entry instead picks the tool that places the missing part. Picking again lets go. The mark goes away when the problem is fixed.
+  - **Announcing.** The summary sentence sits in an `aria-live="polite"` region without `role="status"` (the existing status region keeps announcing tool changes); it is only rewritten when its text changes.
+  - **Settings fields.** Name, one number per enemy type, maximum alive and pace use native inputs and a select, so the keyboard works natively; each input is one undo step. A field being typed in is not rewritten until it is left (`change`), when clamped values are shown as kept.
+  - **Play and Share buttons.** They exist now because the enabling rule belongs to this subtask; they call the optional `play` and `share` dependencies, which P3.S5 and P3.S7 wire.
+- **Why:** The plan fixes the behaviour, not the layout or the "todo" wording.
+- **Alternatives:** Opening the panel at start (covers the field and breaks the full-width strokes of existing tests); validating on every change (hundreds of runs per stroke).
+- **Affects:** P3.S5, P3.S6, P3.S7, P3.S8.

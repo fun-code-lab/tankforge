@@ -1,5 +1,5 @@
 # Progress
-Last updated: 2026-12-16 (P3.S3 complete)
+Last updated: 2026-12-16 (P3.S4 complete)
 
 ## Phases
 | Phase | Status | Done / Total |
@@ -7,7 +7,7 @@ Last updated: 2026-12-16 (P3.S3 complete)
 | P0 Scaffolding | DONE | 3/3 |
 | P1 Prototype | DONE | 10/10 |
 | P2 MVP | DONE | 13/13 |
-| P3 Editor and sharing | IN_PROGRESS | 3/8 |
+| P3 Editor and sharing | IN_PROGRESS | 4/8 |
 
 ## Subtasks
 | ID | Title | Status | Depends on | Tests (pass/total) | Notes |
@@ -41,7 +41,7 @@ Last updated: 2026-12-16 (P3.S3 complete)
 | P3.S1 | Editor document | DONE | P2.S13 | 17/17 | `src/editor/model`: immutable `EditorDocument` (document.ts), generic `History` with 100 steps (history.ts), `EditorSession` with tools, brushes and strokes (tools.ts). All 8 listed tests plus 9 extra. Full suite 336/336, lint and typecheck pass. See DECISIONS #45. |
 | P3.S2 | Link codec | DONE | P2.S13 | 7/7 | `src/core/share/codec.ts`: `encodeLevel` gives `1.<payload>` (base64url, no padding, of raw DEFLATE via `CompressionStream`); `decodeLevel` never throws or rejects and returns `tooLarge`, `corrupt`, `unsupportedVersion` or `invalidLevel` (with problems). Canonical base64url only; output counted per chunk and the stream cancelled past 65,536 bytes; input fed 128 bytes at a time; write and read errors handled together. web-globals.d.ts declares TextDecoder and DecompressionStream. Campaign links 296–369 characters. Mutations checked: no limit fails the bomb and error tests, no stray-bit check fails the error test. Full suite 343/343, codec.ts 98% lines; lint, typecheck and build passed. No E2E in this subtask; no dependency added. DECISIONS #46. |
 | P3.S3 | Editor screen | DONE | P3.S1 | 31/31 | `src/editor/view`: editor-screen (palette in the 80 px bar, DOM pointer events with capture, left paints/right erases, shortcuts 1–5 B P E [ ] Ctrl+Z/Y/Shift+Z that ignore typing, in-page leave question and `beforeunload`), pointer.ts, shortcuts.ts, start-screen.ts (new or copy of a campaign level); `render/editor-renderer.ts` and `FieldHandle.showEditor/canvas`; "Level editor" last on the title; `state().editor` in the hook; `#ui` is now pointer-events none. DECISIONS #47, #48 (menus.spec wrap-around steps updated, no assertion removed). Unit: pointer 2, shortcuts 5, editor-screen 12, app-editor 4 (full suite 367/367); E2E editor.spec.ts 8/8 in Chromium and Firefox (full e2e 72/72 after the menus.spec fix, which then passed 10/10). Lint, typecheck, build, check:release passed. Screenshots looked at (1024×640, English and Spanish: palette, field, start screen, leave question). |
-| P3.S4 | Enemies panel and live validation | TODO | P3.S3 | — |  |
+| P3.S4 | Enemies panel and live validation | DONE | P3.S3 | 15/15 | Level panel (`view/level-panel.ts`): drawer over the right of the field, toggled by a "Level" button with a status word; name, enemy counts per type, maximum alive, pace, checks list, Play and Share (enabled only by `canPlay`, the reason shown when disabled; handlers wired in P3.S5/S7). `view/problems.ts`: `checkDocument` (todo, error, warning in order; new todo code `name`), `LiveValidation` (200 ms after the last change); texts for every code in en and es; picking an entry marks its cell (`EditorFieldView.marks`) or picks the tool that fixes it; polite live region. Unit: problems.test 8, editor-screen.test 3 new (full suite 378/378). E2E editor.spec.ts 12/12 in Chromium (4 new: unreachable base, play enablement, keyboard counts, axe on the panel); full Chromium e2e passed (menus.spec once timed out under load, 5/5 on rerun). Lint, typecheck, build, check:release passed. Screenshot looked at (1024×640, empty level, panel open). Firefox not run. DECISIONS #49. |
 | P3.S5 | Playtest from the editor | TODO | P3.S4 | — |  |
 | P3.S6 | Level library | TODO | P3.S4 | — |  |
 | P3.S7 | Sharing by link | TODO | P3.S2, P3.S5, P3.S6 | — |  |

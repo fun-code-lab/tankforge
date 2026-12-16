@@ -20,6 +20,8 @@ export interface EditorFieldView {
     /** What would be drawn there; null for an outline only (erasing). */
     texture: TextureKey | null;
   } | null;
+  /** The 2×2 areas to mark because a check points at them. */
+  marks?: readonly Cell[];
 }
 
 const TERRAIN_KEYS: Readonly<Record<string, TextureKey | undefined>> = {
@@ -39,6 +41,8 @@ const CURSOR_ALPHA = 0.6;
 const GRID_COLOR = 0x1a1208;
 const GRID_ALPHA = 0.16;
 const OUTLINE_COLOR = 0xfff3d6;
+const MARK_COLOR = 0xff3b6b;
+const MARK_SIZE = 2;
 
 /**
  * Draws the editor's document on the same field as the game: over its ground,
@@ -48,6 +52,7 @@ const OUTLINE_COLOR = 0xfff3d6;
 export class EditorRenderer {
   private readonly grid: Phaser.GameObjects.Graphics;
   private readonly cursor: Phaser.GameObjects.Graphics;
+  private readonly marks: Phaser.GameObjects.Graphics;
   private cursorImage: Phaser.GameObjects.Image | null = null;
   private readonly cells = new Map<number, Phaser.GameObjects.Image>();
   private shown: readonly string[] = [];
@@ -73,12 +78,13 @@ export class EditorRenderer {
       );
     }
     this.cursor = scene.add.graphics().setDepth(EDITOR_DEPTH.cursor);
+    this.marks = scene.add.graphics().setDepth(EDITOR_DEPTH.cursor - 2);
   }
 
   /** Number of Phaser objects this renderer keeps alive (for leak checks). */
   get objectCount(): number {
     return (
-      2 +
+      3 +
       this.cells.size +
       this.markers.size +
       (this.cursorImage === null ? 0 : 1)
@@ -101,6 +107,7 @@ export class EditorRenderer {
       wanted.set(`enemy${String(index)}`, { cell, key: 'marker.spawn' });
     });
     this.syncMarkers(wanted);
+    this.drawMarks(view.marks ?? []);
     this.drawCursor(view.cursor);
   }
 
@@ -113,6 +120,7 @@ export class EditorRenderer {
     this.cursorImage = null;
     this.grid.destroy();
     this.cursor.destroy();
+    this.marks.destroy();
     this.shown = [];
   }
 
@@ -166,6 +174,20 @@ export class EditorRenderer {
         this.markers.set(name, image);
       }
       image.setPosition(cellToPixel(cell.x), cellToPixel(cell.y));
+    }
+  }
+
+  /** A thick double frame (dark inside, bright outside) that shows on any ground. */
+  private drawMarks(marks: readonly Cell[]): void {
+    this.marks.clear();
+    const size = MARK_SIZE * CELL_SIZE;
+    for (const cell of marks) {
+      const x = cellToPixel(cell.x);
+      const y = cellToPixel(cell.y);
+      this.marks.lineStyle(6, 0x14181c, 1);
+      this.marks.strokeRect(x + 3, y + 3, size - 6, size - 6);
+      this.marks.lineStyle(3, MARK_COLOR, 1);
+      this.marks.strokeRect(x + 3, y + 3, size - 6, size - 6);
     }
   }
 

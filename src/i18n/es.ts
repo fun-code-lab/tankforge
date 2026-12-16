@@ -195,4 +195,74 @@ export const es: Record<MessageKey, string> = {
     'Este nivel tiene cambios sin guardar. Si sales ahora se pierden.',
   'editor.leave.keep': 'Seguir editando',
   'editor.leave.discard': 'Salir y perder los cambios',
+  'editor.panel.toggle': 'Nivel',
+  'editor.panel.label': 'Ajustes y comprobaciones del nivel',
+  'editor.panel.name': 'Nombre',
+  'editor.panel.enemies': 'Enemigos',
+  'editor.panel.raider': 'Asaltantes',
+  'editor.panel.hunter': 'Cazadores',
+  'editor.panel.sniper': 'Francotiradores',
+  'editor.panel.total': 'Total: {n} de 40 (cada tipo de 0 a 20)',
+  'editor.panel.maxAlive': 'Máximo vivos a la vez (1 a 8)',
+  'editor.panel.pace': 'Ritmo de aparición',
+  'editor.pace.slow': 'Lento',
+  'editor.pace.normal': 'Normal',
+  'editor.pace.fast': 'Rápido',
+  'editor.pace.custom': 'Personalizado (de un nivel de campaña)',
+  'editor.problems.heading': 'Comprobaciones',
+  'editor.problems.checking': 'Comprobando el nivel…',
+  'editor.problems.ready': 'Listo: el nivel se puede jugar y compartir.',
+  'editor.problems.readyWarnings':
+    'Listo, con {n} aviso(s) que no te impiden jugar.',
+  'editor.problems.todo': 'Por hacer: {n}',
+  'editor.problems.errors': 'Por corregir antes de jugar: {n}',
+  'editor.problems.hint': 'Elige un elemento para ver dónde está en el campo.',
+  'editor.problems.short.ready': 'listo',
+  'editor.problems.short.todo': '{n} por hacer',
+  'editor.problems.short.errors': '{n} por corregir',
+  'editor.problems.short.checking': 'comprobando…',
+  'editor.problem.kind.todo': 'Por hacer',
+  'editor.problem.kind.error': 'Problema',
+  'editor.problem.kind.warning': 'Aviso',
+  'editor.problem.at': 'Columna {x}, fila {y}',
+  'editor.problem.base': 'Todavía no has colocado la base.',
+  'editor.problem.base.fix': 'Elige Base (B) y haz clic en el campo.',
+  'editor.problem.player1': 'Todavía no has colocado la salida del jugador 1.',
+  'editor.problem.player1.fix': 'Elige Jugador 1 (P) y haz clic en el campo.',
+  'editor.problem.player2': 'Todavía no has colocado la salida del jugador 2.',
+  'editor.problem.player2.fix':
+    'Elige Jugador 2 (pulsa P dos veces) y haz clic en el campo.',
+  'editor.problem.name': 'El nivel todavía no tiene nombre.',
+  'editor.problem.name.fix':
+    'Escribe un nombre de 1 a 40 caracteres en Nombre.',
+  'editor.problem.schema': 'El nivel tiene un valor que no está permitido.',
+  'editor.problem.schema.fix': 'Revisa el nombre y los ajustes del panel.',
+  'editor.problem.overlap': 'La base o dos salidas se solapan.',
+  'editor.problem.overlap.fix':
+    'Mueve una de ellas para que sus áreas de 2×2 queden separadas.',
+  'editor.problem.blockedSpawn':
+    'La base o una salida está sobre ladrillo, acero o agua.',
+  'editor.problem.blockedSpawn.fix':
+    'Borra el terreno de debajo, o muévela a suelo libre.',
+  'editor.problem.outOfField': 'Un área de 2×2 se sale del campo.',
+  'editor.problem.outOfField.fix': 'Muévela dentro del campo.',
+  'editor.problem.emptyRoster': 'No hay enemigos.',
+  'editor.problem.emptyRoster.fix': 'Pon al menos un enemigo en Enemigos.',
+  'editor.problem.unreachableBase':
+    'Esta salida enemiga no tiene camino hasta la base.',
+  'editor.problem.unreachableBase.fix':
+    'Abre un camino a la base: el acero y el agua lo bloquean, el ladrillo no.',
+  'editor.problem.isolatedPlayer':
+    'Este jugador no puede llegar a ninguna salida enemiga.',
+  'editor.problem.isolatedPlayer.fix':
+    'Abre un camino del jugador a los enemigos, o mueve la salida.',
+  'editor.problem.exposedBase':
+    'Esta salida enemiga tiene línea de tiro libre a la base.',
+  'editor.problem.exposedBase.fix':
+    'Pon un muro entre la salida y la base, o mueve una de las dos.',
+  'editor.play': 'Jugar',
+  'editor.share': 'Compartir enlace',
+  'editor.blocked':
+    'Todavía no: {n} elemento(s) de las comprobaciones necesitan tu atención.',
+  'editor.blocked.checking': 'Todavía no: se está comprobando el nivel.',
 };

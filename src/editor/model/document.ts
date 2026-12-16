@@ -175,6 +175,14 @@ export function toLevel(document: EditorDocument): LevelValidation {
   });
 }
 
+/**
+ * The one place that decides whether the level may be played and shared: the
+ * draft is complete and `validateLevel` finds no error (warnings do not count).
+ */
+export function canPlay(document: EditorDocument): boolean {
+  return toLevel(document).ok;
+}
+
 // ---------------------------------------------------------------- terrain
 
 function tileAt(document: EditorDocument, cell: Cell): Tile | undefined {

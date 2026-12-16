@@ -421,3 +421,160 @@ test('the tool palette has no serious axe violations', async ({ page }) => {
     await screenIs(page, 'title');
   }
 });
+
+/** Places the base and both player spawns with the keyboard and the mouse. */
+async function placeEverything(page: Page): Promise<void> {
+  await page.keyboard.press('b');
+  await click(page, 17, 17);
+  await page.keyboard.press('p');
+  await click(page, 12, 17);
+  await page.keyboard.press('p');
+  await click(page, 22, 17);
+}
+
+async function openPanel(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^Level/ }).click();
+  await expect(
+    page.getByRole('region', { name: 'Level settings and checks' }),
+  ).toBeVisible();
+}
+
+test('explains and locates an unreachable base', async ({ page }) => {
+  await openEmptyEditor(page);
+  // An empty level lists what is missing, in order, and nothing looks like a failure.
+  await openPanel(page);
+  const items = page.locator('.editor-check');
+  await expect(items).toHaveCount(4);
+  await expect(items.nth(0)).toContainText('The base is not placed yet.');
+  await expect(items.nth(1)).toContainText('player 1');
+  await expect(items.nth(2)).toContainText('player 2');
+  await expect(items.nth(3)).toContainText('no name');
+  expect((await editorState(page)).checks.map(({ kind }) => kind)).toEqual([
+    'todo',
+    'todo',
+    'todo',
+    'todo',
+  ]);
+  // Picking one chooses the tool that fixes it.
+  await items.nth(0).click();
+  expect((await editorState(page)).tool).toBe('base');
+
+  // A steel wall across the whole field cuts the enemy spawn off from the base.
+  await page.getByRole('button', { name: /^Level/ }).click();
+  await placeEverything(page);
+  await page.keyboard.press('2');
+  await stroke(page, [0, 5], [35, 5]);
+  await openPanel(page);
+  await page.getByLabel('Name').fill('Walled in');
+  await expect(items.first()).toContainText('no way to reach the base');
+  await expect(items.first()).toContainText('Open a path to the base');
+  const state = await editorState(page);
+  expect(state.canPlay).toBe(false);
+  expect(state.checks[0]).toMatchObject({
+    code: 'unreachableBase',
+    kind: 'error',
+    cell: { x: 0, y: 0 },
+  });
+
+  // Picking it marks the spawn on the field.
+  const pixel = async (): Promise<string> =>
+    JSON.stringify(await page.evaluate(() => window.__tankforge?.pixel(3, 16)));
+  const before = await pixel();
+  await items.first().click();
+  await expect.poll(pixel).not.toBe(before);
+  expect((await editorState(page)).selected?.code).toBe('unreachableBase');
+  await items.first().click();
+  await expect.poll(pixel).toBe(before);
+});
+
+test('enables play only when there are no errors', async ({ page }) => {
+  await openEmptyEditor(page);
+  await openPanel(page);
+  const play = page.getByRole('button', { name: 'Play', exact: true });
+  const share = page.getByRole('button', { name: 'Share link' });
+  await expect(play).toBeDisabled();
+  await expect(share).toBeDisabled();
+  await expect(page.locator('#editor-why')).toContainText('Not yet');
+
+  await page.getByRole('button', { name: /^Level/ }).click();
+  await placeEverything(page);
+  await openPanel(page);
+  // Everything is placed, but the level still has no name.
+  await expect(page.locator('.editor-check')).toHaveCount(1);
+  await expect(play).toBeDisabled();
+  await page.getByLabel('Name').fill('My level');
+  await expect(play).toBeEnabled();
+  await expect(share).toBeEnabled();
+  await expect(page.locator('#editor-why')).toHaveText('');
+  await expect(page.locator('.editor-summary')).toContainText('Ready');
+
+  // Taking the name away turns them off again.
+  await page.getByLabel('Name').fill('');
+  await expect(play).toBeDisabled();
+  await expect(page.locator('.editor-check').first()).toContainText('name');
+  await page.getByLabel('Name').fill('My level');
+  await expect(play).toBeEnabled();
+
+  // A wall that cuts the base off does the same, and undo brings play back.
+  await page.getByRole('button', { name: /^Level/ }).click();
+  await page.keyboard.press('2');
+  await stroke(page, [0, 5], [35, 5]);
+  await expect.poll(async () => (await editorState(page)).canPlay).toBe(false);
+  await page.keyboard.press('Control+z');
+  await expect.poll(async () => (await editorState(page)).canPlay).toBe(true);
+});
+
+test('edits enemy counts with the keyboard', async ({ page }) => {
+  await openEmptyEditor(page);
+  await openPanel(page);
+  const hunters = page.getByLabel('Hunters');
+  await hunters.focus();
+  for (let step = 0; step < 3; step += 1) await page.keyboard.press('ArrowUp');
+  expect((await editorState(page)).enemies).toEqual({
+    raider: 6,
+    hunter: 3,
+    sniper: 0,
+  });
+  await page.keyboard.press('ArrowDown');
+  expect((await editorState(page)).enemies.hunter).toBe(2);
+
+  // Typing replaces the number, and a value out of range is brought back.
+  const snipers = page.getByLabel('Snipers');
+  await snipers.fill('99');
+  await snipers.blur();
+  await expect(snipers).toHaveValue('20');
+  expect((await editorState(page)).enemies.sniper).toBe(20);
+  await expect(page.getByText('Total: 28 of 40')).toBeVisible();
+
+  const alive = page.getByLabel(/^Most alive/);
+  await alive.focus();
+  await page.keyboard.press('ArrowDown');
+  expect((await editorState(page)).maxAlive).toBe(2);
+
+  await page.getByLabel('Spawn pace').selectOption('fast');
+  expect((await editorState(page)).spawnIntervalSteps).toBe(75);
+
+  // Letters typed in the name are text, not tool shortcuts.
+  const name = page.getByLabel('Name');
+  await name.fill('');
+  await page.keyboard.type('b2pe');
+  await expect(name).toHaveValue('b2pe');
+  const state = await editorState(page);
+  expect(state.tool).toBe('brick');
+  expect(state.name).toBe('b2pe');
+});
+
+test('the level panel has no serious axe violations', async ({ page }) => {
+  await openEmptyEditor(page);
+  await openPanel(page);
+  await page.keyboard.press('Tab');
+  const result = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa'])
+    .exclude('canvas')
+    .setLegacyMode(true)
+    .analyze();
+  const serious = result.violations
+    .filter(({ impact }) => impact === 'serious' || impact === 'critical')
+    .map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.target).join(', ')}`);
+  expect(serious).toEqual([]);
+});

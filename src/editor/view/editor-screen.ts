@@ -1,15 +1,19 @@
 import { FIELD_HEIGHT, FIELD_WIDTH } from '../../core/level/types';
 import type { Cell } from '../../core/geometry';
+import type { en } from '../../i18n/en';
 import { t } from '../../i18n';
 import type { MessageKey } from '../../i18n';
 import { isEditableTarget } from '../../input/keyboard';
 import type { EditorFieldView } from '../../render/editor-renderer';
 import type { TextureKey } from '../../render/texture-keys';
-import { enemyCounts } from '../model/document';
+import { canPlay, enemyCounts } from '../model/document';
 import type { EditorDocument } from '../model/document';
 import { EDITOR_TOOLS, EditorSession } from '../model/tools';
 import type { Brush, EditorTool } from '../model/tools';
+import { LevelPanel } from './level-panel';
 import { pointerToCell } from './pointer';
+import { LiveValidation, checkDocument, sameEntry } from './problems';
+import type { Checks, ProblemEntry } from './problems';
 import { TOOL_KEY_LABELS, commandForKey } from './shortcuts';
 
 /** The part of the field the editor needs. `FieldHandle` provides it. */
@@ -28,6 +32,10 @@ export interface EditorScreenDeps {
   exit: () => void;
   /** Forget keys and presses that the game's input read while the editor was open. */
   resetInput?: () => void;
+  /** Play the level being edited (P3.S5). Called only when it can be played. */
+  play?: (document: EditorDocument) => void;
+  /** Share the level being edited (P3.S7). Called only when it can be played. */
+  share?: (document: EditorDocument) => void;
 }
 
 /** What the E2E hook can read about the editor. */
@@ -45,13 +53,26 @@ export interface EditorSnapshot {
   playerSpawns: (Cell | null)[];
   enemySpawns: Cell[];
   enemies: { raider: number; hunter: number; sniper: number };
+  maxAlive: number;
+  spawnIntervalSteps: number;
+  /** The settings panel is open. */
+  panelOpen: boolean;
+  /** The last validation: what is still to do, wrong or only worth a warning. */
+  checks: ProblemEntry[];
+  /** A change is waiting for its validation. */
+  checking: boolean;
+  /** Playing and sharing are enabled. */
+  canPlay: boolean;
+  /** The entry picked in the list, or null. */
+  selected: ProblemEntry | null;
 }
 
 /** The editor's texts that take no parameters. */
-type PlainKey = Exclude<
-  Extract<MessageKey, `editor.${string}`>,
-  'editor.copy' | 'editor.announce.tool' | 'editor.announce.brush'
->;
+type PlainKey = {
+  [
+    K in Extract<MessageKey, `editor.${string}`>
+  ]: (typeof en)[K] extends `${string}{${string}` ? never : K;
+}[Extract<MessageKey, `editor.${string}`>];
 
 interface ToolInfo {
   name: PlainKey;
@@ -165,6 +186,11 @@ export class EditorScreen {
   private readonly exitButton: HTMLButtonElement;
   private readonly status: HTMLElement;
   private readonly bar: HTMLElement;
+  private readonly panel: LevelPanel;
+  private readonly validation: LiveValidation;
+  private checks: Checks;
+  private selected: ProblemEntry | null = null;
+  private scheduledFor: EditorDocument;
   private readonly dialog: HTMLElement;
   private readonly keepButton: HTMLButtonElement;
   private readonly discardButton: HTMLButtonElement;
@@ -215,7 +241,35 @@ export class EditorScreen {
       this.requestExit();
     });
     this.exitButton.classList.add('editor-exit');
-    this.bar.append(terrain, place, brush, edit, this.exitButton);
+
+    this.panel = new LevelPanel(doc, {
+      change: (change) => {
+        this.session.apply(change);
+        this.refresh();
+      },
+      choose: (entry) => {
+        this.choose(entry);
+      },
+      play: () => {
+        this.run(deps.play);
+      },
+      share: () => {
+        this.run(deps.share);
+      },
+    });
+    this.checks = checkDocument(deps.document);
+    this.scheduledFor = deps.document;
+    this.validation = new LiveValidation(() => {
+      this.validate();
+    });
+    this.bar.append(
+      terrain,
+      place,
+      brush,
+      edit,
+      this.panel.toggle,
+      this.exitButton,
+    );
 
     const help = element(doc, 'p', 'editor-hidden');
     help.id = 'editor-help';
@@ -246,11 +300,18 @@ export class EditorScreen {
     answers.append(this.keepButton, this.discardButton);
     this.dialog.append(heading, detail, answers);
 
-    this.element.append(this.bar, help, this.status, this.dialog);
+    this.element.append(
+      this.bar,
+      this.panel.element,
+      help,
+      this.status,
+      this.dialog,
+    );
 
     this.listen();
     deps.resetInput?.();
-    this.refresh();
+    this.panel.sync(deps.document);
+    this.validate();
   }
 
   /** True while the document differs from the one opened or last saved. */
@@ -279,6 +340,16 @@ export class EditorScreen {
       playerSpawns: document.playerSpawns.map((cell) => cell && { ...cell }),
       enemySpawns: document.enemySpawns.map((cell) => ({ ...cell })),
       enemies: { ...enemyCounts(document) },
+      maxAlive: document.maxAlive,
+      spawnIntervalSteps: document.spawnIntervalSteps,
+      panelOpen: this.panel.open,
+      checks: this.checks.entries.map((entry) => ({
+        ...entry,
+        ...(entry.cell ? { cell: { ...entry.cell } } : {}),
+      })),
+      checking: this.validation.pending,
+      canPlay: this.canStart(),
+      selected: this.selected && { ...this.selected },
     };
   }
 
@@ -293,6 +364,7 @@ export class EditorScreen {
     this.confirming = true;
     this.dialog.hidden = false;
     this.bar.setAttribute('inert', '');
+    this.panel.element.setAttribute('inert', '');
     this.keepButton.focus();
     this.refresh();
   }
@@ -307,6 +379,7 @@ export class EditorScreen {
     if (this.disposed) return;
     this.disposed = true;
     this.abort.abort();
+    this.validation.cancel();
     this.element.remove();
     this.deps.field.showEditor(null);
     this.deps.resetInput?.();
@@ -563,12 +636,61 @@ export class EditorScreen {
     this.confirming = false;
     this.dialog.hidden = true;
     this.bar.removeAttribute('inert');
+    this.panel.element.removeAttribute('inert');
     this.exitButton.focus();
     this.refresh();
   }
 
   private leave(): void {
     this.deps.exit();
+  }
+
+  /** Playing and sharing need a validation that is current and clean. */
+  private canStart(): boolean {
+    return (
+      !this.validation.pending &&
+      this.checks.document === this.session.document &&
+      this.checks.ok
+    );
+  }
+
+  private run(action: ((document: EditorDocument) => void) | undefined): void {
+    this.validation.flush();
+    // The panel's buttons are only a view of `canPlay`: ask again here.
+    if (!this.canStart() || !canPlay(this.session.document)) return;
+    action?.(this.session.document);
+  }
+
+  private validate(): void {
+    this.validation.cancel();
+    const { document } = this.session;
+    this.scheduledFor = document;
+    this.checks = checkDocument(document);
+    const previous = this.selected;
+    this.selected = previous
+      ? (this.checks.entries.find((entry) => sameEntry(entry, previous)) ??
+        null)
+      : null;
+    this.panel.showChecks(this.checks, this.selected);
+    this.refresh();
+  }
+
+  /** Picks an entry of the list: mark it on the field, or pick the tool that fixes it. */
+  private choose(entry: ProblemEntry): void {
+    const current = this.selected;
+    this.selected = current && sameEntry(current, entry) ? null : entry;
+    this.panel.select(this.selected);
+    if (this.selected && entry.kind === 'todo') {
+      this.pickTool(
+        entry.code === 'player2'
+          ? 'player2'
+          : entry.code === 'player1'
+            ? 'player1'
+            : 'base',
+      );
+      return;
+    }
+    this.refresh();
   }
 
   private say(text: string): void {
@@ -591,12 +713,20 @@ export class EditorScreen {
   private refresh(): void {
     if (this.disposed) return;
     const { document } = this.session;
+    if (document !== this.scheduledFor) {
+      this.scheduledFor = document;
+      this.panel.sync(document);
+      this.panel.showPending();
+      this.validation.schedule();
+    }
+    const marked = this.selected?.cell;
     this.deps.field.showEditor({
       terrain: document.terrain,
       base: document.base,
       playerSpawns: document.playerSpawns,
       enemySpawns: document.enemySpawns,
       cursor: this.cursorView(),
+      marks: marked ? [marked] : [],
     });
     for (const [tool, button] of this.toolButtons) {
       button.setAttribute('aria-pressed', String(tool === this.session.tool));

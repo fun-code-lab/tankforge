@@ -3,12 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EditorFieldView } from '../../render/editor-renderer';
 import { setLanguage } from '../../i18n';
 import { emptyDocument } from '../model/document';
+import type { EditorDocument } from '../model/document';
 import { EditorScreen } from './editor-screen';
 
 const open: EditorScreen[] = [];
 const RECT = { left: 0, top: 0, width: 1152, height: 640 };
 
-function setup() {
+function setup(extra: { play?: (doc: EditorDocument) => void } = {}) {
   setLanguage('en');
   document.body.replaceChildren();
   const canvas = document.createElement('canvas');
@@ -29,6 +30,7 @@ function setup() {
     document: emptyDocument('Test'),
     exit,
     resetInput,
+    ...extra,
   });
   open.push(screen);
   document.body.append(screen.element);
@@ -317,5 +319,121 @@ describe('editor screen', () => {
     pointer('pointerdown', 2, 2);
     expect(canvas.isConnected).toBe(true);
     expect(screen.snapshot().canUndo).toBe(false);
+  });
+
+  it('enables play only once the level is complete and checked', () => {
+    vi.useFakeTimers();
+    const play = vi.fn();
+    const { screen, pointer, press } = setup({ play });
+    const playButton = [...screen.element.querySelectorAll('button')].find(
+      (candidate) => candidate.textContent === 'Play',
+    );
+    if (!playButton) throw new Error('no Play button');
+    expect(playButton.disabled).toBe(true);
+    expect(screen.snapshot().checks.map(({ code }) => code)).toEqual([
+      'base',
+      'player1',
+      'player2',
+    ]);
+
+    press('b');
+    pointer('pointerdown', 17, 17);
+    pointer('pointerup', 17, 17);
+    press('p');
+    pointer('pointerdown', 12, 17);
+    pointer('pointerup', 12, 17);
+    press('p');
+    pointer('pointerdown', 22, 17);
+    pointer('pointerup', 22, 17);
+    // Not validated yet: nothing may be played on a stale answer.
+    expect(screen.snapshot().checking).toBe(true);
+    expect(screen.snapshot().canPlay).toBe(false);
+    expect(playButton.disabled).toBe(true);
+
+    vi.advanceTimersByTime(250);
+    expect(screen.snapshot().checks.map(({ kind }) => kind)).not.toContain(
+      'todo',
+    );
+    expect(screen.snapshot().canPlay).toBe(true);
+    expect(playButton.disabled).toBe(false);
+    playButton.click();
+    expect(play).toHaveBeenCalledTimes(1);
+
+    // Erasing the name makes it unplayable again, and says why.
+    const name = screen.element.querySelector<HTMLInputElement>('#editor-name');
+    if (!name) throw new Error('no name field');
+    name.value = '';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    vi.advanceTimersByTime(250);
+    expect(playButton.disabled).toBe(true);
+    expect(screen.snapshot().checks[0]).toMatchObject({
+      code: 'name',
+      kind: 'todo',
+    });
+    expect(screen.element.querySelector('#editor-why')?.textContent).not.toBe(
+      '',
+    );
+    vi.useRealTimers();
+  });
+
+  it('edits the settings from the panel as undoable steps', () => {
+    const { screen, button } = setup();
+    button('Level').click();
+    expect(screen.snapshot().panelOpen).toBe(true);
+    const count = screen.element.querySelector<HTMLInputElement>(
+      '#editor-count-hunter',
+    );
+    const alive =
+      screen.element.querySelector<HTMLInputElement>('#editor-max-alive');
+    const pace =
+      screen.element.querySelector<HTMLSelectElement>('#editor-pace');
+    if (!count || !alive || !pace) throw new Error('no fields');
+    count.value = '4';
+    count.dispatchEvent(new Event('input', { bubbles: true }));
+    alive.value = '9';
+    alive.dispatchEvent(new Event('input', { bubbles: true }));
+    pace.value = 'fast';
+    pace.dispatchEvent(new Event('change', { bubbles: true }));
+    const state = screen.snapshot();
+    expect(state.enemies).toEqual({ raider: 6, hunter: 4, sniper: 0 });
+    expect(state.maxAlive).toBe(8);
+    expect(state.spawnIntervalSteps).toBe(75);
+    // A value that was clamped is shown as it was kept once the field is left.
+    alive.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(alive.value).toBe('8');
+    screen.session.undo();
+    expect(screen.snapshot().spawnIntervalSteps).toBe(150);
+  });
+
+  it('marks the cell of a problem and clears the mark when it is fixed', () => {
+    vi.useFakeTimers();
+    const { screen, last, press, pointer, button } = setup();
+    // An enemy spawn walled in by steel, with every part placed.
+    press('b');
+    pointer('pointerdown', 17, 17);
+    pointer('pointerup', 17, 17);
+    press('p');
+    pointer('pointerdown', 12, 17);
+    pointer('pointerup', 12, 17);
+    press('p');
+    pointer('pointerdown', 22, 17);
+    pointer('pointerup', 22, 17);
+    press('2');
+    pointer('pointerdown', 0, 5);
+    pointer('pointermove', 35, 5);
+    pointer('pointerup', 35, 5);
+    vi.advanceTimersByTime(250);
+    const entry = screen
+      .snapshot()
+      .checks.find(({ code }) => code === 'unreachableBase');
+    expect(entry?.cell).toEqual({ x: 0, y: 0 });
+    button('no way to reach the base').click();
+    expect(last().marks).toEqual([{ x: 0, y: 0 }]);
+    expect(screen.snapshot().selected?.code).toBe('unreachableBase');
+    press('z', { ctrlKey: true });
+    vi.advanceTimersByTime(250);
+    expect(last().marks).toEqual([]);
+    expect(screen.snapshot().selected).toBeNull();
+    vi.useRealTimers();
   });
 });

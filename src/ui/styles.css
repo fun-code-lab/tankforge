@@ -596,3 +596,174 @@ body {
 .menu-grid button {
   font-size: 1.7cqw;
 }
+
+/* The level panel: a drawer over the right of the field, closed until asked for. */
+.editor-toggle-status {
+  font-weight: 400;
+  font-size: 1.05cqw;
+}
+
+.editor-panel {
+  position: absolute;
+  inset: calc(100% / 9) 0 0 auto;
+  box-sizing: border-box;
+  width: 31cqw;
+  padding: 1.2cqw;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+  font-size: 1.2cqw;
+  background-color: rgb(37 48 59 / 0.97);
+  border-left: 0.2cqw solid #6b7782;
+  pointer-events: auto;
+}
+
+.editor-panel[hidden] {
+  display: none;
+}
+
+.editor-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8cqw;
+}
+
+.editor-field-label {
+  font-weight: 600;
+}
+
+.editor-input {
+  box-sizing: border-box;
+  width: 12cqw;
+  min-height: 2.6cqw;
+  padding: 0.2cqw 0.6cqw;
+  font: inherit;
+  color: #f3eee6;
+  background-color: #14181c;
+  border: 0.15cqw solid #6b7782;
+  border-radius: 0.3cqw;
+}
+
+.editor-input:focus-visible {
+  outline: 0.3cqw solid #fff3d6;
+  outline-offset: 0.1cqw;
+}
+
+#editor-name {
+  width: 17cqw;
+}
+
+.editor-fieldset {
+  margin: 0;
+  padding: 0.6cqw 0.8cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5cqw;
+  border: 0.15cqw solid #6b7782;
+  border-radius: 0.3cqw;
+}
+
+.editor-fieldset .editor-input {
+  width: 7cqw;
+}
+
+#editor-max-alive {
+  width: 7cqw;
+}
+
+.editor-note {
+  margin: 0;
+  font-size: 1.05cqw;
+  color: #c4ccd3;
+}
+
+.editor-panel-heading {
+  margin: 0.4cqw 0 0;
+  font-size: 1.4cqw;
+  color: #ffa24d;
+}
+
+.editor-summary {
+  margin: 0;
+  font-weight: 700;
+}
+
+.editor-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5cqw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editor-check {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2cqw;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6cqw 0.8cqw;
+  font: inherit;
+  text-align: left;
+  color: #f3eee6;
+  background-color: #2a3139;
+  border: 0.15cqw solid #6b7782;
+  border-left-width: 0.7cqw;
+  border-radius: 0.3cqw;
+  cursor: pointer;
+}
+
+/* Kinds differ by border style and a word, not by colour alone. */
+.editor-check-item.todo .editor-check {
+  border-left-color: #9aa6b0;
+  border-left-style: dotted;
+}
+
+.editor-check-item.error .editor-check {
+  border-left-color: #ff6b6b;
+  border-left-style: solid;
+}
+
+.editor-check-item.warning .editor-check {
+  border-left-color: #ffd06b;
+  border-left-style: dashed;
+}
+
+.editor-check:hover {
+  border-color: #ff8a1f;
+}
+
+.editor-check:focus-visible {
+  outline: 0.3cqw solid #fff3d6;
+  outline-offset: 0.15cqw;
+}
+
+.editor-check[aria-pressed='true'] {
+  background-color: #38424c;
+  border-color: #fff3d6;
+}
+
+.editor-check-kind {
+  font-size: 0.95cqw;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05cqw;
+}
+
+.editor-check-fix {
+  font-size: 1.05cqw;
+  color: #d3d9de;
+}
+
+.editor-check-at {
+  font-size: 0.95cqw;
+  color: #c4ccd3;
+}
+
+.editor-panel-actions {
+  display: flex;
+  gap: 0.8cqw;
+}
