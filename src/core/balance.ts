@@ -123,3 +123,6 @@ export const LEVEL_INTRO_MS = 3500;
 export const UPGRADE_LOCK_MS = 500;
 export const LEVEL_WIN_POINTS = 500;
 export const BASE_HP_POINTS = 250;
+
+/** The spawn paces of the level editor, as steps between enemy spawns (SPEC §7.1). */
+export const EDITOR_PACE_STEPS = { slow: 240, normal: 150, fast: 75 } as const;

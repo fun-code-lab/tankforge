@@ -366,3 +366,11 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Why:** The plan asks for golden runs that replay stored inputs, so that changing the bot does not move them, and for one of them to be checked in the browsers.
 - **Alternatives:** Hashing the bot's own play in the test (it would follow every bot change); recording the golden runs with the same seeds and no upgrades only (it would not exercise ricochet, explosions, piercing or the shield).
 - **Affects:** every later change to the simulation, the AI, `balance.ts` or a campaign level, which must re-run `npm test` and re-record only with a new entry.
+
+### #44 — Final art: atlas, fallback and E2E adaptation
+
+- **Date:** 2026-12-16 · **Who:** agent (Claude Code/claude-sonnet-5-5)
+- **Decision:** The pack was provided, so #42's block is lifted. Sprites are packed into `public/assets/atlas.png` by `scripts/build-atlas.mjs`; water, base, projectiles and the spawn marker stay code-drawn. The E2E checks that compared code-drawn colours now compare atlas pixels. The grayscale test keeps its grey-level difference (> 40) and replaces the "second stripe" marking, which the sprites do not have, with a hue check (player 2 is blue, player 1 green). The spawn-marker check compares centre, outline and ground (the marker pulses in alpha) instead of exact colours.
+- **Why:** The atlas sprites have no stripes; the two tanks still differ in grey level and hue (DECISIONS #20 intent).
+- **Alternatives:** Adding stripes to the sprites (alters Kenney art).
+- **Affects:** P2.S12.

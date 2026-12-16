@@ -1,4 +1,5 @@
-import { PALETTE } from '../src/render/palette';
+import { readFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
 import { expect, test } from './support/page';
 import type { Page } from '@playwright/test';
 
@@ -259,6 +260,21 @@ test('each player picks their own upgrade', async ({ page }) => {
   ]);
 });
 
+interface AtlasFrames {
+  frames: Record<string, { frame: { x: number; y: number } }>;
+}
+const atlasJson = JSON.parse(
+  readFileSync('public/assets/atlas.json', 'utf8'),
+) as AtlasFrames;
+const atlasPng = PNG.sync.read(readFileSync('public/assets/atlas.png'));
+
+/** One pixel of an atlas frame. */
+function atlasPixel(key: string, x: number, y: number): number[] {
+  const { frame } = atlasJson.frames[key];
+  const at = ((frame.y + y) * atlasPng.width + frame.x + x) * 4;
+  return [atlasPng.data[at], atlasPng.data[at + 1], atlasPng.data[at + 2]];
+}
+
 /** Grey level a colour has on a grayscale screen (Rec. 709). */
 function grey([r, g, b]: readonly number[]): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -295,19 +311,15 @@ test('the two tanks can be told apart in grayscale', async ({ page }) => {
     await pixel(12 * 32 + 16, 10 * 32 + 20),
     await pixel(12 * 32 + 16, 14 * 32 + 20),
   ];
-  expect(hull[0]?.slice(0, 3)).toEqual([0x4f, 0xae, 0x5a]);
-  expect(hull[1]?.slice(0, 3)).toEqual([0xa4, 0xd0, 0xff]);
-  expect(PALETTE.player2).toBe(0xa4d0ff);
+  // The hulls are the atlas sprites of each player.
+  expect(hull[0]?.slice(0, 3)).toEqual(atlasPixel('tank.player1', 16, 20));
+  expect(hull[1]?.slice(0, 3)).toEqual(atlasPixel('tank.player2', 16, 20));
   // Different grey levels...
   expect(
     Math.abs(grey(hull[0] ?? [0, 0, 0]) - grey(hull[1] ?? [0, 0, 0])),
   ).toBeGreaterThan(40);
-  // ...and a different marking: the second stripe exists only on player 2.
-  const stripe = [0xf4, 0xf1, 0xd0];
-  expect((await pixel(12 * 32 + 24, 10 * 32 + 52))?.slice(0, 3)).not.toEqual(
-    stripe,
-  );
-  expect((await pixel(12 * 32 + 24, 14 * 32 + 52))?.slice(0, 3)).toEqual(
-    stripe,
-  );
+  // ...and a different hue: the second tank is blue, the first green.
+  const [r0, , b0] = hull[0] ?? [0, 0, 0];
+  const [r1, , b1] = hull[1] ?? [0, 0, 0];
+  expect(b1 - r1).toBeGreaterThan(b0 - r0 + 100);
 });

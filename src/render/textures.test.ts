@@ -1,3 +1,4 @@
+import type Phaser from 'phaser';
 import { expect, test } from 'vitest';
 import { BASE_HP, TANK_STATS } from '../core/balance';
 import { Terrain } from '../core/sim/world';
@@ -8,6 +9,7 @@ import {
   tankTextureKey,
   terrainTextureKey,
 } from './texture-keys';
+import { registerTextures } from './textures';
 
 test('defines a texture key for every entity and terrain', () => {
   const known = new Set<string>(TEXTURE_KEYS);
@@ -59,4 +61,29 @@ test('defines a texture key for every entity and terrain', () => {
   ];
   for (const key of all) expect(known.has(key ?? ''), String(key)).toBe(true);
   expect(new Set(all)).toEqual(known);
+});
+
+test('falls back to generated textures when the atlas fails', () => {
+  const made: string[] = [];
+  const existing = new Set<string>();
+  const graphics = {
+    clear: () => graphics,
+    fillStyle: () => graphics,
+    fillRect: () => graphics,
+    fillCircle: () => graphics,
+    fillTriangle: () => graphics,
+    lineStyle: () => graphics,
+    lineBetween: () => graphics,
+    generateTexture: (key: string) => {
+      made.push(key);
+      existing.add(key);
+    },
+    destroy: () => undefined,
+  };
+  const scene = {
+    textures: { exists: (key: string) => existing.has(key) },
+    make: { graphics: () => graphics },
+  } as unknown as Phaser.Scene;
+  registerTextures(scene);
+  expect(new Set(made)).toEqual(new Set(TEXTURE_KEYS));
 });

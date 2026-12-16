@@ -4,7 +4,12 @@ import type { World } from '../core/sim/world';
 import { Effects } from './effects';
 import { EffectsLayer } from './effects-layer';
 import { DEPTH, FieldRenderer } from './field-renderer';
-import { registerTextures } from './textures';
+import {
+  ATLAS_DATA,
+  ATLAS_IMAGE,
+  ATLAS_KEY,
+  registerTextures,
+} from './textures';
 
 export type Rgba = readonly [number, number, number, number];
 
@@ -30,6 +35,12 @@ class FieldScene extends Phaser.Scene {
 
   constructor(readonly effects: Effects) {
     super('field');
+  }
+
+  preload(): void {
+    // A failed load only means the generated textures stay in use.
+    this.load.on('loaderror', () => undefined);
+    this.load.atlas(ATLAS_KEY, ATLAS_IMAGE, ATLAS_DATA);
   }
 
   create(): void {

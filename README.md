@@ -77,4 +77,4 @@ Publishing is manual on purpose: pushing never changes the live site. Run the wo
 
 ## Licence and credits
 
-MIT, see [LICENSE](LICENSE). Sounds are synthesised in the browser with [ZzFX](https://github.com/KilledByAPixel/ZzFX); drawing uses [Phaser](https://phaser.io/). The Credits screen in the game lists the rest.
+MIT, see [LICENSE](LICENSE). Sounds are synthesised in the browser with [ZzFX](https://github.com/KilledByAPixel/ZzFX); drawing uses [Phaser](https://phaser.io/). Tank and terrain sprites come from [Kenney's Top-down Tanks Redux](https://kenney-assets.itch.io/top-down-tanks-redux) (CC0); `node scripts/build-atlas.mjs` rebuilds the atlas from it. The Credits screen in the game lists the rest.

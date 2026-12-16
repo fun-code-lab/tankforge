@@ -32,7 +32,8 @@ export const en = {
   'credits.licence': 'This game is free software under the MIT licence.',
   'credits.engine':
     'Built with Phaser for drawing and ZzFX for sound, both under the MIT licence.',
-  'credits.art': 'Art and sound effects are original or released under CC0.',
+  'credits.art':
+    'Tanks and terrain art: Kenney, "Top-down Tanks Redux" (CC0). Other art and sound effects are original or released under CC0.',
   'credits.back': 'Back',
   'notice.small':
     'This window is too small. Make it at least 1024 by 640 pixels.',
