@@ -229,6 +229,44 @@ describe('editor screen', () => {
     expect(state.enemySpawns).toContainEqual({ x: 20, y: 2 });
   });
 
+  it('lists every shortcut in a help screen that blocks the editor', () => {
+    const { screen, pointer, press, button } = setup();
+    button('Help').click();
+    expect(screen.snapshot().helping).toBe(true);
+    const help = screen.element.querySelector('.editor-help-screen');
+    expect(help?.hasAttribute('hidden')).toBe(false);
+    expect(document.activeElement?.textContent).toBe('Close');
+    const text = help?.textContent ?? '';
+    for (const keys of [
+      '1 2 3 4 5',
+      'B',
+      'P',
+      'E',
+      '[ ]',
+      'T',
+      'Ctrl+Z',
+      'Ctrl+Y',
+      'Ctrl+S',
+      'F1',
+      'Escape',
+    ]) {
+      expect(text).toContain(keys);
+    }
+    // Nothing changes underneath while it is open.
+    pointer('pointerdown', 2, 2);
+    pointer('pointerup', 2, 2);
+    press('3');
+    expect(screen.dirty).toBe(false);
+    expect(screen.snapshot().tool).toBe('brick');
+    press('Escape');
+    expect(screen.snapshot().helping).toBe(false);
+    expect(help?.hasAttribute('hidden')).toBe(true);
+    press('F1');
+    expect(screen.snapshot().helping).toBe(true);
+    press('?');
+    expect(screen.snapshot().helping).toBe(false);
+  });
+
   it('leaves at once when there is nothing to lose', () => {
     const { screen, exit, press } = setup();
     expect(screen.dirty).toBe(false);

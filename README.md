@@ -30,6 +30,18 @@ Settings has the sound volume, language, screen shake and full screen. With `pre
 
 A window of at least 1024×640 pixels is needed. Current desktop Chromium and Firefox are tested; other browsers may work.
 
+## Level editor
+
+Choose **Level editor** on the title screen to build your own level, starting empty or from a copy of a campaign level. Press **F1** (or the Help button) for the list of tools and shortcuts.
+
+- **Paint.** The left mouse button paints with the chosen tool, the right one erases. Tools: brick, steel, water, forest and erase (keys 1 to 5), the base (B), the player spawns (P, again for player 2) and the enemy spawns (E). `[` and `]` pick a 1×1 or 2×2 brush; Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z undo and redo.
+- **Level panel.** The Level button opens the name, the number of enemies of each type, how many can be alive at once, the pace, and a live list of what is missing or wrong. Picking an entry marks the cell. A level that has errors cannot be played or shared.
+- **Play it.** Play (or T) tries the level with one or two players and brings you back to the editor.
+- **Save it.** Ctrl+S saves the level in **My levels** on this device (up to 50).
+- **Share it.** Share copies a link that holds the whole level, with no server. Whoever opens it sees a preview and can play it or edit a copy; nothing is saved unless they choose to.
+
+The level format is described in [docs/level-format.md](docs/level-format.md).
+
 ## Development
 
 You need Node.js 26 (22.22+ and 24.15+ also work) and npm.
@@ -54,6 +66,8 @@ npm run dev     # start Vite and open the address it prints
 | `npm run golden:update` | Record the golden runs again (see below)                                      |
 
 Before running `npm run e2e` for the first time, install the browsers with `npx playwright install chromium firefox`. To check the whole project the way CI does, run these in order: `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test:coverage`, `npm run test:slow`, `npm run build`, `npm run e2e`, `npm run check:release`.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the architecture on one page and how to add a level.
 
 ### How the code is organised
 

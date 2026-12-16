@@ -584,6 +584,25 @@ body {
   padding: 0.6cqw 1.6cqw;
 }
 
+.editor-help-list {
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: 0.5cqw 2cqw;
+  margin: 0;
+  text-align: left;
+  font-size: 1.6cqw;
+  color: #d3d9de;
+}
+
+.editor-help-keys {
+  font-weight: bold;
+  color: #ffa24d;
+}
+
+.editor-help-text {
+  margin: 0;
+}
+
 /* The editor's first screen: a grid of campaign levels to copy. */
 .menu-grid {
   display: grid;

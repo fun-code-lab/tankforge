@@ -1,5 +1,5 @@
 # Progress
-Last updated: 2026-12-16 (P3.S7 complete)
+Last updated: 2026-12-16 (P3.S8 complete)
 
 ## Phases
 | Phase | Status | Done / Total |
@@ -7,7 +7,7 @@ Last updated: 2026-12-16 (P3.S7 complete)
 | P0 Scaffolding | DONE | 3/3 |
 | P1 Prototype | DONE | 10/10 |
 | P2 MVP | DONE | 13/13 |
-| P3 Editor and sharing | IN_PROGRESS | 7/8 |
+| P3 Editor and sharing | DONE | 8/8 |
 
 ## Subtasks
 | ID | Title | Status | Depends on | Tests (pass/total) | Notes |
@@ -45,6 +45,6 @@ Last updated: 2026-12-16 (P3.S7 complete)
 | P3.S5 | Playtest from the editor | DONE | P3.S4 | 388/388 | Playtest via App.startSingle (generic single-level mode, no run/saving), EditorScreen suspend/resume keeps document and undo history, Play / Play with two players buttons and T key, Edit and Play again result, pause back to editor, join bindings remembered (DECISIONS #50). New: single-level.test.ts (6), editor-screen and shortcuts tests, e2e/editor-playtest.spec.ts (4). Full unit suite, lint, typecheck, build, check:release and 92/92 E2E (Chromium and Firefox) passed. |
 | P3.S6 | Level library | DONE | P3.S4 | 408/408 | Implemented (DECISIONS #51): platform/level-store.ts (LevelLibrary, per-level validation, 50 limit, re-read before write), ui/screens/library.ts and ui/thumbnail.ts, Save button and Ctrl+S in the editor, "My levels" on the editor start screen, en/es texts, e2e/library.spec.ts (4, passing in Chromium and Firefox when run alone). Unit 408/408, lint, typecheck, build, check:release green. Full `npm run e2e` 100/100 (Chromium and Firefox, run alone; a first run beside the unit suite timed out from load). Screenshots of the library and a level page looked at. |
 | P3.S7 | Sharing by link | DONE | P3.S2, P3.S5, P3.S6 | 429/429 | Implemented (DECISIONS #52): app/shared-link.ts (buildShareUrl, mapFromHash, LinkHost), App.watchLinks (hash read on load and hashchange, removed with replaceState, newest link wins), Copy link in the editor and library with read-only selected-field fallback, ui/screens/shared-level.ts (preview, error, leave-confirmation screens; name via textContent only), en/es texts, pause-and-ask when a game or unsaved editor is open. Tests: shared-link.test.ts (3), app-share.test.ts, e2e/share.spec.ts (5 plan tests + manual-copy fallback + Chromium<->Firefox cross-browser). Unit 429/429, lint, typecheck, build, check:release green. Full npm run e2e 116/116 (Chromium and Firefox). |
-| P3.S8 | Final review and documentation | TODO | P3.S7 | — |  |
+| P3.S8 | Final review and documentation | DONE | P3.S7 | 434/434 | Editor help screen (Help button, F1 or ?, lists every tool and shortcut, blocks the editor while open; en/es), README editor section, docs/level-format.md, CONTRIBUTING.md. New tests: tests/docs.test.ts (3: level-format example valid, traceability test files exist, doc links), shortcuts and editor-screen help tests, e2e editor.spec help test, a11y.spec editor/library/shared screens test. Every traceability file already had a real test. No TODO/FIXME in src. Unit 434/434, lint, typecheck, build, check:release and full e2e 120/120 (Chromium and Firefox) passed. |
 
 Status legend: TODO · IN_PROGRESS · VERIFY_E2E (E2E pending host verification) · DONE · BLOCKED

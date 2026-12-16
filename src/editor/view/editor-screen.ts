@@ -68,6 +68,8 @@ export interface EditorSnapshot {
   dirty: boolean;
   /** The "leave without saving?" question is showing. */
   confirming: boolean;
+  /** The help screen is open. */
+  helping: boolean;
   name: string;
   terrain: string[];
   base: Cell | null;
@@ -98,6 +100,23 @@ type PlainKey = {
     K in Extract<MessageKey, `editor.${string}`>
   ]: (typeof en)[K] extends `${string}{${string}` ? never : K;
 }[Extract<MessageKey, `editor.${string}`>];
+
+/** The help screen: the keys, then what they do. */
+const HELP_ROWS: readonly (readonly [PlainKey, PlainKey])[] = [
+  ['editor.helpKeys.paint', 'editor.helpText.paint'],
+  ['editor.helpKeys.erase', 'editor.helpText.erase'],
+  ['editor.helpKeys.terrain', 'editor.helpText.terrain'],
+  ['editor.helpKeys.base', 'editor.helpText.base'],
+  ['editor.helpKeys.player', 'editor.helpText.player'],
+  ['editor.helpKeys.enemy', 'editor.helpText.enemy'],
+  ['editor.helpKeys.brush', 'editor.helpText.brush'],
+  ['editor.helpKeys.play', 'editor.helpText.play'],
+  ['editor.helpKeys.undo', 'editor.helpText.undo'],
+  ['editor.helpKeys.redo', 'editor.helpText.redo'],
+  ['editor.helpKeys.save', 'editor.helpText.save'],
+  ['editor.helpKeys.help', 'editor.helpText.help'],
+  ['editor.helpKeys.exit', 'editor.helpText.exit'],
+];
 
 interface ToolInfo {
   name: PlainKey;
@@ -221,6 +240,10 @@ export class EditorScreen {
   private selected: ProblemEntry | null = null;
   private scheduledFor: EditorDocument;
   private readonly dialog: HTMLElement;
+  private readonly helpDialog: HTMLElement;
+  private readonly helpButton: HTMLButtonElement;
+  private readonly helpClose: HTMLButtonElement;
+  private helping = false;
   private readonly keepButton: HTMLButtonElement;
   private readonly discardButton: HTMLButtonElement;
   private hover: Cell | null = null;
@@ -276,6 +299,11 @@ export class EditorScreen {
     this.saveButton.setAttribute('aria-keyshortcuts', 'Control+S');
     this.saveButton.hidden = deps.save === undefined;
     edit.append(this.saveButton);
+    this.helpButton = this.actionButton('editor.helpButton', () => {
+      this.toggleHelp();
+    });
+    this.helpButton.setAttribute('aria-keyshortcuts', 'F1');
+    edit.append(this.helpButton);
     this.exitButton = this.actionButton('editor.exit', () => {
       this.requestExit();
     });
@@ -352,6 +380,27 @@ export class EditorScreen {
     answers.append(this.keepButton, this.discardButton);
     this.dialog.append(heading, detail, answers);
 
+    this.helpDialog = element(doc, 'div', 'editor-dialog editor-help-screen');
+    this.helpDialog.hidden = true;
+    this.helpDialog.setAttribute('role', 'dialog');
+    this.helpDialog.setAttribute('aria-modal', 'true');
+    this.helpDialog.setAttribute('aria-labelledby', 'editor-help-heading');
+    const helpHeading = element(doc, 'h1', 'editor-dialog-heading');
+    helpHeading.id = 'editor-help-heading';
+    helpHeading.textContent = t('editor.helpScreen.heading');
+    const helpList = element(doc, 'dl', 'editor-help-list');
+    for (const [keys, text] of HELP_ROWS) {
+      const term = element(doc, 'dt', 'editor-help-keys');
+      term.textContent = t(keys);
+      const description = element(doc, 'dd', 'editor-help-text');
+      description.textContent = t(text);
+      helpList.append(term, description);
+    }
+    this.helpClose = this.plainButton('editor.helpScreen.close', () => {
+      this.toggleHelp();
+    });
+    this.helpDialog.append(helpHeading, helpList, this.helpClose);
+
     this.element.append(
       this.bar,
       this.panel.element,
@@ -360,6 +409,7 @@ export class EditorScreen {
       this.saveNote,
       this.linkRow,
       this.dialog,
+      this.helpDialog,
     );
 
     this.listen();
@@ -388,6 +438,7 @@ export class EditorScreen {
       canRedo: this.session.canRedo,
       dirty: this.dirty,
       confirming: this.confirming,
+      helping: this.helping,
       name: document.name,
       terrain: [...document.terrain],
       base: document.base && { ...document.base },
@@ -545,6 +596,14 @@ export class EditorScreen {
       signal,
     });
     this.dialog.addEventListener('keydown', this.onDialogKey, { signal });
+    this.helpDialog.addEventListener(
+      'keydown',
+      (event) => {
+        // The close button is the only stop, so Tab stays on it.
+        if (event.key === 'Tab') event.preventDefault();
+      },
+      { signal },
+    );
     canvas.addEventListener('pointerdown', this.onPointerDown, { signal });
     canvas.addEventListener('pointermove', this.onPointerMove, { signal });
     canvas.addEventListener('pointerup', this.onPointerEnd, { signal });
@@ -581,6 +640,13 @@ export class EditorScreen {
     if (this.suspended) return;
     // Typing a name (or anything else) must never act as a shortcut.
     if (isEditableTarget(event.target)) return;
+    if (this.helping) {
+      if (event.key === 'Escape' || event.key === 'F1' || event.key === '?') {
+        event.preventDefault();
+        this.toggleHelp();
+      }
+      return;
+    }
     if (this.confirming) {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -617,6 +683,9 @@ export class EditorScreen {
       case 'save':
         this.save();
         break;
+      case 'help':
+        this.toggleHelp();
+        break;
       case 'exit':
         this.requestExit();
         break;
@@ -648,7 +717,12 @@ export class EditorScreen {
   }
 
   private readonly onPointerDown = (event: PointerEvent): void => {
-    if (this.suspended || this.confirming || this.activePointer !== null)
+    if (
+      this.suspended ||
+      this.confirming ||
+      this.helping ||
+      this.activePointer !== null
+    )
       return;
     // Left paints, right erases; any other button is left to the browser.
     if (event.button !== 0 && event.button !== 2) return;
@@ -725,6 +799,19 @@ export class EditorScreen {
     if (!this.session.canRedo) return;
     this.session.redo();
     this.say(t('editor.announce.redo'));
+    this.refresh();
+  }
+
+  /** Shows or hides the list of tools and shortcuts. */
+  private toggleHelp(): void {
+    if (this.confirming || this.suspended || this.disposed) return;
+    this.session.endStroke();
+    this.helping = !this.helping;
+    this.helpDialog.hidden = !this.helping;
+    this.bar.toggleAttribute('inert', this.helping);
+    this.panel.element.toggleAttribute('inert', this.helping);
+    if (this.helping) this.helpClose.focus();
+    else this.helpButton.focus();
     this.refresh();
   }
 

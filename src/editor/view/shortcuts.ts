@@ -10,6 +10,7 @@ export type EditorCommand =
   | { type: 'redo' }
   | { type: 'play' }
   | { type: 'save' }
+  | { type: 'help' }
   | { type: 'exit' };
 
 /** The parts of a keyboard event the shortcuts read, so they can be tested. */
@@ -57,6 +58,7 @@ export const TOOL_KEY_LABELS: Readonly<Record<EditorTool, string>> = {
 export function commandForKey(event: KeyLike): EditorCommand | null {
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   if (key === 'Escape') return { type: 'exit' };
+  if (key === 'F1' || key === '?') return { type: 'help' };
   const command = event.ctrlKey || event.metaKey;
   if (command && !event.altKey) {
     if (key === 's' && !event.shiftKey) return { type: 'save' };

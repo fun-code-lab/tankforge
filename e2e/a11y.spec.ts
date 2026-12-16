@@ -1,4 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
+import { encodeLevel } from '../src/core/share/codec';
 import { expect, test } from './support/page';
 import type { Page } from '@playwright/test';
 
@@ -135,4 +137,52 @@ test('campaign screens have no serious axe violations', async ({ page }) => {
   await win();
   await screenIs(page, 'victory');
   expect(await serious(page), 'victory').toEqual([]);
+});
+
+test('editor, library and shared level screens have no serious axe violations', async ({
+  page,
+  baseURL,
+}) => {
+  // Seven axe runs and many screen changes on a software-rendered page.
+  test.setTimeout(300_000);
+  const base = baseURL ?? '';
+  const level = JSON.parse(
+    readFileSync('src/levels/campaign/03.json', 'utf8'),
+  ) as object;
+  const link = `${base}#map=${await encodeLevel(level as never)}`;
+
+  // A damaged link shows the error screen.
+  await page.goto(`${base}#map=1.!!!`);
+  await page.waitForFunction(() => window.__tankforge?.ready === true);
+  await screenIs(page, 'shared-error');
+  expect(await serious(page), 'shared error').toEqual([]);
+  await page.getByRole('button', { name: 'Go to the title screen' }).click();
+  await screenIs(page, 'title');
+
+  await page.goto(link);
+  await screenIs(page, 'shared');
+  expect(await serious(page), 'shared level').toEqual([]);
+
+  await page.getByRole('button', { name: 'Edit a copy' }).click();
+  await screenIs(page, 'editor');
+  expect(await serious(page), 'editor').toEqual([]);
+  await page.keyboard.press('F1');
+  await expect(page.locator('.editor-help-screen')).toBeVisible();
+  expect(await serious(page), 'editor help').toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.editor-help-screen')).toBeHidden();
+
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved to My levels.')).toBeVisible();
+  await page.getByRole('button', { name: 'Exit' }).click();
+  await screenIs(page, 'title');
+  await page.getByRole('button', { name: 'Level editor' }).click();
+  await screenIs(page, 'editor-start');
+  expect(await serious(page), 'editor start').toEqual([]);
+  await page.getByRole('button', { name: /^My levels \(1\)/ }).click();
+  await screenIs(page, 'library');
+  expect(await serious(page), 'library').toEqual([]);
+  await page.locator('.library-thumb').first().click();
+  await screenIs(page, 'library-level');
+  expect(await serious(page), 'library level').toEqual([]);
 });

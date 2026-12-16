@@ -24,6 +24,16 @@ describe('editor shortcuts', () => {
     expect(commandForKey(key('s'))).toBeNull();
   });
 
+  it('opens the help with F1 or ?', () => {
+    expect(commandForKey(key('F1'))).toEqual({ type: 'help' });
+    expect(commandForKey(key('?', { shiftKey: true }))).toEqual({
+      type: 'help',
+    });
+    expect(commandForKey(key('?', { ctrlKey: true }))).toEqual({
+      type: 'help',
+    });
+  });
+
   it('picks the five terrains with 1 to 5', () => {
     expect(
       ['1', '2', '3', '4', '5'].map((name) => commandForKey(key(name))),

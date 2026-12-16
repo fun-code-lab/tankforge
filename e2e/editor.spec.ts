@@ -578,3 +578,44 @@ test('the level panel has no serious axe violations', async ({ page }) => {
     .map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.target).join(', ')}`);
   expect(serious).toEqual([]);
 });
+
+test('shows the help with every shortcut', async ({ page }) => {
+  await openEmptyEditor(page);
+  await page.keyboard.press('F1');
+  const help = page.locator('.editor-help-screen');
+  await expect(help).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Editor help' })).toBeVisible();
+  for (const keys of [
+    'Left mouse button',
+    'Right mouse button',
+    '1 2 3 4 5',
+    'B',
+    'P',
+    'E',
+    '[ ]',
+    'T',
+    'Ctrl+Z',
+    'Ctrl+Y, Ctrl+Shift+Z',
+    'Ctrl+S',
+    '? or F1',
+    'Escape',
+  ]) {
+    await expect(
+      help.locator('dt', { hasText: keys }).first(),
+      keys,
+    ).toBeVisible();
+  }
+  // Every shortcut listed really is one: the keys of the list match the editor.
+  await page.keyboard.press('Escape');
+  await expect(help).toBeHidden();
+  expect((await editorState(page)).helping).toBe(false);
+  await page.keyboard.press('2');
+  expect((await editorState(page)).tool).toBe('steel');
+
+  // The Help button opens it too, and Close puts the focus back.
+  await page.getByRole('button', { name: 'Help' }).click();
+  await expect(help).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(help).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Help' })).toBeFocused();
+});
