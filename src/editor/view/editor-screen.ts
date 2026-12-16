@@ -33,7 +33,7 @@ export interface EditorScreenDeps {
   /** Forget keys and presses that the game's input read while the editor was open. */
   resetInput?: () => void;
   /** Play the level being edited (P3.S5). Called only when it can be played. */
-  play?: (document: EditorDocument) => void;
+  play?: (document: EditorDocument, players: 1 | 2) => void;
   /** Share the level being edited (P3.S7). Called only when it can be played. */
   share?: (document: EditorDocument) => void;
 }
@@ -199,6 +199,10 @@ export class EditorScreen {
   private toolBeforeErase: EditorTool | null = null;
   private confirming = false;
   private disposed = false;
+  /** A playtest is running: the editor is hidden and ignores input. */
+  private suspended = false;
+  /** One or two players, as last picked for a playtest (the `T` key repeats it). */
+  private playPlayers: 1 | 2 = 1;
 
   constructor(private readonly deps: EditorScreenDeps) {
     const { doc } = deps;
@@ -250,8 +254,8 @@ export class EditorScreen {
       choose: (entry) => {
         this.choose(entry);
       },
-      play: () => {
-        this.run(deps.play);
+      play: (players) => {
+        this.playtest(players);
       },
       share: () => {
         this.run(deps.share);
@@ -374,6 +378,38 @@ export class EditorScreen {
     this.toolButtons.get(this.session.tool)?.focus();
   }
 
+  /** True while a playtest has the field. */
+  get isSuspended(): boolean {
+    return this.suspended;
+  }
+
+  /**
+   * Hides the editor for a playtest. The document and the undo history stay
+   * as they are, and no listener is added or removed, so going back and forth
+   * does not accumulate anything.
+   */
+  suspend(): void {
+    if (this.suspended || this.disposed) return;
+    this.session.endStroke();
+    this.activePointer = null;
+    this.toolBeforeErase = null;
+    this.hover = null;
+    this.suspended = true;
+    this.element.hidden = true;
+    this.deps.field.showEditor(null);
+    this.deps.resetInput?.();
+  }
+
+  /** Shows the editor again, exactly as it was left. */
+  resume(): void {
+    if (!this.suspended || this.disposed) return;
+    this.suspended = false;
+    this.element.hidden = false;
+    this.deps.resetInput?.();
+    this.refresh();
+    this.focus();
+  }
+
   /** Stops listening and takes the editor off the field. Safe to call twice. */
   dispose(): void {
     if (this.disposed) return;
@@ -490,6 +526,7 @@ export class EditorScreen {
   };
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
+    if (this.suspended) return;
     // Typing a name (or anything else) must never act as a shortcut.
     if (isEditableTarget(event.target)) return;
     if (this.confirming) {
@@ -522,6 +559,9 @@ export class EditorScreen {
       case 'redo':
         this.redo();
         break;
+      case 'play':
+        this.playtest(this.playPlayers);
+        break;
       case 'exit':
         this.requestExit();
         break;
@@ -553,7 +593,8 @@ export class EditorScreen {
   }
 
   private readonly onPointerDown = (event: PointerEvent): void => {
-    if (this.confirming || this.activePointer !== null) return;
+    if (this.suspended || this.confirming || this.activePointer !== null)
+      return;
     // Left paints, right erases; any other button is left to the browser.
     if (event.button !== 0 && event.button !== 2) return;
     const cell = this.cellOf(event);
@@ -576,6 +617,7 @@ export class EditorScreen {
   };
 
   private readonly onPointerMove = (event: PointerEvent): void => {
+    if (this.suspended) return;
     const cell = this.cellOf(event);
     this.hover = cell;
     if (
@@ -654,6 +696,16 @@ export class EditorScreen {
     );
   }
 
+  /** Plays the draft when it can be played; `players` is remembered for `T`. */
+  private playtest(players: 1 | 2): void {
+    if (this.confirming || this.suspended) return;
+    this.session.endStroke();
+    this.validation.flush();
+    if (!this.canStart() || !canPlay(this.session.document)) return;
+    this.playPlayers = players;
+    this.deps.play?.(this.session.document, players);
+  }
+
   private run(action: ((document: EditorDocument) => void) | undefined): void {
     this.validation.flush();
     // The panel's buttons are only a view of `canPlay`: ask again here.
@@ -711,7 +763,7 @@ export class EditorScreen {
   }
 
   private refresh(): void {
-    if (this.disposed) return;
+    if (this.disposed || this.suspended) return;
     const { document } = this.session;
     if (document !== this.scheduledFor) {
       this.scheduledFor = document;

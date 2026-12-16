@@ -9,7 +9,9 @@ import { EditorScreen } from './editor-screen';
 const open: EditorScreen[] = [];
 const RECT = { left: 0, top: 0, width: 1152, height: 640 };
 
-function setup(extra: { play?: (doc: EditorDocument) => void } = {}) {
+function setup(
+  extra: { play?: (doc: EditorDocument, players: 1 | 2) => void } = {},
+) {
   setLanguage('en');
   document.body.replaceChildren();
   const canvas = document.createElement('canvas');
@@ -435,5 +437,61 @@ describe('editor screen', () => {
     expect(last().marks).toEqual([]);
     expect(screen.snapshot().selected).toBeNull();
     vi.useRealTimers();
+  });
+});
+
+describe('editor screen playtest', () => {
+  function complete(ctx: ReturnType<typeof setup>): void {
+    const { pointer, press } = ctx;
+    press('b');
+    pointer('pointerdown', 17, 17);
+    pointer('pointerup', 17, 17);
+    press('p');
+    pointer('pointerdown', 12, 17);
+    pointer('pointerup', 12, 17);
+    press('p');
+    pointer('pointerdown', 22, 17);
+    pointer('pointerup', 22, 17);
+  }
+
+  it('plays with T and repeats the last number of players', () => {
+    const play = vi.fn();
+    const ctx = setup({ play });
+    complete(ctx);
+    ctx.press('t');
+    expect(play).toHaveBeenLastCalledWith(expect.anything(), 1);
+    ctx.button('Play with two players').click();
+    expect(play).toHaveBeenLastCalledWith(expect.anything(), 2);
+    ctx.press('t');
+    expect(play).toHaveBeenLastCalledWith(expect.anything(), 2);
+    expect(play).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not play an unfinished level', () => {
+    const play = vi.fn();
+    const ctx = setup({ play });
+    ctx.press('t');
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  it('ignores the keyboard and the pointer while suspended, and resumes intact', () => {
+    const ctx = setup();
+    const { screen, pointer, press, views } = ctx;
+    pointer('pointerdown', 3, 3);
+    pointer('pointerup', 3, 3);
+    const before = screen.snapshot();
+    screen.suspend();
+    expect(screen.element.hidden).toBe(true);
+    expect(views.at(-1)).toBeNull();
+    press('z', { ctrlKey: true });
+    press('2');
+    pointer('pointerdown', 5, 5);
+    pointer('pointerup', 5, 5);
+    expect(screen.snapshot()).toEqual(before);
+    screen.resume();
+    expect(screen.element.hidden).toBe(false);
+    expect(views.at(-1)).not.toBeNull();
+    expect(screen.snapshot()).toEqual(before);
+    expect(screen.snapshot().canUndo).toBe(true);
   });
 });

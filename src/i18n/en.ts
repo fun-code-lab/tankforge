@@ -15,6 +15,8 @@ export const en = {
   'result.lostDetail': 'The base fell or no tanks are left.',
   'result.restart': 'Play again',
   'result.quit': 'Quit to title',
+  'result.edit': 'Edit',
+  'pause.edit': 'Back to the editor',
   'settings.heading': 'Settings',
   'settings.hint': 'Left and right change a value. Escape goes back.',
   'settings.volume': 'Volume: {value} %',
@@ -178,7 +180,7 @@ export const en = {
   'editor.clear': 'Clear terrain',
   'editor.exit': 'Exit',
   'editor.help':
-    'The left mouse button paints, the right one erases. Keys: 1 to 5 pick brick, steel, water, forest or erase; B base; P player spawn (again for player 2); E enemy spawn; [ and ] brush size; Ctrl+Z undo; Ctrl+Y or Ctrl+Shift+Z redo; Escape exit.',
+    'The left mouse button paints, the right one erases. Keys: 1 to 5 pick brick, steel, water, forest or erase; B base; P player spawn (again for player 2); E enemy spawn; T play the level; [ and ] brush size; Ctrl+Z undo; Ctrl+Y or Ctrl+Shift+Z redo; Escape exit.',
   'editor.announce.tool': 'Tool: {name}',
   'editor.announce.brush': 'Brush: {name}',
   'editor.announce.undo': 'Undone',
@@ -253,6 +255,7 @@ export const en = {
   'editor.problem.exposedBase.fix':
     'Put a wall between the spawn and the base, or move one of them.',
   'editor.play': 'Play',
+  'editor.play2': 'Play with two players',
   'editor.share': 'Share link',
   'editor.blocked': 'Not yet: {n} item(s) in the checks need your attention.',
   'editor.blocked.checking': 'Not yet: the level is being checked.',

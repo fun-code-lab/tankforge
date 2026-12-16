@@ -7,7 +7,7 @@ import {
 } from '../core/balance';
 import type { SoundId } from '../audio/sounds';
 import type { Level } from '../core/level/types';
-import { emptyDocument, fromLevel } from '../editor/model/document';
+import { emptyDocument, fromLevel, toLevel } from '../editor/model/document';
 import type { EditorDocument } from '../editor/model/document';
 import { EditorScreen } from '../editor/view/editor-screen';
 import type { EditorSnapshot } from '../editor/view/editor-screen';
@@ -186,12 +186,20 @@ const TWO_PLAYERS: readonly PlayerBinding[] = [
   { keyboards: ['right'], gamepads: [1] },
 ];
 
+/** How a single-level game (a playtest) ends differently from a plain one. */
+interface SingleLevel {
+  quitLabel: string;
+  pauseQuitLabel: string;
+  quit: () => void;
+}
+
 /** Wires the title, the session, the HUD and the screens together. */
 export class App {
   private readonly hud: Hud;
   private readonly screens: ScreenManager;
   private session: GameSession | null = null;
   private last: StartOptions | null = null;
+  private single: SingleLevel | null = null;
   private stopTitleLoop: (() => void) | null = null;
   private settings: Settings;
   /** Where "back" leads from the settings screen while it is shown. */
@@ -208,6 +216,10 @@ export class App {
   private upgrade: UpgradeScreen | null = null;
   private stopUpgradeTick: (() => void) | null = null;
   private editor: EditorScreen | null = null;
+  /** A playtest has the field; the editor is kept, hidden, to come back to. */
+  private playtesting = false;
+  /** Who plays the playtest, remembered while the editor stays open. */
+  private playtestBindings: readonly PlayerBinding[] | null = null;
 
   constructor(private readonly deps: AppDeps) {
     this.runs = deps.runs ?? memoryRunStorage();
@@ -267,6 +279,7 @@ export class App {
   }
 
   showTitle(): void {
+    this.playtesting = false;
     this.endSession();
     this.run = null;
     this.renderTitle();
@@ -349,6 +362,8 @@ export class App {
 
   /** Opens the level editor on `document`, in place of the screens. */
   private openEditor(document: EditorDocument): void {
+    this.playtesting = false;
+    this.playtestBindings = null;
     this.endSession();
     this.screens.hide();
     const editor = new EditorScreen({
@@ -359,10 +374,65 @@ export class App {
         this.showTitle();
       },
       resetInput: this.deps.resetInput,
+      play: (draft, players) => {
+        this.playtest(draft, players);
+      },
     });
     this.editor = editor;
     this.deps.ui.append(editor.element);
     editor.focus();
+  }
+
+  /**
+   * Plays the level being edited, with no run, upgrades or score kept. Two
+   * players pick their devices the first time; the pick is remembered while
+   * the editor stays open.
+   */
+  private playtest(draft: EditorDocument, players: 1 | 2): void {
+    const checked = toLevel(draft);
+    if (!checked.ok || this.editor === null) return;
+    const { level } = checked;
+    this.run = null;
+    this.playtesting = true;
+    this.editor.suspend();
+    const go = (bindings: readonly PlayerBinding[]): void => {
+      this.startSingle(
+        { level, players, bindings },
+        {
+          quitLabel: t('result.edit'),
+          pauseQuitLabel: t('pause.edit'),
+          quit: () => {
+            this.backToEditor();
+          },
+        },
+      );
+    };
+    if (players === 1) {
+      go(SINGLE_PLAYER);
+    } else if (this.playtestBindings !== null) {
+      go(this.playtestBindings);
+    } else {
+      this.showJoin(
+        (bindings) => {
+          this.playtestBindings = bindings;
+          go(bindings);
+        },
+        () => {
+          this.backToEditor();
+        },
+      );
+    }
+  }
+
+  /** Ends the playtest and shows the editor as it was left. */
+  private backToEditor(): void {
+    const editor = this.editor;
+    this.single = null;
+    this.last = null;
+    this.screens.hide();
+    this.endSession();
+    this.playtesting = false;
+    editor?.resume();
   }
 
   /** Start: asks first when a saved run would be replaced. */
@@ -422,13 +492,14 @@ export class App {
   /** The join screen: each player presses fire on the device they want. */
   private showJoin(
     onJoined: (bindings: readonly PlayerBinding[]) => void,
+    back: () => void = () => {
+      this.showTitle();
+    },
   ): void {
     this.endSession();
     const slots = new PlayerSlots();
     const join: JoinScreen = buildJoinScreen(this.deps.doc, {
-      back: () => {
-        this.showTitle();
-      },
+      back,
     });
     this.screens.show(join.screen);
     this.stopTitleLoop = this.deps.frames.subscribe(() => {
@@ -436,7 +507,7 @@ export class App {
       for (const press of this.deps.devices.presses?.() ?? []) {
         const result = slots.press(press);
         if (result.type === 'leave') {
-          this.showTitle();
+          back();
           return;
         }
         join.update(slots.devices);
@@ -454,7 +525,7 @@ export class App {
     this.screens.show(
       buildDeviceLostScreen(this.deps.doc, player, {
         quit: () => {
-          this.showTitle();
+          this.leaveGame();
         },
       }),
     );
@@ -463,19 +534,23 @@ export class App {
   private renderPause(index?: number): void {
     this.settingsBack = null;
     this.screens.show(
-      buildPauseScreen(this.deps.doc, {
-        resume: () => {
-          this.session?.resume();
+      buildPauseScreen(
+        this.deps.doc,
+        {
+          resume: () => {
+            this.session?.resume();
+          },
+          settings: () => {
+            this.openSettings(() => {
+              this.renderPause(1);
+            });
+          },
+          quit: () => {
+            this.leaveGame();
+          },
         },
-        settings: () => {
-          this.openSettings(() => {
-            this.renderPause(1);
-          });
-        },
-        quit: () => {
-          this.showTitle();
-        },
-      }),
+        this.single?.pauseQuitLabel,
+      ),
       index,
     );
   }
@@ -546,8 +621,18 @@ export class App {
 
   /** Plays one level on its own: no campaign, no saving (prototype, tests, playtests). */
   start(options: StartOptions): GameSession {
+    this.playtesting = false;
+    return this.startSingle(options);
+  }
+
+  /** The generic single-level mode: `start`, and the playtest of the editor. */
+  private startSingle(
+    options: StartOptions,
+    single: SingleLevel | null = null,
+  ): GameSession {
     this.endSession();
     this.run = null;
+    this.single = single;
     this.last = options;
     const players = options.players ?? 1;
     return this.launch({
@@ -667,7 +752,7 @@ export class App {
   }
 
   restart(): void {
-    if (this.last) this.start(this.last);
+    if (this.last) this.startSingle(this.last, this.single);
   }
 
   /** Runs steps of the current session with the given inputs. */
@@ -684,7 +769,9 @@ export class App {
     return {
       screen:
         this.editor !== null
-          ? 'editor'
+          ? this.playtesting
+            ? (this.screens.active?.element.dataset.screen ?? 'game')
+            : 'editor'
           : (this.screens.active?.element.dataset.screen ??
             (session ? 'game' : 'none')),
       editor: this.editor?.snapshot() ?? null,
@@ -757,9 +844,10 @@ export class App {
               this.restart();
             },
             quit: () => {
-              this.showTitle();
+              this.leaveGame();
             },
           },
+          this.single?.quitLabel,
         ),
       );
     }
@@ -860,6 +948,12 @@ export class App {
     if (next.run.phase === 'playing') this.beginLevel();
   }
 
+  /** Quit from a game: back to the editor in a playtest, else to the title. */
+  private leaveGame(): void {
+    if (this.single) this.single.quit();
+    else this.showTitle();
+  }
+
   private renderPaused(session: GameSession): void {
     const missing = session.waitingFor;
     if (missing === null) this.renderPause();
@@ -867,8 +961,10 @@ export class App {
   }
 
   private endSession(): void {
-    this.editor?.dispose();
-    this.editor = null;
+    if (!this.playtesting) {
+      this.editor?.dispose();
+      this.editor = null;
+    }
     this.stopTitleLoop?.();
     this.stopTitleLoop = null;
     this.stopUpgradeTick?.();

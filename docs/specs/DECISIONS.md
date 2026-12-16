@@ -434,3 +434,15 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Why:** The plan fixes the behaviour, not the layout or the "todo" wording.
 - **Alternatives:** Opening the panel at start (covers the field and breaks the full-width strokes of existing tests); validating on every change (hundreds of runs per stroke).
 - **Affects:** P3.S5, P3.S6, P3.S7, P3.S8.
+
+### #50 — Playtest: single-level mode and how the editor is kept
+
+- **Date:** 2026-12-16 · **Who:** agent (Claude Code/claude-sonnet-5-5)
+- **Decision:**
+  - **Single-level mode.** `App.start` keeps its meaning (one level, no run, no saving) and now shares a private `startSingle(options, single)` with the playtest. `single` only says how the game ends: the second result button and the pause entry read "Edit" / "Back to the editor" and go back to the editor instead of the title. `restart()` reuses the same options, so "Play again" takes a new seed from `nextSeed` (the options carry none). There is no run, so nothing reaches `RunStorage`: the saved run and the best score are untouched (tested in `single-level.test.ts`). P3.S6 and P3.S7 reuse `startSingle` with their own `quit`.
+  - **Keeping the editor.** `EditorScreen.suspend()` hides the element, clears the field's editor view and stops reacting to keys and the pointer; `resume()` shows it again. No listener is added or removed on the way, so going back and forth cannot accumulate any. `App.endSession` leaves the editor alone while `playtesting` is set; leaving by the title, or opening another editor, disposes it as before.
+  - **Players.** The panel has "Play" (one player) and "Play with two players". `T` plays with the last number picked. Two players go through the join screen the first time; the bindings are remembered in the app until the editor is closed (`playtestBindings`). Back on the join screen returns to the editor.
+  - **Score and upgrades.** Not kept: a playtest has no upgrades and shows the HUD score of the level only (no run).
+- **Why:** FR-24 and the plan; one generic mode avoids a second path through `GameSession`.
+- **Alternatives:** Disposing and rebuilding the editor from its document (loses the undo history); a second `GameSession` owner outside `App` (duplicates the wiring).
+- **Affects:** P3.S6, P3.S7.

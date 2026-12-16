@@ -8,6 +8,7 @@ export type EditorCommand =
   | { type: 'brush'; brush: Brush }
   | { type: 'undo' }
   | { type: 'redo' }
+  | { type: 'play' }
   | { type: 'exit' };
 
 /** The parts of a keyboard event the shortcuts read, so they can be tested. */
@@ -31,6 +32,7 @@ const LETTER_TOOLS: Readonly<Partial<Record<string, EditorCommand>>> = {
   b: { type: 'tool', tool: 'base' },
   p: { type: 'player' },
   e: { type: 'tool', tool: 'enemy' },
+  t: { type: 'play' },
 };
 
 /** Keys shown on the tool buttons, in the order of `EDITOR_TOOLS`. */

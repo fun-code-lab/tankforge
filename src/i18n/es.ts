@@ -18,6 +18,8 @@ export const es: Record<MessageKey, string> = {
   'result.lostDetail': 'La base cayó o no quedan tanques.',
   'result.restart': 'Jugar de nuevo',
   'result.quit': 'Salir al título',
+  'result.edit': 'Editar',
+  'pause.edit': 'Volver al editor',
   'settings.heading': 'Ajustes',
   'settings.hint': 'Izquierda y derecha cambian el valor. Escape vuelve.',
   'settings.volume': 'Volumen: {value} %',
@@ -184,7 +186,7 @@ export const es: Record<MessageKey, string> = {
   'editor.clear': 'Limpiar terreno',
   'editor.exit': 'Salir',
   'editor.help':
-    'El botón izquierdo del ratón pinta y el derecho borra. Teclas: de 1 a 5 eligen ladrillo, acero, agua, bosque o borrar; B base; P salida de jugador (otra vez para el jugador 2); E salida de enemigos; [ y ] tamaño del pincel; Ctrl+Z deshacer; Ctrl+Y o Ctrl+Mayús+Z rehacer; Escape salir.',
+    'El botón izquierdo del ratón pinta y el derecho borra. Teclas: de 1 a 5 eligen ladrillo, acero, agua, bosque o borrar; B base; P salida de jugador (otra vez para el jugador 2); E salida de enemigos; T jugar el nivel; [ y ] tamaño del pincel; Ctrl+Z deshacer; Ctrl+Y o Ctrl+Mayús+Z rehacer; Escape salir.',
   'editor.announce.tool': 'Herramienta: {name}',
   'editor.announce.brush': 'Pincel: {name}',
   'editor.announce.undo': 'Deshecho',
@@ -261,6 +263,7 @@ export const es: Record<MessageKey, string> = {
   'editor.problem.exposedBase.fix':
     'Pon un muro entre la salida y la base, o mueve una de las dos.',
   'editor.play': 'Jugar',
+  'editor.play2': 'Jugar con dos jugadores',
   'editor.share': 'Compartir enlace',
   'editor.blocked':
     'Todavía no: {n} elemento(s) de las comprobaciones necesitan tu atención.',

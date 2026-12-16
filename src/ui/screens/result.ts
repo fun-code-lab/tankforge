@@ -6,6 +6,8 @@ export function buildResultScreen(
   doc: Document,
   outcome: 'won' | 'lost',
   actions: { restart: () => void; quit: () => void },
+  /** Text of the second button; omitted: "Quit to title". */
+  quitLabel?: string,
 ): Screen {
   const won = outcome === 'won';
   return buildMenu(doc, {
@@ -15,7 +17,7 @@ export function buildResultScreen(
     modal: true,
     items: [
       { label: t('result.restart'), action: actions.restart },
-      { label: t('result.quit'), action: actions.quit },
+      { label: quitLabel ?? t('result.quit'), action: actions.quit },
     ],
   });
 }

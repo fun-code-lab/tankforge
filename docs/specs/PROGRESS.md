@@ -1,5 +1,5 @@
 # Progress
-Last updated: 2026-12-16 (P3.S4 complete)
+Last updated: 2026-12-16 (P3.S5 complete)
 
 ## Phases
 | Phase | Status | Done / Total |
@@ -7,7 +7,7 @@ Last updated: 2026-12-16 (P3.S4 complete)
 | P0 Scaffolding | DONE | 3/3 |
 | P1 Prototype | DONE | 10/10 |
 | P2 MVP | DONE | 13/13 |
-| P3 Editor and sharing | IN_PROGRESS | 4/8 |
+| P3 Editor and sharing | IN_PROGRESS | 5/8 |
 
 ## Subtasks
 | ID | Title | Status | Depends on | Tests (pass/total) | Notes |
@@ -42,7 +42,7 @@ Last updated: 2026-12-16 (P3.S4 complete)
 | P3.S2 | Link codec | DONE | P2.S13 | 7/7 | `src/core/share/codec.ts`: `encodeLevel` gives `1.<payload>` (base64url, no padding, of raw DEFLATE via `CompressionStream`); `decodeLevel` never throws or rejects and returns `tooLarge`, `corrupt`, `unsupportedVersion` or `invalidLevel` (with problems). Canonical base64url only; output counted per chunk and the stream cancelled past 65,536 bytes; input fed 128 bytes at a time; write and read errors handled together. web-globals.d.ts declares TextDecoder and DecompressionStream. Campaign links 296–369 characters. Mutations checked: no limit fails the bomb and error tests, no stray-bit check fails the error test. Full suite 343/343, codec.ts 98% lines; lint, typecheck and build passed. No E2E in this subtask; no dependency added. DECISIONS #46. |
 | P3.S3 | Editor screen | DONE | P3.S1 | 31/31 | `src/editor/view`: editor-screen (palette in the 80 px bar, DOM pointer events with capture, left paints/right erases, shortcuts 1–5 B P E [ ] Ctrl+Z/Y/Shift+Z that ignore typing, in-page leave question and `beforeunload`), pointer.ts, shortcuts.ts, start-screen.ts (new or copy of a campaign level); `render/editor-renderer.ts` and `FieldHandle.showEditor/canvas`; "Level editor" last on the title; `state().editor` in the hook; `#ui` is now pointer-events none. DECISIONS #47, #48 (menus.spec wrap-around steps updated, no assertion removed). Unit: pointer 2, shortcuts 5, editor-screen 12, app-editor 4 (full suite 367/367); E2E editor.spec.ts 8/8 in Chromium and Firefox (full e2e 72/72 after the menus.spec fix, which then passed 10/10). Lint, typecheck, build, check:release passed. Screenshots looked at (1024×640, English and Spanish: palette, field, start screen, leave question). |
 | P3.S4 | Enemies panel and live validation | DONE | P3.S3 | 15/15 | Level panel (`view/level-panel.ts`): drawer over the right of the field, toggled by a "Level" button with a status word; name, enemy counts per type, maximum alive, pace, checks list, Play and Share (enabled only by `canPlay`, the reason shown when disabled; handlers wired in P3.S5/S7). `view/problems.ts`: `checkDocument` (todo, error, warning in order; new todo code `name`), `LiveValidation` (200 ms after the last change); texts for every code in en and es; picking an entry marks its cell (`EditorFieldView.marks`) or picks the tool that fixes it; polite live region. Unit: problems.test 8, editor-screen.test 3 new (full suite 378/378). E2E editor.spec.ts 12/12 in Chromium (4 new: unreachable base, play enablement, keyboard counts, axe on the panel); full Chromium e2e passed (menus.spec once timed out under load, 5/5 on rerun). Lint, typecheck, build, check:release passed. Screenshot looked at (1024×640, empty level, panel open). Firefox not run. DECISIONS #49. |
-| P3.S5 | Playtest from the editor | TODO | P3.S4 | — |  |
+| P3.S5 | Playtest from the editor | DONE | P3.S4 | 388/388 | Playtest via App.startSingle (generic single-level mode, no run/saving), EditorScreen suspend/resume keeps document and undo history, Play / Play with two players buttons and T key, Edit and Play again result, pause back to editor, join bindings remembered (DECISIONS #50). New: single-level.test.ts (6), editor-screen and shortcuts tests, e2e/editor-playtest.spec.ts (4). Full unit suite, lint, typecheck, build, check:release and 92/92 E2E (Chromium and Firefox) passed. |
 | P3.S6 | Level library | TODO | P3.S4 | — |  |
 | P3.S7 | Sharing by link | TODO | P3.S2, P3.S5, P3.S6 | — |  |
 | P3.S8 | Final review and documentation | TODO | P3.S7 | — |  |

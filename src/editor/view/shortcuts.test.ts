@@ -36,6 +36,14 @@ describe('editor shortcuts', () => {
     expect(commandForKey(key('e'))).toEqual({ type: 'tool', tool: 'enemy' });
   });
 
+  it('plays the level with T', () => {
+    expect(commandForKey(key('t'))).toEqual({ type: 'play' });
+    expect(commandForKey(key('T', { shiftKey: true }))).toEqual({
+      type: 'play',
+    });
+    expect(commandForKey(key('t', { ctrlKey: true }))).toBeNull();
+  });
+
   it('sets the brush with [ and ], also with AltGr', () => {
     expect(commandForKey(key('['))).toEqual({ type: 'brush', brush: 1 });
     expect(commandForKey(key(']'))).toEqual({ type: 'brush', brush: 2 });

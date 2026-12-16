@@ -24,7 +24,7 @@ export interface PanelHost {
   change(change: (document: EditorDocument) => EditorDocument): void;
   /** The author picked an entry of the list (again to let go of it). */
   choose(entry: ProblemEntry): void;
-  play(): void;
+  play(players: 1 | 2): void;
   share(): void;
 }
 
@@ -73,6 +73,7 @@ export class LevelPanel {
   readonly element: HTMLElement;
   readonly toggle: HTMLButtonElement;
   readonly playButton: HTMLButtonElement;
+  readonly playTwoButton: HTMLButtonElement;
   readonly shareButton: HTMLButtonElement;
   private readonly name: HTMLInputElement;
   private readonly counts = new Map<string, HTMLInputElement>();
@@ -183,18 +184,25 @@ export class LevelPanel {
     const hint = create(doc, 'p', 'editor-note', t('editor.problems.hint'));
 
     this.playButton = this.action('editor.play', () => {
-      host.play();
+      host.play(1);
+    });
+    this.playTwoButton = this.action('editor.play2', () => {
+      host.play(2);
     });
     this.shareButton = this.action('editor.share', () => {
       host.share();
     });
     this.why = create(doc, 'p', 'editor-note editor-why');
     this.why.id = 'editor-why';
-    for (const button of [this.playButton, this.shareButton]) {
+    for (const button of [
+      this.playButton,
+      this.playTwoButton,
+      this.shareButton,
+    ]) {
       button.setAttribute('aria-describedby', 'editor-why');
     }
     const actions = create(doc, 'div', 'editor-panel-actions');
-    actions.append(this.playButton, this.shareButton);
+    actions.append(this.playButton, this.playTwoButton, this.shareButton);
 
     this.element.append(
       this.field(t('editor.panel.name'), this.name),
@@ -310,6 +318,7 @@ export class LevelPanel {
   showPending(): void {
     this.toggleStatus.textContent = t('editor.problems.short.checking');
     this.playButton.disabled = true;
+    this.playTwoButton.disabled = true;
     this.shareButton.disabled = true;
     this.why.textContent = t('editor.blocked.checking');
     this.element.dataset.checking = 'true';
@@ -322,6 +331,7 @@ export class LevelPanel {
   private setActions(enabled: boolean, checks: Checks): void {
     delete this.element.dataset.checking;
     this.playButton.disabled = !enabled;
+    this.playTwoButton.disabled = !enabled;
     this.shareButton.disabled = !enabled;
     const blocking = checks.entries.filter(({ kind }) => kind !== 'warning');
     this.why.textContent = enabled
@@ -362,7 +372,7 @@ export class LevelPanel {
   }
 
   private action(
-    key: 'editor.play' | 'editor.share',
+    key: 'editor.play' | 'editor.play2' | 'editor.share',
     run: () => void,
   ): HTMLButtonElement {
     const button = create(this.doc, 'button', 'editor-button');
