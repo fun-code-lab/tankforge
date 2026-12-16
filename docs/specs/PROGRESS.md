@@ -1,5 +1,5 @@
 # Progress
-Last updated: 2026-12-14 (P2.S13 complete)
+Last updated: 2026-12-16 (P3.S1 complete)
 
 ## Phases
 | Phase | Status | Done / Total |
@@ -7,7 +7,7 @@ Last updated: 2026-12-14 (P2.S13 complete)
 | P0 Scaffolding | DONE | 3/3 |
 | P1 Prototype | DONE | 10/10 |
 | P2 MVP | DONE | 13/13 |
-| P3 Editor and sharing | TODO | 0/8 |
+| P3 Editor and sharing | IN_PROGRESS | 1/8 |
 
 ## Subtasks
 | ID | Title | Status | Depends on | Tests (pass/total) | Notes |
@@ -38,7 +38,7 @@ Last updated: 2026-12-14 (P2.S13 complete)
 | P2.S11 | The eight levels and their balance | DONE | P2.S9, P2.S10 | 306/306 | Eight original levels in src/levels/campaign (plan ideas and rosters; tuned with map, spawns, roster order and interval, no balance.ts change), localized names (campaign.level1-8, levelName() for the intro), campaign.int.test.ts (validation, two routes, terrain by level 4, likeness), campaign.slow.test.ts (win-rate ranges, ~90 s), index.test.ts (names). Sim one player 95/60/55/45/45/40/30/25 %, two players >= 95 %; level 1 median 83 s (DECISIONS #41). Verified: lint, typecheck, unit 306/306, test:slow 1/1 (93 s), build, check:release, e2e 48/48 (Chromium and Firefox), screenshots of all eight levels checked. |
 | P2.S12 | Final art | DONE | P2.S4, P2.S8 | 319/319 | Kenney Top-down Tanks Redux (CC0) atlas (public/assets/atlas.png 13 KB + atlas.json) built by scripts/build-atlas.mjs (pngjs, dev dependency); textures.ts loads it and keeps code-drawn textures as fallback and for water, base, projectiles and spawn marker; LICENSES.md, README credit; assets.test.ts (2) and textures.test.ts fallback test. Raider/hunter/sniper use different hulls (tank_red, tank_bigRed, tank_dark). E2E adapted to atlas pixels (field.spec.ts, coop.spec.ts grayscale test: hue difference replaces the code-drawn stripe, grey-level check kept). Verified: lint, typecheck, unit 319/319, build, check:release, full e2e passed after fixes (re-ran field and coop specs, all green in Chromium and Firefox); screenshot looked at. DECISIONS #44. |
 | P2.S13 | MVP polish and regression baseline | DONE | P2.S11 | 315/315 | Golden runs (tests/golden: codec, runs.json with 4 bot games recorded by `npm run golden:update`, golden.int.test.ts 4 tests), tests/performance.int.test.ts (3,600 steps, 2 players with every upgrade, 9 enemies, best of 3 under 3 s), Sfx.cue with upgradePick and levelStart sounds wired in App (EventSink.cue), sfx.test.ts 2 new, app-campaign 1 new, effects.test.ts flash-limit test with every upgrade at maximum (fails if the limit is raised), hook gained hash() and start({upgrades}), e2e/golden.spec.ts (all four hashes equal in Chromium and Firefox), a11y.spec.ts campaign screens test, complete README. DECISIONS #43. Unit 315/315, coverage 99.55% lines. Verified: lint, typecheck, test:coverage, test:slow 1/1 (68 s), build, check:release, full e2e 58/58 (Chromium and Firefox). No visual change. |
-| P3.S1 | Editor document | IN_PROGRESS | P2.S13 | — | Started. |
+| P3.S1 | Editor document | DONE | P2.S13 | 17/17 | `src/editor/model`: immutable `EditorDocument` (document.ts), generic `History` with 100 steps (history.ts), `EditorSession` with tools, brushes and strokes (tools.ts). All 8 listed tests plus 9 extra. Full suite 336/336, lint and typecheck pass. See DECISIONS #45. |
 | P3.S2 | Link codec | TODO | P2.S13 | — |  |
 | P3.S3 | Editor screen | TODO | P3.S1 | — |  |
 | P3.S4 | Enemies panel and live validation | TODO | P3.S3 | — |  |

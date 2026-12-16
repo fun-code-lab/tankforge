@@ -374,3 +374,11 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Why:** The atlas sprites have no stripes; the two tanks still differ in grey level and hue (DECISIONS #20 intent).
 - **Alternatives:** Adding stripes to the sprites (alters Kenney art).
 - **Affects:** P2.S12.
+
+### #45 — Editor document model
+
+- **Date:** 2026-12-16 · **Who:** agent (Claude Code/claude-sonnet-5-5)
+- **Decision:** `EditorDocument` is immutable; every operation returns a new document, or the same object when nothing changed (which is how the session avoids empty undo steps). `EditorSession` (tools.ts) owns the history and one stroke = pointer down to `endStroke` = one step; `apply()` is one step for settings, clear and similar. Rules that SPEC leaves open: (1) a new document has one enemy spawn at (0,0), no base or player spawns, 6 raiders, `maxAlive` 3, normal pace; (2) under the base only empty ground is allowed, under any spawn forest is also allowed (as `validateLevel` does), so placing a base clears everything below it and placing a spawn clears brick, steel and water; (3) a placement that would overlap another, or a 7th enemy spawn, is refused and the document returned unchanged; positions are clamped so the 2×2 area fits; (4) the last enemy spawn cannot be removed; (5) roster counts are clamped to 0–20 each and 40 in all, a draft may hold 0 enemies (`toLevel` reports `emptyRoster`) and any count change regenerates the order with `spreadRoster` (position (2n+1)/2count, ties by raider, hunter, sniper); (6) "clear" empties the terrain only; (7) `toLevel` trims the name and reports an incomplete draft as a `schema` error, `missingParts` says what is missing; (8) a custom `spawnIntervalSteps` (campaign) is kept as is, `paceOf` returns undefined for it. Tests that need the campaign import it through `tests/support/campaign.ts`, because the layer lint only lets `src/editor/model` reach `src/core` and `tests/support`.
+- **Why:** Keeps invalid drafts unrepresentable where it is cheap, and leaves the rest to the one validator (FR-20).
+- **Alternatives:** Allowing overlapping placements and letting validation flag them (more invalid states to explain in the UI); a mutable document with command objects for undo (more code, same behaviour).
+- **Affects:** P3.S3, P3.S4, P3.S5, P3.S8.
