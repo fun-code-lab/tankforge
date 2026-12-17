@@ -474,3 +474,25 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Why:** The plan fixes the behaviour (FR-26, NFR-5), not where the link lives or what counts as work in progress.
 - **Alternatives:** Reading `location` directly from `App` (untestable without a browser); asking also between campaign levels (needs restoring screens that tick); a "Copy link" at the end of the library page (next to Back, away from the other actions).
 - **Affects:** P3.S8.
+
+### #53 — Back to the code-drawn art
+
+- **Date:** 2026-12-16 · **Who:** user
+- **Decision:** remove the Kenney sprite atlas added by P2.S12; every texture is drawn by code again. The atlas, its build script, its tests and the `pngjs` development dependency are gone.
+- **Why:** after playing both, the user prefers the code-drawn look: clearer bricks, tank direction and contrast.
+- **Alternatives:** keep the atlas (rejected by the user).
+- **Affects:** P2.S12 (its atlas acceptance criteria and tests no longer apply), DECISIONS #12.
+
+### #54 — Stabilising the editor leak test
+
+- **Date:** 2026-12-16 · **Who:** user (asked), agent
+- **Decision:** the object and listener count is read after two rendered frames, and the test has three times the default time. The assertions are unchanged.
+- **Why:** the field removes the game's objects on the frame after the screen changes, and eleven trips on SwiftShader can exceed 90 s. 3 of 10 repetitions failed.
+- **Affects:** P3.S5.
+
+### #55 — Campaign enemy settings
+
+- **Date:** 2026-12-16 · **Who:** user
+- **Decision:** Settings gains "enemies at once" (level default or 1–8) and "spawn pace" (level default, slow, normal, fast). They override campaign levels only, from the start of the next level. Editor, library and shared levels keep their own values.
+- **Alternatives:** every game; only the initial values of new editor levels.
+- **Affects:** FR settings; the campaign difficulty ranges (DECISIONS #41) hold only for the defaults.

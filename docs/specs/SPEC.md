@@ -442,7 +442,7 @@ Rules:
 | NFR-6 | P0.S2, P2.S7 | Both Playwright projects, `menus.spec.ts` |
 | NFR-7 | P1.S10, P2.S7, P2.S13, P3.S8 | `a11y.spec.ts`, `effects.test.ts` |
 | NFR-8 | P0.S2, P0.S3, P2.S6 | `smoke.spec.ts` (served under a sub-path), `storage.test.ts` |
-| NFR-9 | P0.S1, P0.S3, P2.S12 | `check:release`, `assets.test.ts` |
+| NFR-9 | P0.S1, P0.S3, P2.S12 | `check:release` |
 | NFR-10 | P0.S1 | `test:coverage`, lint |
 
 ## 9. Overridden defaults

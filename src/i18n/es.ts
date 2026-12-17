@@ -28,6 +28,12 @@ export const es: Record<MessageKey, string> = {
   'settings.fullscreen': 'Pantalla completa: {state}',
   'settings.fullscreenDenied':
     'El navegador no permitió la pantalla completa. Pulsa F11 o inténtalo de nuevo con el teclado o el ratón.',
+  'settings.maxAlive': 'Campaña: enemigos a la vez: {value}',
+  'settings.pace': 'Campaña: ritmo de aparición: {name}',
+  'settings.byLevel': 'Según el nivel',
+  'settings.paceSlow': 'Lento',
+  'settings.paceNormal': 'Normal',
+  'settings.paceFast': 'Rápido',
   'settings.on': 'Sí',
   'settings.off': 'No',
   'settings.back': 'Volver',
@@ -37,8 +43,7 @@ export const es: Record<MessageKey, string> = {
   'credits.licence': 'Este juego es software libre con licencia MIT.',
   'credits.engine':
     'Hecho con Phaser para dibujar y ZzFX para el sonido, ambos con licencia MIT.',
-  'credits.art':
-    'Tanques y terreno: Kenney, "Top-down Tanks Redux" (CC0). Resto del arte y efectos de sonido originales o publicados bajo CC0.',
+  'credits.art': 'Arte y efectos de sonido originales o publicados bajo CC0.',
   'credits.back': 'Volver',
   'notice.small':
     'Esta ventana es demasiado pequeña. Hazla de al menos 1024 por 640 píxeles.',

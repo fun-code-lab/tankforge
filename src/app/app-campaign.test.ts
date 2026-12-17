@@ -1,6 +1,8 @@
+import type { Settings } from '../platform/settings';
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  EDITOR_PACE_STEPS,
   CAMPAIGN_LEVELS,
   LEVEL_INTRO_MS,
   UPGRADE_LOCK_MS,
@@ -39,6 +41,7 @@ function setup(
     campaign?: Level[];
     saved?: RunState;
     sfx?: EventSink;
+    enemies?: Pick<Settings, 'campaignMaxAlive' | 'campaignPace'>;
   } = {},
 ) {
   setLanguage('en');
@@ -81,7 +84,10 @@ function setup(
     focus: { onLost: () => () => undefined },
     resetInput,
     sfx: options.sfx,
-    settings: defaultSettings({ languages: ['en'], reducedMotion: false }),
+    settings: {
+      ...defaultSettings({ languages: ['en'], reducedMotion: false }),
+      ...options.enemies,
+    },
     firstLevel: level,
     campaign: options.campaign,
     runs,
@@ -173,6 +179,17 @@ describe('campaign flow', () => {
     expect(ui.querySelector<HTMLElement>('.intro')?.hidden).toBe(true);
     frame(50);
     expect(app.snapshot().stepCount).toBeGreaterThan(0);
+  });
+
+  it('applies the campaign enemy settings to the level', () => {
+    const { app, press } = setup({
+      enemies: { campaignMaxAlive: 6, campaignPace: 'fast' },
+    });
+    press('confirm');
+    expect(app.world?.spawner).toMatchObject({
+      maxAlive: 6,
+      spawnIntervalSteps: EDITOR_PACE_STEPS.fast,
+    });
   });
 
   it('skips the intro with fire, and that press does not also shoot', () => {

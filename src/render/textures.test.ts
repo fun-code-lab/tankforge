@@ -63,7 +63,7 @@ test('defines a texture key for every entity and terrain', () => {
   expect(new Set(all)).toEqual(known);
 });
 
-test('falls back to generated textures when the atlas fails', () => {
+test('registers every texture key', () => {
   const made: string[] = [];
   const existing = new Set<string>();
   const graphics = {

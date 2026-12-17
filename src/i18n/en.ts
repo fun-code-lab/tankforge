@@ -25,6 +25,12 @@ export const en = {
   'settings.fullscreen': 'Full screen: {state}',
   'settings.fullscreenDenied':
     'The browser did not allow full screen. Press F11, or try again with the keyboard or the mouse.',
+  'settings.maxAlive': 'Campaign: enemies at once: {value}',
+  'settings.pace': 'Campaign: spawn pace: {name}',
+  'settings.byLevel': 'Level default',
+  'settings.paceSlow': 'Slow',
+  'settings.paceNormal': 'Normal',
+  'settings.paceFast': 'Fast',
   'settings.on': 'On',
   'settings.off': 'Off',
   'settings.back': 'Back',
@@ -34,8 +40,7 @@ export const en = {
   'credits.licence': 'This game is free software under the MIT licence.',
   'credits.engine':
     'Built with Phaser for drawing and ZzFX for sound, both under the MIT licence.',
-  'credits.art':
-    'Tanks and terrain art: Kenney, "Top-down Tanks Redux" (CC0). Other art and sound effects are original or released under CC0.',
+  'credits.art': 'Art and sound effects are original or released under CC0.',
   'credits.back': 'Back',
   'notice.small':
     'This window is too small. Make it at least 1024 by 640 pixels.',

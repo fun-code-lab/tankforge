@@ -150,6 +150,8 @@ test('playtests with two players', async ({ page }) => {
 test('going back and forth does not accumulate objects or listeners', async ({
   page,
 }) => {
+  // Eleven trips with software WebGL do not fit in the default time.
+  test.slow();
   await page.addInitScript(() => {
     const counts = { net: 0 };
     const add = Reflect.get(EventTarget.prototype, 'addEventListener') as (
@@ -192,13 +194,22 @@ test('going back and forth does not accumulate objects or listeners', async ({
   });
   await openPlayableEditor(page);
 
-  const measure = () =>
-    page.evaluate(() => ({
+  // The screen changes at once, but the field drops the game's objects on its
+  // next frame: count only after two frames have passed.
+  const measure = async () => {
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
+    );
+    return page.evaluate(() => ({
       objects: window.__tankforge?.objectCount() ?? 0,
       listeners: (
         window as unknown as { listenerCount: () => number }
       ).listenerCount(),
     }));
+  };
   const trip = async (): Promise<void> => {
     await page.keyboard.press('t');
     await screenIs(page, 'game');

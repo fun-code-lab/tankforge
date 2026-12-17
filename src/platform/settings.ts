@@ -3,12 +3,19 @@ import type { Language } from '../i18n';
 import { isRecord, store } from './storage';
 import type { Store, WriteResult } from './storage';
 
+/** The enemy spawn pace of the campaign; `level` keeps each level's own. */
+export const CAMPAIGN_PACES = ['level', 'slow', 'normal', 'fast'] as const;
+export type CampaignPace = (typeof CAMPAIGN_PACES)[number];
+
 export interface Settings {
   /** 0–100. */
   volume: number;
   language: Language;
   shake: boolean;
   fullscreen: boolean;
+  /** Enemies alive at once in the campaign, 1–8; 0 keeps each level's own. */
+  campaignMaxAlive: number;
+  campaignPace: CampaignPace;
 }
 
 export interface SettingsEnvironment {
@@ -24,6 +31,8 @@ export function defaultSettings(env: SettingsEnvironment): Settings {
     language: pickLanguage(env.languages),
     shake: !env.reducedMotion,
     fullscreen: false,
+    campaignMaxAlive: 0,
+    campaignPace: 'level',
   };
 }
 
@@ -38,7 +47,19 @@ export function normalizeSettings(
       ? Math.round(Math.min(100, Math.max(0, input.volume)))
       : defaults.volume;
   const language = LANGUAGES.find((candidate) => candidate === input.language);
+  const pace = CAMPAIGN_PACES.find(
+    (candidate) => candidate === input.campaignPace,
+  );
+  const maxAlive = input.campaignMaxAlive;
   return {
+    campaignMaxAlive:
+      typeof maxAlive === 'number' &&
+      Number.isInteger(maxAlive) &&
+      maxAlive >= 0 &&
+      maxAlive <= 8
+        ? maxAlive
+        : defaults.campaignMaxAlive,
+    campaignPace: pace ?? defaults.campaignPace,
     volume,
     language: language ?? defaults.language,
     shake: typeof input.shake === 'boolean' ? input.shake : defaults.shake,

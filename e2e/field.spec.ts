@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { PNG } from 'pngjs';
 import { PALETTE } from '../src/render/palette';
 import { expect, test } from './support/page';
 import type { Page } from '@playwright/test';
@@ -35,29 +33,18 @@ function fixedLevel() {
   };
 }
 
-interface Atlas {
-  frames: Record<string, { frame: { x: number; y: number } }>;
-}
-const atlasJson = JSON.parse(
-  readFileSync('public/assets/atlas.json', 'utf8'),
-) as Atlas;
-const atlasPng = PNG.sync.read(readFileSync('public/assets/atlas.png'));
-
-/** One pixel of an atlas frame: what the field must draw for that sprite. */
-function sprite(key: string, x: number, y: number): Rgb {
-  const { frame } = atlasJson.frames[key];
-  const at = ((frame.y + y) * atlasPng.width + frame.x + x) * 4;
-  expect(
-    atlasPng.data[at + 3],
-    `${key} ${String(x)},${String(y)} is opaque`,
-  ).toBe(255);
-  return [atlasPng.data[at], atlasPng.data[at + 1], atlasPng.data[at + 2]];
-}
-
 type Rgb = readonly [number, number, number];
 
 function rgb(hex: number): Rgb {
   return [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+}
+
+function mix(top: number, bottom: number, alpha: number): Rgb {
+  const a = rgb(top);
+  const b = rgb(bottom);
+  return [0, 1, 2].map((i) =>
+    Math.round(a[i] * alpha + b[i] * (1 - alpha)),
+  ) as unknown as Rgb;
 }
 
 async function pixel(page: Page, x: number, y: number): Promise<Rgb> {
@@ -107,34 +94,20 @@ test('draws terrain, base and tanks', async ({ page }, testInfo) => {
   await page.waitForFunction(() => window.__tankforge?.ready === true);
   await start(page);
 
-  // Terrain: the atlas sprites, one pixel inside each cell.
-  await expectPixel(
-    page,
-    2 * CELL + 4,
-    2 * CELL + 3,
-    sprite('terrain.brick', 4, 3),
-  );
-  await expectPixel(
-    page,
-    4 * CELL + 12,
-    2 * CELL + 12,
-    sprite('terrain.steel', 12, 12),
-  );
+  // Terrain: a pixel that is plain texture colour, inside each cell.
+  await expectPixel(page, 2 * CELL + 4, 2 * CELL + 3, rgb(PALETTE.brick));
+  await expectPixel(page, 4 * CELL + 12, 2 * CELL + 12, rgb(PALETTE.steel));
   await expectPixel(page, 6 * CELL + 1, 2 * CELL + 1, rgb(PALETTE.water));
   // Forest is 90 % opaque over the ground.
-  const treeGround = sprite('terrain.ground', 16, 16);
-  const tree = sprite('terrain.forest', 16, 16);
   await expectPixel(
     page,
-    8 * CELL + 16,
-    2 * CELL + 16,
-    [0, 1, 2].map((i) =>
-      Math.round(tree[i] * 0.9 + treeGround[i] * 0.1),
-    ) as unknown as Rgb,
+    8 * CELL + 31,
+    2 * CELL + 31,
+    mix(PALETTE.forest, PALETTE.ground, 0.9),
   );
-  await expectPixel(page, 20 * CELL, 18 * CELL, sprite('terrain.ground', 0, 0));
+  await expectPixel(page, 20 * CELL, 18 * CELL, rgb(PALETTE.ground));
 
-  // Base with its three hit points lit (generated: the pack has no base).
+  // Base with its three hit points lit.
   const baseX = 30 * CELL;
   const baseY = 9 * CELL;
   await expectPixel(page, baseX + 12, baseY + 12, rgb(PALETTE.base));
@@ -146,22 +119,13 @@ test('draws terrain, base and tanks', async ({ page }, testInfo) => {
       rgb(PALETTE.baseLit),
     );
 
-  // Player 1: hull, track and turret sprite pixels, facing up.
+  // Player 1: hull, track and one stripe, facing up.
   const tankX = 12 * CELL;
   const tankY = 10 * CELL;
-  await expectPixel(
-    page,
-    tankX + 32,
-    tankY + 38,
-    sprite('tank.player1', 32, 38),
-  );
-  await expectPixel(page, tankX + 8, tankY + 30, sprite('tank.player1', 8, 30));
-  await expectPixel(
-    page,
-    tankX + 16,
-    tankY + 20,
-    sprite('tank.player1', 16, 20),
-  );
+  await expectPixel(page, tankX + 16, tankY + 20, rgb(PALETTE.player1));
+  await expectPixel(page, tankX + 8, tankY + 30, rgb(PALETTE.track));
+  await expectPixel(page, tankX + 24, tankY + 46, rgb(PALETTE.stripe));
+  await expectPixel(page, tankX + 24, tankY + 52, rgb(PALETTE.player1));
 
   // An announced enemy spawn shows a marker at its spawn point.
   await page.evaluate(() => {
@@ -175,14 +139,11 @@ test('draws terrain, base and tanks', async ({ page }, testInfo) => {
         });
       }),
   );
-  // White centre with a dark outline (the marker pulses, so compare, not match).
-  const ground = sprite('terrain.ground', 0, 0);
-  const centre = await pixel(page, 34 * CELL + 32, 32);
-  const outline = await pixel(page, 34 * CELL + 32 + 6, 32);
-  for (let channel = 0; channel < 3; channel++) {
-    expect(centre[channel]).toBeGreaterThan(outline[channel] + 20);
-    expect(outline[channel]).toBeLessThan(ground[channel]);
-  }
+  const [r, g, b] = await pixel(page, 34 * CELL + 32, 32);
+  const ground = rgb(PALETTE.ground);
+  expect(r).toBeGreaterThan(ground[0] + 40);
+  expect(g).toBeGreaterThan(ground[1] + 40);
+  expect(b).toBeGreaterThan(ground[2] + 40);
 
   await page.screenshot({ path: testInfo.outputPath('field.png') });
 });
@@ -201,20 +162,4 @@ test('does not leak Phaser objects across 20 restarts', async ({ page }) => {
       first,
     );
   }
-});
-
-test('draws the atlas sprites', async ({ page }) => {
-  await page.goto('./');
-  await page.waitForFunction(() => window.__tankforge?.ready === true);
-  await start(page);
-  const hull = await pixel(page, 12 * CELL + 32, 10 * CELL + 38);
-  expect(hull).not.toEqual(rgb(PALETTE.player1));
-  await expectPixel(
-    page,
-    12 * CELL + 32,
-    10 * CELL + 38,
-    sprite('tank.player1', 32, 38),
-  );
-  const brick = await pixel(page, 2 * CELL + 4, 2 * CELL + 3);
-  expect(brick).not.toEqual(rgb(PALETTE.brick));
 });

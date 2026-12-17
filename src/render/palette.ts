@@ -26,5 +26,4 @@ export const PALETTE = {
   baseLit: 0x7be07b,
   baseUnlit: 0x2b2f33,
   marker: 0xffffff,
-  markerOutline: 0x1c2418,
 } as const;

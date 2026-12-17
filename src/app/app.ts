@@ -1,4 +1,5 @@
 import {
+  EDITOR_PACE_STEPS,
   CAMPAIGN_LEVELS,
   LEVEL_INTRO_MS,
   LIBRARY_MAX_LEVELS,
@@ -983,6 +984,19 @@ export class App {
     );
   }
 
+  /** A campaign level with the player's enemy settings; applies from its start. */
+  private withCampaignSettings(level: Level): Level {
+    const { campaignMaxAlive, campaignPace } = this.settings;
+    return {
+      ...level,
+      maxAlive: campaignMaxAlive || level.maxAlive,
+      spawnIntervalSteps:
+        campaignPace === 'level'
+          ? level.spawnIntervalSteps
+          : EDITOR_PACE_STEPS[campaignPace],
+    };
+  }
+
   /** Shows the settings screen again after a change, with the focus where it was. */
   private refreshSettings(notice?: string): void {
     const back = this.settingsBack;
@@ -1057,7 +1071,7 @@ export class App {
     if (run === null) return;
     this.saveFailed = this.runs.save(run) !== 'saved';
     const index = Math.min(run.level, this.campaign.length - 1);
-    const level = this.campaign[index];
+    const level = this.withCampaignSettings(this.campaign[index]);
     const config = worldConfigFor(run, level);
     this.launch({
       level,

@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { CELL_SIZE } from '../core/geometry';
 import { PALETTE } from './palette';
-import { TEXTURE_KEYS, type TextureKey } from './texture-keys';
+import type { TextureKey } from './texture-keys';
 
 type Graphics = Phaser.GameObjects.Graphics;
 
@@ -203,37 +203,19 @@ function paintBase(hp: number): Painter {
 }
 
 function paintMarker(g: Graphics): void {
+  g.fillStyle(PALETTE.marker);
   const arm = 14;
   const thick = 4;
-  // A dark outline first, so the white marker reads on light ground too.
-  for (const [colour, grow] of [
-    [PALETTE.markerOutline, 2],
-    [PALETTE.marker, 0],
+  for (const [x, y, dx, dy] of [
+    [2, 2, 1, 1],
+    [BODY - 2, 2, -1, 1],
+    [2, BODY - 2, 1, -1],
+    [BODY - 2, BODY - 2, -1, -1],
   ] as const) {
-    g.fillStyle(colour);
-    for (const [x, y, dx, dy] of [
-      [2, 2, 1, 1],
-      [BODY - 2, 2, -1, 1],
-      [2, BODY - 2, 1, -1],
-      [BODY - 2, BODY - 2, -1, -1],
-    ] as const) {
-      const w = arm + grow * 2;
-      const t = thick + grow * 2;
-      g.fillRect(
-        dx > 0 ? x - grow : x - w + grow,
-        dy > 0 ? y - grow : y - t + grow,
-        w,
-        t,
-      );
-      g.fillRect(
-        dx > 0 ? x - grow : x - t + grow,
-        dy > 0 ? y - grow : y - w + grow,
-        t,
-        w,
-      );
-    }
-    g.fillCircle(BODY / 2, BODY / 2, 5 + grow);
+    g.fillRect(dx > 0 ? x : x - arm, dy > 0 ? y : y - thick, arm, thick);
+    g.fillRect(dx > 0 ? x : x - thick, dy > 0 ? y : y - arm, thick, arm);
   }
+  g.fillCircle(BODY / 2, BODY / 2, 5);
 }
 
 const PAINTERS: Readonly<Record<TextureKey, Painter>> = {
@@ -300,51 +282,11 @@ const PAINTERS: Readonly<Record<TextureKey, Painter>> = {
   'marker.spawn': { width: BODY, height: BODY, paint: paintMarker },
 };
 
-/** Key of the loaded sprite atlas (public/assets/atlas.*, built by scripts/build-atlas.mjs). */
-export const ATLAS_KEY = 'art';
-export const ATLAS_IMAGE = 'assets/atlas.png';
-export const ATLAS_DATA = 'assets/atlas.json';
-
-/** Copies every atlas frame whose name is a texture key into a texture of its own. */
-function registerAtlasFrames(scene: Phaser.Scene): void {
-  if (!scene.textures.exists(ATLAS_KEY)) return;
-  const atlas = scene.textures.get(ATLAS_KEY);
-  const source = atlas.getSourceImage();
-  if (!(
-    source instanceof HTMLImageElement || source instanceof HTMLCanvasElement
-  ))
-    return;
-  for (const key of TEXTURE_KEYS) {
-    if (scene.textures.exists(key) || !atlas.has(key)) continue;
-    const frame = atlas.get(key);
-    const canvas = scene.textures.createCanvas(
-      key,
-      frame.cutWidth,
-      frame.cutHeight,
-    );
-    if (!canvas) continue;
-    canvas.context.drawImage(
-      source,
-      frame.cutX,
-      frame.cutY,
-      frame.cutWidth,
-      frame.cutHeight,
-      0,
-      0,
-      frame.cutWidth,
-      frame.cutHeight,
-    );
-    canvas.refresh();
-  }
-}
-
 /**
- * Registers every texture key: the atlas sprites when the atlas loaded, and
- * textures drawn with Graphics for everything else (water, base, projectiles,
- * markers) or for all of them when the atlas failed to load.
+ * Generates every texture with Graphics. The final art (P2.S12) replaces this
+ * provider and registers the same keys.
  */
 export function registerTextures(scene: Phaser.Scene): void {
-  registerAtlasFrames(scene);
   const g = scene.make.graphics({}, false);
   for (const [key, painter] of Object.entries(PAINTERS)) {
     if (scene.textures.exists(key)) continue;

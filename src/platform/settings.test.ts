@@ -17,9 +17,18 @@ describe('settings', () => {
       language: 'es',
       shake: true,
       fullscreen: false,
+      campaignMaxAlive: 0,
+      campaignPace: 'level',
     });
     expect(defaultSettings({ languages: ['fr'], reducedMotion: true })).toEqual(
-      { volume: 70, language: 'en', shake: false, fullscreen: false },
+      {
+        volume: 70,
+        language: 'en',
+        shake: false,
+        fullscreen: false,
+        campaignMaxAlive: 0,
+        campaignPace: 'level',
+      },
     );
     expect(normalizeSettings(undefined, defaults)).toEqual(defaults);
     expect(normalizeSettings('x', defaults)).toEqual(defaults);
@@ -36,6 +45,23 @@ describe('settings', () => {
       ),
     ).toMatchObject({ language: 'en', shake: false, fullscreen: true });
     expect(normalizeSettings({ shake: 1 }, defaults).shake).toBe(true);
+  });
+
+  it('keeps valid campaign enemy settings and drops the rest', () => {
+    const defaults = defaultSettings(env);
+    expect(
+      normalizeSettings(
+        { campaignMaxAlive: 8, campaignPace: 'fast' },
+        defaults,
+      ),
+    ).toMatchObject({ campaignMaxAlive: 8, campaignPace: 'fast' });
+    for (const campaignMaxAlive of [9, -1, 2.5, '3'])
+      expect(
+        normalizeSettings({ campaignMaxAlive }, defaults).campaignMaxAlive,
+      ).toBe(0);
+    expect(
+      normalizeSettings({ campaignPace: 'turbo' }, defaults).campaignPace,
+    ).toBe('level');
   });
 
   it('persists and restores settings, falling back to defaults', () => {
