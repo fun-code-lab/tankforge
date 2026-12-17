@@ -156,6 +156,23 @@ async function inflate(
   return (await written) ? result : { ok: false, error: 'corrupt' };
 }
 
+/**
+ * True when bytes follow the end of the DEFLATE data. Some runtimes (Node 22)
+ * ignore them silently, so the codec checks: a stream that is really complete
+ * cannot lose its last byte and still inflate to the same bytes.
+ */
+async function hasTrailingBytes(
+  compressed: Uint8Array<ArrayBuffer>,
+  inflated: Uint8Array<ArrayBuffer>,
+): Promise<boolean> {
+  const shorter = await inflate(compressed.slice(0, -1), MAX_LEVEL_BYTES);
+  return (
+    shorter.ok &&
+    shorter.bytes.length === inflated.length &&
+    shorter.bytes.every((byte, index) => byte === inflated[index])
+  );
+}
+
 async function deflate(input: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
   const stream = new CompressionStream('deflate-raw');
   const writer = stream.writable.getWriter();
@@ -207,6 +224,9 @@ async function decode(text: string): Promise<DecodeResult> {
 
   const inflated = await inflate(compressed, MAX_LEVEL_BYTES);
   if (!inflated.ok) return inflated;
+  if (await hasTrailingBytes(compressed, inflated.bytes)) {
+    return { ok: false, error: 'corrupt' };
+  }
 
   let document: unknown;
   try {
