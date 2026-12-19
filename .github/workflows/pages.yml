@@ -8,7 +8,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Pinned: `playwright install --with-deps` fails on the 26.04 image that ubuntu-latest now uses.
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
