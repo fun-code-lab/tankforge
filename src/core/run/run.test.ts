@@ -39,12 +39,12 @@ it('goes from level 1 to victory with seven upgrade choices', () => {
     expect(run.phase).toBe('playing');
     expect(run.level).toBe(level + 1);
   }
-  expect(choices).toBe(7);
-  expect(run.upgrades[0]).toHaveLength(7);
+  expect(choices).toBe(12);
+  expect(run.upgrades[0]).toHaveLength(12);
   run = ok(completeLevel(run, result));
   expect(run.phase).toBe('victory');
-  expect(run.score).toBe(8 * (300 + 500 + 750));
-  expect(run.steps).toBe(800);
+  expect(run.score).toBe(13 * (300 + 500 + 750));
+  expect(run.steps).toBe(1300);
   expect(completeLevel(run, result).ok).toBe(false);
 });
 

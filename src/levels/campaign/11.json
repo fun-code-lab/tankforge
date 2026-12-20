@@ -1,0 +1,84 @@
+{
+  "format": "tankforge-level",
+  "version": 1,
+  "name": "Still Ponds",
+  "terrain": [
+    "..............BB..BB................",
+    "..............BB..BB................",
+    "....BB......BBBBBBBBBB......BB......",
+    "....BB......BBBBBBBBBB......BB......",
+    "..WWWW....SS..........SS....WWWW....",
+    "..WWWW....SS..........SS....WWWW....",
+    "..WWWWBBSSFFFF......BBFFFFFFWWWW....",
+    "..WWWWBBSSFFFF......BBFFFFFFWWWW....",
+    "........FFFFFF..WWWW..FFFFFF........",
+    "........FFFFFF..WWWW..FFFFFF........",
+    "FFFFFF....BB....WWWW....BB....FFFFFF",
+    "FFFFFF....BB....WWWW....BB....FFFFFF",
+    "..SS..WWWW..BB....SS..BB..WWWW..SS..",
+    "..SS..WWWW..BB....SS..BB..WWWW..SS..",
+    "......WWWW..FF..FF..FFFF..WWWW......",
+    "......WWWW..FF..FF..FFFF..WWWW......",
+    "..BB........FFFFSSSSFFFF........BB..",
+    "..BB........FFFFSSSSFFFF........BB..",
+    "................BBBB................",
+    "................BBBB................"
+  ],
+  "base": {
+    "x": 16,
+    "y": 0
+  },
+  "playerSpawns": [
+    {
+      "x": 12,
+      "y": 0
+    },
+    {
+      "x": 20,
+      "y": 0
+    }
+  ],
+  "enemySpawns": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 34,
+      "y": 0
+    },
+    {
+      "x": 0,
+      "y": 18
+    },
+    {
+      "x": 34,
+      "y": 18
+    }
+  ],
+  "roster": [
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "hunter"
+  ],
+  "maxAlive": 3,
+  "spawnIntervalSteps": 420
+}

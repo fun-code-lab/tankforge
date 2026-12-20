@@ -496,3 +496,10 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Decision:** Settings gains "enemies at once" (level default or 1–8) and "spawn pace" (level default, slow, normal, fast). They override campaign levels only, from the start of the next level. Editor, library and shared levels keep their own values.
 - **Alternatives:** every game; only the initial values of new editor levels.
 - **Affects:** FR settings; the campaign difficulty ranges (DECISIONS #41) hold only for the defaults.
+
+### #56 — Campaign grows to thirteen levels
+
+- **Date:** 2026-12-20 · **Who:** user
+- **Decision:** Five levels are appended (9–13). They take only a general idea (slanted steel, canals, ponds, a walled gatehouse, a river) and are drawn from scratch; no map of another game is copied. The bot takes twelve upgrades. The last offers may hold fewer than three cards.
+- **Alternatives:** slightly altered copies of existing maps (rejected: still derivative); inserting them between the current levels (rejected: moves saved runs and golden runs).
+- **Affects:** FR-9, FR-10, FR-12.

@@ -1,0 +1,79 @@
+{
+  "format": "tankforge-level",
+  "version": 1,
+  "name": "Canals",
+  "terrain": [
+    "......WW............WW..............",
+    "......WW............WW..............",
+    "..WWWWWW..BBFFFF....WW..WWWWWWWW....",
+    "..WWWWWW..BBFFFF....WW..WWWWWWWW....",
+    "............FFFF........WW..........",
+    "............FFFF........WW..........",
+    "..WWWW..WWWWWWWWBB....WWWW..BBWWWW..",
+    "..WWWW..WWWWWWWWBB....WWWW..BBWWWW..",
+    "........WW......SS............WW....",
+    "........WW......SS............WW....",
+    "..BB....WW..FFFF..WWWWWWWWBB..WW....",
+    "..BB....WW..FFFF..WWWWWWWWBB..WW....",
+    "..WWWWWWWW..FF........SSWW..........",
+    "..WWWWWWWW..FF........SSWW..........",
+    "................BB..BB..WW....BBBB..",
+    "................BB..BB..WW....BBBB..",
+    "....WW..BBWWWWWWWW......WW....BB..BB",
+    "....WW..BBWWWWWWWW......WW....BB..BB",
+    "................FF..............BBBB",
+    "................FF..............BBBB"
+  ],
+  "base": {
+    "x": 32,
+    "y": 16
+  },
+  "playerSpawns": [
+    {
+      "x": 28,
+      "y": 14
+    },
+    {
+      "x": 30,
+      "y": 18
+    }
+  ],
+  "enemySpawns": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 0,
+      "y": 6
+    },
+    {
+      "x": 0,
+      "y": 18
+    }
+  ],
+  "roster": [
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "raider",
+    "hunter",
+    "raider"
+  ],
+  "maxAlive": 5,
+  "spawnIntervalSteps": 330
+}

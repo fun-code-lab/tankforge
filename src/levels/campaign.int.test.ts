@@ -78,9 +78,9 @@ function layout(level: Level): Grid {
 }
 
 describe('campaign', () => {
-  it('has eight levels', () => {
-    expect(CAMPAIGN).toHaveLength(8);
-    expect(new Set(CAMPAIGN.map(({ name }) => name)).size).toBe(8);
+  it('has thirteen levels', () => {
+    expect(CAMPAIGN).toHaveLength(13);
+    expect(new Set(CAMPAIGN.map(({ name }) => name)).size).toBe(13);
   });
 
   it('every level validates without errors or warnings', () => {

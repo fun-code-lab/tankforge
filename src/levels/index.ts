@@ -10,6 +10,11 @@ import level05 from './campaign/05.json';
 import level06 from './campaign/06.json';
 import level07 from './campaign/07.json';
 import level08 from './campaign/08.json';
+import level09 from './campaign/09.json';
+import level10 from './campaign/10.json';
+import level11 from './campaign/11.json';
+import level12 from './campaign/12.json';
+import level13 from './campaign/13.json';
 
 function checked(input: unknown): Level {
   const result = validateLevel(input);
@@ -27,6 +32,11 @@ export const CAMPAIGN_DOCUMENTS: readonly unknown[] = [
   level06,
   level07,
   level08,
+  level09,
+  level10,
+  level11,
+  level12,
+  level13,
 ];
 
 /** The campaign in play order (FR-9). */
@@ -42,6 +52,11 @@ export const CAMPAIGN_NAME_KEYS = [
   'campaign.level6',
   'campaign.level7',
   'campaign.level8',
+  'campaign.level9',
+  'campaign.level10',
+  'campaign.level11',
+  'campaign.level12',
+  'campaign.level13',
 ] as const satisfies readonly MessageKey[];
 
 /**

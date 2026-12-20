@@ -4,7 +4,7 @@ Version 1.0 · 2026-12-13
 
 ## 1. Overview
 
-TankForge is a free, open-source arcade tank game that runs entirely in a desktop browser and is published on GitHub Pages. One or two local players defend a base over 8 levels, choosing a stackable upgrade after each one. Players can also build their own levels and share them as a link.
+TankForge is a free, open-source arcade tank game that runs entirely in a desktop browser and is published on GitHub Pages. One or two local players defend a base over 13 levels, choosing a stackable upgrade after each one. Players can also build their own levels and share them as a link.
 
 **What makes it different:** stackable upgrades that change how shots behave, above all in co-op, where each player builds a different tank (one ricochets around corners, the other is armoured and shields the base).
 
@@ -76,9 +76,9 @@ A player fully inside forest is invisible to enemies farther than 4 cells, excep
 
 ### Run and progression
 
-**FR-9 — Campaign.** 8 hand-made levels in a fixed order, with growing difficulty and all terrain types in use by level 4. Level 1 can be won by a first-time player and teaches moving, shooting and defending the base.
+**FR-9 — Campaign.** 13 hand-made levels in a fixed order, with growing difficulty and all terrain types in use by level 4. Level 1 can be won by a first-time player and teaches moving, shooting and defending the base.
 
-**FR-10 — Upgrades.** After winning levels 1 to 7, each player picks 1 of 3 upgrades. The offer is random (seeded), contains no duplicates and leaves out upgrades already at their maximum.
+**FR-10 — Upgrades.** After winning levels 1 to 12, each player picks 1 of 3 upgrades. The offer is random (seeded), contains no duplicates and leaves out upgrades already at their maximum, so a late offer may hold fewer than 3.
 
 | Id | Max stacks | Effect per stack |
 |---|---|---|
@@ -95,7 +95,7 @@ Upgrades combine: a twin, explosive, ricocheting shot must work.
 
 **FR-11 — Score.** Raider 100, hunter 200, sniper 250; winning a level gives 500 plus 250 per remaining base hit point. The best score is kept on the device.
 
-**FR-12 — Retry and end of run.** On losing a level the players can retry it, keeping their upgrades and restoring the reserve, but the score goes back to 0; or quit to the title. Winning level 8 shows the victory screen with score, time and the upgrades of each player.
+**FR-12 — Retry and end of run.** On losing a level the players can retry it, keeping their upgrades and restoring the reserve, but the score goes back to 0; or quit to the title. Winning level 13 shows the victory screen with score, time and the upgrades of each player.
 
 **FR-13 — Autosave.** The run is saved on the device at the start of every level. "Continue" on the title screen resumes at the start of that level. The save is removed on victory or when a new run starts. There is no mid-level save.
 
@@ -229,7 +229,7 @@ src/
   editor/               model/ (pure)   view/ (DOM + Phaser)
   platform/             storage.ts  settings.ts
   i18n/                 index.ts  en.ts  es.ts
-  levels/               campaign/01.json … 08.json   index.ts
+  levels/               campaign/01.json … 13.json   index.ts
   app/                  config.ts (product name, repository URL)  session.ts  e2e-hook.ts
   main.ts
 tests/support/          builders, test levels, bot

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './support/page';
 import type { Page } from '@playwright/test';
 
-const LEVELS = 8;
+const LEVELS = 13;
 
 async function open(page: Page): Promise<void> {
   await page.goto('./');

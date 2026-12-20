@@ -35,7 +35,7 @@ src/ui        HTML screens and the HUD
 src/platform  localStorage (only here), the level library
 src/app       the App that wires it all, the game session, the E2E hook
 src/i18n      en.ts and es.ts
-src/levels    the eight campaign levels
+src/levels    the thirteen campaign levels
 ```
 
 - **`src/core` has no Phaser, DOM, storage, `Math.random`, `Date`, timers or trigonometry.** The same level, players, seed and inputs give the same world on every step, in Node, Chromium and Firefox. Lint and `tests/layering.test.ts` enforce it; never relax those rules.
@@ -59,6 +59,6 @@ A campaign level is a JSON file in the [level format](docs/level-format.md).
 2. Save it as `src/levels/campaign/NN.json` import it in `src/levels/index.ts` and add it to `CAMPAIGN_DOCUMENTS` and its name key to `CAMPAIGN_NAME_KEYS`.
 3. Add its name for both languages (`campaign.levelN` in `src/i18n/en.ts` and `es.ts`).
 4. `npm run sim:campaign -- --level N` shows how often a bot wins it; compare with the neighbouring levels.
-5. Run `src/levels/campaign.int.test.ts` (every level must validate, have two routes and look different from the others) and the full suite. The campaign length is fixed at eight levels in `src/core/balance.ts`, so a longer campaign also needs the run, the upgrade offers and the tests to follow.
+5. Run `src/levels/campaign.int.test.ts` (every level must validate, have two routes and look different from the others) and the full suite. The campaign length is fixed at thirteen levels in `src/core/balance.ts`, so a longer campaign also needs the run, the upgrade offers and the tests to follow.
 
 A level for yourself or a friend needs no code: build it in the editor, save it in My levels and share the link.

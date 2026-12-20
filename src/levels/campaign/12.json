@@ -1,0 +1,86 @@
+{
+  "format": "tankforge-level",
+  "version": 1,
+  "name": "Gatehouse",
+  "terrain": [
+    "........SS..........................",
+    "........SS..........................",
+    "SSSS....SS............SS..SS........",
+    "SSSS....SS............SS..SS........",
+    "..SS..........FF..........SS........",
+    "..SS..........FF..........SS........",
+    "..SSSSBBSS..SSSSSS........SSSSBBSSSS",
+    "..SSSSBBSS..SSSSSS........SSSSBBSSSS",
+    "FF......SS......BB..SS..............",
+    "FF......SS......BB..SS..............",
+    "SSSSSS..SSBBBBSSSSFFSS....SSSS......",
+    "SSSSSS..SSBBBBSSSSFFSS....SSSS......",
+    "....FF............FF........SS......",
+    "....FF............FF........SS......",
+    "BBBB......SSBBSS..SSSSBBSS..SS......",
+    "BBBB......SSBBSS..SSSSBBSS..SS......",
+    "..BBBB........SS............FF......",
+    "..BBBB........SS............FF......",
+    "..BB..........BB..........SSSS......",
+    "..BB..........BB..........SSSS......"
+  ],
+  "base": {
+    "x": 0,
+    "y": 18
+  },
+  "playerSpawns": [
+    {
+      "x": 0,
+      "y": 16
+    },
+    {
+      "x": 4,
+      "y": 18
+    }
+  ],
+  "enemySpawns": [
+    {
+      "x": 20,
+      "y": 0
+    },
+    {
+      "x": 34,
+      "y": 0
+    },
+    {
+      "x": 34,
+      "y": 8
+    },
+    {
+      "x": 34,
+      "y": 18
+    }
+  ],
+  "roster": [
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "hunter",
+    "sniper",
+    "hunter",
+    "sniper",
+    "hunter"
+  ],
+  "maxAlive": 5,
+  "spawnIntervalSteps": 390
+}

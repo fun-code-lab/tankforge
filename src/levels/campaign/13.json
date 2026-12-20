@@ -1,0 +1,79 @@
+{
+  "format": "tankforge-level",
+  "version": 1,
+  "name": "River Bend",
+  "terrain": [
+    "............BB......SS..BB....SS....",
+    "............BB......SS..BB....SS....",
+    "....SSWW..SSBB..BB......BB....FFFF..",
+    "....SSWW..SSBB..BB......BB....FFFF..",
+    "SS..SSWWSS......BB............FFFF..",
+    "SS..SSWWSS......BB............FFFF..",
+    "......WWWWWW....BB..........SSBBBB..",
+    "......WWWWWW....BB..........SSBBBB..",
+    "..SS........WWWWWWWWWWWW..SSBB......",
+    "..SS........WWWWWWWWWWWW..SSBB......",
+    "....BBBBBB....FF......WW......BBBBBB",
+    "....BBBBBB....FF......WW......BBBBBB",
+    "................FFFF..WW..BB..BB..BB",
+    "................FFFF..WW..BB..BB..BB",
+    "BBBB..SSBB....FFFFFF....BB....BBBB..",
+    "BBBB..SSBB....FFFFFF....BB....BBBB..",
+    "......BBFFFF........................",
+    "......BBFFFF........................",
+    "........FFFF....BB....WW............",
+    "........FFFF....BB....WW............"
+  ],
+  "base": {
+    "x": 32,
+    "y": 12
+  },
+  "playerSpawns": [
+    {
+      "x": 32,
+      "y": 8
+    },
+    {
+      "x": 28,
+      "y": 16
+    }
+  ],
+  "enemySpawns": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 0,
+      "y": 12
+    },
+    {
+      "x": 4,
+      "y": 16
+    }
+  ],
+  "roster": [
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "raider",
+    "hunter",
+    "raider",
+    "raider",
+    "raider",
+    "raider"
+  ],
+  "maxAlive": 2,
+  "spawnIntervalSteps": 330
+}

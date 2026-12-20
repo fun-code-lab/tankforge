@@ -1,0 +1,83 @@
+{
+  "format": "tankforge-level",
+  "version": 1,
+  "name": "Slant Works",
+  "terrain": [
+    "..........SS................SS......",
+    "..........SS................SS......",
+    "............SS........FFFFFF..SS....",
+    "............SS........FFFFFF..SS....",
+    "BBBBSSSS......SS....FFFFFF..........",
+    "BBBBSSSS......SS....FFFFFF..........",
+    "..BB............FFFFFFFF....SS......",
+    "..BB............FFFFFFFF....SS......",
+    "..BB..........FFFFFFSS........SS....",
+    "..BB..........FFFFFFSS........SS....",
+    "BBBB........FFFFFF....SS........BB..",
+    "BBBB........FFFFFF....SS........BB..",
+    "............FFFF........SS..........",
+    "............FFFF........SS..........",
+    "..BBBB....FFFF......SS....SS........",
+    "..BBBB....FFFF......SS....SS........",
+    "......SSSS......SS..................",
+    "......SSSS......SS..................",
+    "................SS..........BB......",
+    "................SS..........BB......"
+  ],
+  "base": {
+    "x": 0,
+    "y": 8
+  },
+  "playerSpawns": [
+    {
+      "x": 8,
+      "y": 8
+    },
+    {
+      "x": 8,
+      "y": 14
+    }
+  ],
+  "enemySpawns": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 34,
+      "y": 10
+    },
+    {
+      "x": 0,
+      "y": 18
+    },
+    {
+      "x": 34,
+      "y": 18
+    }
+  ],
+  "roster": [
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "raider",
+    "hunter",
+    "raider"
+  ],
+  "maxAlive": 3,
+  "spawnIntervalSteps": 420
+}
