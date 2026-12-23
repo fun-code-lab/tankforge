@@ -64,13 +64,14 @@ A projectile impact on bricks clears a strip 2 cells wide and 1 cell deep (§6.5
 
 **FR-7 — Enemy spawning.** Enemies enter in roster order, cycling through the enemy spawn points, at the level's interval, while fewer than `maxAlive` are alive (+1 with two players). A spawn is announced for 1 s before the tank appears. An occupied spawn point delays the spawn; it is never skipped.
 
-**FR-8 — Enemies.** Three types with clearly different behaviour and silhouettes:
+**FR-8 — Enemies.** Four types with clearly different behaviour and silhouettes:
 
 | Type | Behaviour | Player's counter-play |
 |---|---|---|
 | Raider | Goes for the base by the cheapest route, shooting through bricks | Intercept it, protect the walls |
 | Hunter | Chases the nearest visible player; attacks the base when it sees none | Hide in forest, ambush it |
 | Sniper | Keeps its distance, looks for a clear line, shows an aiming line for 0.75 s, then fires a fast shot | Break the line of fire or get close |
+| Runner | Races for the base (faster than a player), ignoring players unless one blocks it. Not used in the campaign | Stand in its way; one hit kills it |
 
 A player fully inside forest is invisible to enemies farther than 4 cells, except for 1 s after firing.
 

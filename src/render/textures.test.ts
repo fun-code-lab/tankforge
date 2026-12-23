@@ -43,6 +43,7 @@ test('defines a texture key for every entity and terrain', () => {
     'tank.raider',
     'tank.hunter',
     'tank.sniper',
+    'tank.runner',
   ]);
 
   const baseKeys = Array.from({ length: BASE_HP + 1 }, (_, hp) =>

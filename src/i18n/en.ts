@@ -99,6 +99,8 @@ export const en = {
   'enemy.sniper': 'Sniper',
   'enemy.sniperInfo':
     'Keeps its distance and shows an aiming line before a fast shot.',
+  'enemy.runner': 'Runner',
+  'enemy.runnerInfo': 'Very fast and fragile. It races to your base.',
   'upgrade.heading': 'Level {n} cleared',
   'upgrade.score': 'Score: {score}',
   'upgrade.hint':
@@ -237,6 +239,7 @@ export const en = {
   'editor.panel.raider': 'Raiders',
   'editor.panel.hunter': 'Hunters',
   'editor.panel.sniper': 'Snipers',
+  'editor.panel.runner': 'Runners',
   'editor.panel.total': 'Total: {n} of 40 (each type 0 to 20)',
   'editor.panel.maxAlive': 'Most alive at once (1 to 8)',
   'editor.panel.pace': 'Spawn pace',
@@ -316,7 +319,7 @@ export const en = {
   'shared.heading': 'Shared level',
   'shared.name': 'Level name: {name}',
   'shared.enemies':
-    'Enemies: {raider} raider(s), {hunter} hunter(s), {sniper} sniper(s). Up to {max} at once.',
+    'Enemies: {raider} raider(s), {hunter} hunter(s), {sniper} sniper(s), {runner} runner(s). Up to {max} at once.',
   'shared.notice':
     'Someone shared this level with you. Nothing is saved unless you edit a copy and save it.',
   'shared.warnings': 'This level has {n} warning(s): it may be unfair.',

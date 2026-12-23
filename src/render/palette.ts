@@ -15,6 +15,7 @@ export const PALETTE = {
   raider: 0xd24a3c,
   hunter: 0xd98a2b,
   sniper: 0x8e5bc4,
+  runner: 0xe262ac,
   track: 0x2a2f33,
   outline: 0x14181b,
   stripe: 0xf4f1d0,

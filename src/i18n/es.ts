@@ -103,6 +103,8 @@ export const es: Record<MessageKey, string> = {
   'enemy.sniper': 'Francotirador',
   'enemy.sniperInfo':
     'Guarda la distancia y muestra una línea de puntería antes de un disparo rápido.',
+  'enemy.runner': 'Corredor',
+  'enemy.runnerInfo': 'Muy rápido y frágil. Corre hacia tu base.',
   'upgrade.heading': 'Nivel {n} superado',
   'upgrade.score': 'Puntuación: {score}',
   'upgrade.hint':
@@ -244,6 +246,7 @@ export const es: Record<MessageKey, string> = {
   'editor.panel.raider': 'Asaltantes',
   'editor.panel.hunter': 'Cazadores',
   'editor.panel.sniper': 'Francotiradores',
+  'editor.panel.runner': 'Corredores',
   'editor.panel.total': 'Total: {n} de 40 (cada tipo de 0 a 20)',
   'editor.panel.maxAlive': 'Máximo vivos a la vez (1 a 8)',
   'editor.panel.pace': 'Ritmo de aparición',
@@ -326,7 +329,7 @@ export const es: Record<MessageKey, string> = {
   'shared.heading': 'Nivel compartido',
   'shared.name': 'Nombre del nivel: {name}',
   'shared.enemies':
-    'Enemigos: {raider} merodeador(es), {hunter} cazador(es), {sniper} francotirador(es). Hasta {max} a la vez.',
+    'Enemigos: {raider} merodeador(es), {hunter} cazador(es), {sniper} francotirador(es), {runner} corredor(es). Hasta {max} a la vez.',
   'shared.notice':
     'Alguien ha compartido este nivel contigo. No se guarda nada salvo que edites una copia y la guardes.',
   'shared.warnings': 'Este nivel tiene {n} aviso(s): puede ser injusto.',

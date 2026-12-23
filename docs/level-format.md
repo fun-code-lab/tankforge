@@ -79,7 +79,7 @@ A TankForge level is one JSON document. The campaign levels in `src/levels/campa
 | `base` | cell | The player's base. |
 | `playerSpawns` | 2 cells | Where player 1 and player 2 start. |
 | `enemySpawns` | 1 to 6 cells | Where enemies appear. They take turns. |
-| `roster` | list | The enemies of the level, in the order they appear: `"raider"`, `"hunter"` or `"sniper"`. At least 1 and at most 40. |
+| `roster` | list | The enemies of the level, in the order they appear: `"raider"`, `"hunter"`, `"sniper"` or `"runner"`. At least 1 and at most 40. |
 | `maxAlive` | integer | 1 to 8 enemies on the field at once. |
 | `spawnIntervalSteps` | integer | 30 to 600 simulation steps between enemies (60 steps are one second). The editor offers slow 240, normal 150 and fast 75. |
 

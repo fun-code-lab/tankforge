@@ -503,3 +503,10 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Decision:** Five levels are appended (9–13). They take only a general idea (slanted steel, canals, ponds, a walled gatehouse, a river) and are drawn from scratch; no map of another game is copied. The bot takes twelve upgrades. The last offers may hold fewer than three cards.
 - **Alternatives:** slightly altered copies of existing maps (rejected: still derivative); inserting them between the current levels (rejected: moves saved runs and golden runs).
 - **Affects:** FR-9, FR-10, FR-12.
+
+### #57 — A fourth enemy, the runner, in the editor only
+
+- **Date:** 2026-12-23 · **Who:** user
+- **Decision:** New enemy type `runner`: speed 3, 1 hit point, 200 points, goes for the base and shoots players only to get free. It can be placed in editor and shared levels; no campaign level uses it yet. The level format stays version 1.
+- **Alternatives:** add it to the campaign at once (deferred until it has been playtested).
+- **Affects:** FR-8, FR-22.

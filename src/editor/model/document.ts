@@ -13,7 +13,12 @@ export type Tile = '.' | 'B' | 'S' | 'W' | 'F';
 
 export type Pace = keyof typeof EDITOR_PACE_STEPS;
 
-export const ENEMY_KINDS: readonly EnemyKind[] = ['raider', 'hunter', 'sniper'];
+export const ENEMY_KINDS: readonly EnemyKind[] = [
+  'raider',
+  'hunter',
+  'sniper',
+  'runner',
+];
 export const MIN_ENEMY_SPAWNS = 1;
 export const MAX_ENEMY_SPAWNS = 6;
 export const MAX_PER_KIND = 20;
@@ -105,7 +110,7 @@ export function spreadRoster(counts: EnemyCounts): EnemyKind[] {
 }
 
 export function enemyCounts(document: EditorDocument): EnemyCounts {
-  const counts = { raider: 0, hunter: 0, sniper: 0 };
+  const counts = { raider: 0, hunter: 0, sniper: 0, runner: 0 };
   for (const kind of document.roster) counts[kind] += 1;
   return counts;
 }
@@ -122,6 +127,7 @@ export function emptyDocument(name: string): EditorDocument {
       raider: DEFAULT_ROSTER_SIZE,
       hunter: 0,
       sniper: 0,
+      runner: 0,
     }),
     maxAlive: DEFAULT_MAX_ALIVE,
     spawnIntervalSteps: EDITOR_PACE_STEPS.normal,

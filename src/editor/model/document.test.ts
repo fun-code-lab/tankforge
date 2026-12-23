@@ -188,7 +188,7 @@ test('adds and removes enemy spawns with the enemy tool', () => {
 });
 
 test('spreads enemy types evenly and deterministically', () => {
-  expect(spreadRoster({ raider: 4, hunter: 2, sniper: 0 })).toEqual([
+  expect(spreadRoster({ raider: 4, hunter: 2, sniper: 0, runner: 0 })).toEqual([
     'raider',
     'hunter',
     'raider',
@@ -196,11 +196,13 @@ test('spreads enemy types evenly and deterministically', () => {
     'hunter',
     'raider',
   ]);
-  const counts = { raider: 7, hunter: 5, sniper: 3 };
+  const counts = { raider: 7, hunter: 5, sniper: 3, runner: 0 };
   const order = spreadRoster(counts);
   expect(order).toHaveLength(15);
   expect(spreadRoster({ ...counts })).toEqual(order);
-  expect(spreadRoster({ sniper: 3, hunter: 5, raider: 7 })).toEqual(order);
+  expect(spreadRoster({ sniper: 3, hunter: 5, raider: 7, runner: 0 })).toEqual(
+    order,
+  );
   // No kind is bunched: the first third holds at least one of each.
   expect(new Set(order.slice(0, 5))).toEqual(
     new Set(['raider', 'hunter', 'sniper']),
@@ -209,9 +211,14 @@ test('spreads enemy types evenly and deterministically', () => {
   let document = emptyDocument('Draft');
   document = setEnemyCount(document, 'hunter', 3);
   document = setEnemyCount(document, 'sniper', 2);
-  expect(enemyCounts(document)).toEqual({ raider: 6, hunter: 3, sniper: 2 });
+  expect(enemyCounts(document)).toEqual({
+    raider: 6,
+    hunter: 3,
+    sniper: 2,
+    runner: 0,
+  });
   expect(document.roster).toEqual(
-    spreadRoster({ raider: 6, hunter: 3, sniper: 2 }),
+    spreadRoster({ raider: 6, hunter: 3, sniper: 2, runner: 0 }),
   );
 });
 

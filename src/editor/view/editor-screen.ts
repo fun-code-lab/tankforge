@@ -75,7 +75,7 @@ export interface EditorSnapshot {
   base: Cell | null;
   playerSpawns: (Cell | null)[];
   enemySpawns: Cell[];
-  enemies: { raider: number; hunter: number; sniper: number };
+  enemies: Record<'raider' | 'hunter' | 'sniper' | 'runner', number>;
   maxAlive: number;
   spawnIntervalSteps: number;
   /** The settings panel is open. */

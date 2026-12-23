@@ -18,7 +18,7 @@ import type { Store, WriteResult } from './storage';
 const MAX_ID_LENGTH = 12;
 const MIN_INTERVAL = 30;
 const MAX_INTERVAL = 600;
-const ENEMY_KINDS: readonly string[] = ['raider', 'hunter', 'sniper'];
+const ENEMY_KINDS: readonly string[] = ['raider', 'hunter', 'sniper', 'runner'];
 
 /** A saved level. `draft` means it has problems and cannot be played yet. */
 export interface LibraryEntry {

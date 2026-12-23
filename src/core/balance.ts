@@ -58,6 +58,13 @@ export const TANK_STATS = {
     cooldown: 120,
     liveVolleys: 1,
   },
+  runner: {
+    speed: 3,
+    hp: 1,
+    projectileSpeed: 6,
+    cooldown: 120,
+    liveVolleys: 1,
+  },
 } as const satisfies Record<
   'player' | EnemyKind,
   {
@@ -116,6 +123,7 @@ export const KILL_POINTS: Readonly<Record<EnemyKind, number>> = {
   raider: 100,
   hunter: 200,
   sniper: 250,
+  runner: 200,
 };
 /** How long the level intro holds the game, unless a player presses fire. */
 export const LEVEL_INTRO_MS = 3500;

@@ -100,7 +100,10 @@ function readRow(row: unknown): string | undefined {
 }
 
 function readEnemy(kind: unknown): EnemyKind | undefined {
-  return kind === 'raider' || kind === 'hunter' || kind === 'sniper'
+  return kind === 'raider' ||
+    kind === 'hunter' ||
+    kind === 'sniper' ||
+    kind === 'runner'
     ? kind
     : undefined;
 }
@@ -200,7 +203,7 @@ function validate(input: unknown, problems: Problem[]): LevelValidation {
   const roster = readList(rosterInput, 0, 40, readEnemy, problems).filter(
     (kind) => kind !== undefined,
   );
-  const counts = { raider: 0, hunter: 0, sniper: 0 };
+  const counts = { raider: 0, hunter: 0, sniper: 0, runner: 0 };
   for (const kind of roster) counts[kind] += 1;
   for (const count of Object.values(counts)) {
     if (count > 20) problems.push({ ...SCHEMA });

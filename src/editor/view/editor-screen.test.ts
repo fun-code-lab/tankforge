@@ -435,7 +435,12 @@ describe('editor screen', () => {
     pace.value = 'fast';
     pace.dispatchEvent(new Event('change', { bubbles: true }));
     const state = screen.snapshot();
-    expect(state.enemies).toEqual({ raider: 6, hunter: 4, sniper: 0 });
+    expect(state.enemies).toEqual({
+      raider: 6,
+      hunter: 4,
+      sniper: 0,
+      runner: 0,
+    });
     expect(state.maxAlive).toBe(8);
     expect(state.spawnIntervalSteps).toBe(75);
     // A value that was clamped is shown as it was kept once the field is left.

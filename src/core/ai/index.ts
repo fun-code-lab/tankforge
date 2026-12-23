@@ -6,6 +6,7 @@ import type { BrainMemory, EnemyTank, TankCommand } from '../sim/world';
 import { hunter } from './hunter';
 import { directions } from './navigation';
 import { raider } from './raider';
+import { runner } from './runner';
 import { sniper } from './sniper';
 import type { AiView } from './view';
 
@@ -15,7 +16,7 @@ type Brain = (
   rng: Rng,
   memory: BrainMemory,
 ) => TankCommand;
-const brains: Record<EnemyKind, Brain> = { raider, hunter, sniper };
+const brains: Record<EnemyKind, Brain> = { raider, hunter, sniper, runner };
 
 /** Escape moves fire at what is ahead; a sniper never fires a fast shot it has not announced. */
 function escapeFire(self: EnemyTank, view: AiView, move: Direction): boolean {

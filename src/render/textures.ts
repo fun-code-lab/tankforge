@@ -75,6 +75,8 @@ function paintTank(
     barrelTop: number;
     squareTurret?: boolean;
     pointedNose?: boolean;
+    /** An arrowhead hull instead of a box. */
+    wedge?: boolean;
   },
 ): void {
   const mid = BODY / 2;
@@ -83,12 +85,14 @@ function paintTank(
   g.fillRect(hullInset - 2, 4, trackWidth, BODY - 8);
   g.fillRect(BODY - hullInset + 2 - trackWidth, 4, trackWidth, BODY - 8);
   g.fillStyle(color);
-  g.fillRect(
-    hullInset + trackWidth - 2,
-    10,
-    BODY - 2 * (hullInset + trackWidth - 2),
-    BODY - 16,
-  );
+  if (options.wedge) g.fillTriangle(mid, 2, BODY - 8, BODY - 6, 8, BODY - 6);
+  else
+    g.fillRect(
+      hullInset + trackWidth - 2,
+      10,
+      BODY - 2 * (hullInset + trackWidth - 2),
+      BODY - 16,
+    );
   if (options.pointedNose) {
     g.fillTriangle(
       hullInset + trackWidth - 2,
@@ -274,6 +278,22 @@ const PAINTERS: Readonly<Record<TextureKey, Painter>> = {
         barrelWidth: 4,
         barrelTop: 0,
         pointedNose: true,
+      });
+    },
+  },
+  // Runner: arrowhead hull, thin tracks and a stub of a barrel.
+  'tank.runner': {
+    width: BODY,
+    height: BODY,
+    paint: (g) => {
+      paintTank(g, {
+        color: PALETTE.runner,
+        hullInset: 10,
+        trackWidth: 5,
+        turretRadius: 5,
+        barrelWidth: 4,
+        barrelTop: 14,
+        wedge: true,
       });
     },
   },

@@ -20,6 +20,7 @@ export const TEXTURE_KEYS = [
   'tank.raider',
   'tank.hunter',
   'tank.sniper',
+  'tank.runner',
   'projectile.player',
   'projectile.enemy',
   'marker.spawn',

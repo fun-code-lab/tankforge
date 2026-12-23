@@ -4,7 +4,7 @@ export const FIELD_WIDTH = 36;
 export const FIELD_HEIGHT = 20;
 export const FOOTPRINT_SIZE = 2;
 
-export type EnemyKind = 'raider' | 'hunter' | 'sniper';
+export type EnemyKind = 'raider' | 'hunter' | 'sniper' | 'runner';
 
 export interface Level {
   format: 'tankforge-level';

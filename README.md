@@ -8,10 +8,10 @@ The interface is in English and Spanish. The first visit uses your browser langu
 
 Destroy every enemy tank before they destroy your base, and do not run out of spare tanks. A level is lost when the base falls or when no player is alive and the shared reserve of spare tanks is empty.
 
-- **Enemies.** Raiders go for the base, hunters chase you (hide in forest to lose them), and snipers keep their distance and show an aiming line before they fire a fast shot.
+- **Enemies.** Raiders go for the base, hunters chase you (hide in forest to lose them), and snipers keep their distance and show an aiming line before they fire a fast shot. The level editor also offers runners, very fast and fragile tanks that race for your base.
 - **Terrain.** Bricks break when shot; steel does not. Water stops tanks but not shots. Forest hides a tank from enemies that are far away.
 - **Upgrades.** After levels 1 to 12 each player picks one of three upgrades: ricochet, twin shot, piercing, explosive shells, rapid fire, engine, armor and shield. They stack and combine.
-- **Score.** Raider 100, hunter 200, sniper 250, plus 500 and 250 per remaining base hit point for winning a level. The best score is kept on the device.
+- **Score.** Raider 100, hunter 200, sniper 250, runner 200, plus 500 and 250 per remaining base hit point for winning a level. The best score is kept on the device.
 - **Saving.** The run is saved at the start of every level. Choose Continue on the title screen to resume there.
 - **Two players.** On the title screen press left or right on Start to switch between one and two players. Each player presses fire on the device they want to use. Players do not hurt each other.
 
