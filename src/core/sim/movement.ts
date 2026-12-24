@@ -41,7 +41,9 @@ function clearance(
         ? lane * FIELD_WIDTH + cell
         : cell * FIELD_WIDTH + lane;
       const tile = world.terrain[index];
-      if (tile !== Terrain.empty && tile !== Terrain.forest) {
+      // A butcher drives through brick, crushing it afterwards (see `crushBricks`).
+      const crushed = tank.kind === 'butcher' && tile === Terrain.brick;
+      if (tile !== Terrain.empty && tile !== Terrain.forest && !crushed) {
         free = Math.min(free, gap(cellToPixel(cell), CELL_SIZE));
       }
     }

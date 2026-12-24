@@ -26,6 +26,35 @@ export const SNIPER_RETREAT_MOVES = 6;
 export const SNIPER_EVALUATE_STEPS = 30;
 /** A cornered sniper fires without aiming, at the normal enemy projectile speed. */
 export const SNIPER_QUICK_SHOT_SPEED = 6;
+/** Rivals alive at once, whatever the level allows. */
+export const RIVAL_MAX_ALIVE = 2;
+/** A butcher's charge: its speed, the warning before it, and the rest after it. */
+export const BUTCHER_CHARGE_SPEED = 4;
+export const BUTCHER_WINDUP_STEPS = 30;
+export const BUTCHER_REST_STEPS = 180;
+/** A charge that ends against a wall leaves the butcher stunned (1.5 s). */
+export const BUTCHER_STUN_STEPS = 90;
+/** At this many hit points or fewer it walks faster and warns for less time. */
+export const BUTCHER_FURY_HP = 1;
+export const BUTCHER_FURY_SPEED = 2.25;
+export const BUTCHER_FURY_WINDUP_STEPS = 18;
+/** At most this many of a kind are alive at once; the next one waits. */
+export const BUTCHER_MAX_ALIVE = 1;
+/** A rival notices a shot, or a line of fire, this late (0.1 s). */
+export const RIVAL_REACTION_STEPS = 6;
+/** Shots farther than this (pixels) are not worth dodging yet. */
+export const RIVAL_DODGE_RANGE = 448;
+/** A rival thinks its plan over at most this often. */
+export const RIVAL_REPLAN_STEPS = 45;
+/** A player this near the base (cells) is worth hunting. */
+export const RIVAL_AMBUSH_REACH = 10;
+/** How far a rival walks to a forest ambush, how long it waits and how long until the next. */
+export const RIVAL_AMBUSH_WALK = 8;
+export const RIVAL_AMBUSH_STEPS = 180;
+export const RIVAL_AMBUSH_REST_STEPS = 420;
+/** After this many standing shots a rival drops the duel and keeps to the base for a while. */
+export const RIVAL_PATIENCE = 6;
+export const RIVAL_SULK_STEPS = 300;
 export const ESCAPE_MIN_STEPS = 30;
 export const ESCAPE_MAX_STEPS = 60;
 export const ENEMY_SPAWN_WARNING_STEPS = STEPS_PER_SECOND;
@@ -63,6 +92,21 @@ export const TANK_STATS = {
     hp: 1,
     projectileSpeed: 6,
     cooldown: 120,
+    liveVolleys: 1,
+  },
+  // The same figures as a player without upgrades.
+  rival: {
+    speed: 2.5,
+    hp: 1,
+    projectileSpeed: 8,
+    cooldown: 24,
+    liveVolleys: 2,
+  },
+  butcher: {
+    speed: 1.75,
+    hp: 4,
+    projectileSpeed: 6,
+    cooldown: 90,
     liveVolleys: 1,
   },
 } as const satisfies Record<
@@ -124,6 +168,8 @@ export const KILL_POINTS: Readonly<Record<EnemyKind, number>> = {
   hunter: 200,
   sniper: 250,
   runner: 200,
+  rival: 500,
+  butcher: 600,
 };
 /** How long the level intro holds the game, unless a player presses fire. */
 export const LEVEL_INTRO_MS = 3500;

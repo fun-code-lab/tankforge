@@ -64,7 +64,7 @@ A projectile impact on bricks clears a strip 2 cells wide and 1 cell deep (§6.5
 
 **FR-7 — Enemy spawning.** Enemies enter in roster order, cycling through the enemy spawn points, at the level's interval, while fewer than `maxAlive` are alive (+1 with two players). A spawn is announced for 1 s before the tank appears. An occupied spawn point delays the spawn; it is never skipped.
 
-**FR-8 — Enemies.** Four types with clearly different behaviour and silhouettes:
+**FR-8 — Enemies.** Six types with clearly different behaviour and silhouettes:
 
 | Type | Behaviour | Player's counter-play |
 |---|---|---|
@@ -72,6 +72,8 @@ A projectile impact on bricks clears a strip 2 cells wide and 1 cell deep (§6.5
 | Hunter | Chases the nearest visible player; attacks the base when it sees none | Hide in forest, ambush it |
 | Sniper | Keeps its distance, looks for a clear line, shows an aiming line for 0.75 s, then fires a fast shot | Break the line of fire or get close |
 | Runner | Races for the base (faster than a player), ignoring players unless one blocks it. Not used in the campaign | Stand in its way; one hit kills it |
+| Rival | A player's figures, driven like a person: dodges, leads its aim, avoids your sights when it cannot shoot, ambushes from forest, picks player or base. At most two alive at once. Not used in the campaign | Surprise it, attack while it waits |
+| Butcher | Slow, 4 hit points. Crushes brick. Warns, then charges in a straight line and runs a player over; walks faster on its last hit point. One alive at once. Not used in the campaign | Step aside so it hits steel, water, the base or the border and is stunned |
 
 A player fully inside forest is invisible to enemies farther than 4 cells, except for 1 s after firing.
 

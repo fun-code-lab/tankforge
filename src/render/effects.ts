@@ -136,6 +136,13 @@ export const EFFECT_TABLE: EffectTable = {
   sniperAiming: (effects, event) => {
     effects.ring(event.x, event.y, PALETTE.sniper, 36);
   },
+  chargeStarted: (effects, event) => {
+    effects.ring(event.x, event.y, PALETTE.butcherEye, 48);
+  },
+  chargeCrashed: (effects, event) => {
+    effects.sparks(event.x, event.y, PALETTE.butcherEye, 10);
+    effects.shake(4);
+  },
   baseDamaged: (effects, event) => {
     const x = event.x + BASE_HALF;
     const y = event.y + BASE_HALF;

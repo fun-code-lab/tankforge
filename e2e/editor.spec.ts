@@ -535,6 +535,8 @@ test('edits enemy counts with the keyboard', async ({ page }) => {
     hunter: 3,
     sniper: 0,
     runner: 0,
+    rival: 0,
+    butcher: 0,
   });
   await page.keyboard.press('ArrowDown');
   expect((await editorState(page)).enemies.hunter).toBe(2);

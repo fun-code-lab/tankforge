@@ -440,6 +440,8 @@ describe('editor screen', () => {
       hunter: 4,
       sniper: 0,
       runner: 0,
+      rival: 0,
+      butcher: 0,
     });
     expect(state.maxAlive).toBe(8);
     expect(state.spawnIntervalSteps).toBe(75);

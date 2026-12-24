@@ -16,6 +16,8 @@ const KIND_TEXT = {
   hunter: ['enemy.hunter', 'enemy.hunterInfo'],
   sniper: ['enemy.sniper', 'enemy.sniperInfo'],
   runner: ['enemy.runner', 'enemy.runnerInfo'],
+  rival: ['enemy.rival', 'enemy.rivalInfo'],
+  butcher: ['enemy.butcher', 'enemy.butcherInfo'],
 } as const;
 
 /**

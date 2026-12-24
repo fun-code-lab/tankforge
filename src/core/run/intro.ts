@@ -1,6 +1,13 @@
 import type { EnemyKind } from '../level/types';
 
-const KINDS: readonly EnemyKind[] = ['raider', 'hunter', 'sniper', 'runner'];
+const KINDS: readonly EnemyKind[] = [
+  'raider',
+  'hunter',
+  'sniper',
+  'runner',
+  'rival',
+  'butcher',
+];
 
 /** Enemy types that appear in `levels[index]` and in no earlier level. */
 export function newEnemyKinds(

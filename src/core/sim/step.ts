@@ -3,6 +3,7 @@ import { refreshNavigation } from '../ai/navigation';
 import { AiView } from '../ai/view';
 import { DIRECTION_VECTORS, cellToPixel } from '../geometry';
 import { FOOTPRINT_SIZE } from '../level/types';
+import { crushBricks, resolveCharge } from './butcher';
 import type { SimEvent } from './events';
 import { moveTank } from './movement';
 import { fireTank, moveProjectiles } from './projectiles';
@@ -56,6 +57,13 @@ export function step(
   for (const tank of ordered) {
     if (tank.kind === 'player' || tank.hp <= 0) continue;
     tank.command = enemyCommand(tank, view);
+    if (tank.memory?.charge?.since === world.stepCount)
+      events.push({
+        type: 'chargeStarted',
+        tankId: tank.id,
+        x: tank.x + TANK_SIZE / 2,
+        y: tank.y + TANK_SIZE / 2,
+      });
     const aim = tank.memory?.aim;
     if (aim?.since === world.stepCount) {
       const vector = DIRECTION_VECTORS[aim.direction];
@@ -77,6 +85,10 @@ export function step(
     if (command?.move) moveTank(world, tank, command.move);
     else if (tank.kind !== 'player' && tank.command.face)
       tank.facing = tank.command.face;
+    if (tank.kind === 'butcher') {
+      crushBricks(world, tank, events);
+      resolveCharge(world, tank, events);
+    }
     if (command?.fire) firing.push(tank);
   }
   for (const tank of firing) fireTank(world, tank, events);

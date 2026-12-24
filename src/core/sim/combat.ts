@@ -84,15 +84,19 @@ export function resolveImpact(
         shot.hitTankIds.includes(tank.id)
       )
         return;
-      damageTank(tank, shot, events);
+      shot.hitTankIds.push(tank.id);
+      damageTank(tank, shot.ownerId, events);
       return 'tank';
     }
   }
 }
 
 /** Invulnerability first, then the shield, then hit points. */
-function damageTank(tank: Tank, shot: Projectile, events: SimEvent[]): void {
-  shot.hitTankIds.push(tank.id);
+export function damageTank(
+  tank: Tank,
+  ownerId: number,
+  events: SimEvent[],
+): void {
   if (tank.invulnerabilityLeft > 0) return;
   if (tank.kind === 'player' && tank.shieldReady) {
     tank.shieldReady = false;
@@ -110,7 +114,7 @@ function damageTank(tank: Tank, shot: Projectile, events: SimEvent[]): void {
     x: tank.x,
     y: tank.y,
     tankId: tank.id,
-    ownerId: shot.ownerId,
+    ownerId,
   };
   events.push({ type: 'tankDamaged', ...hit });
   if (tank.hp === 0) events.push({ type: 'tankDestroyed', ...hit });
@@ -179,7 +183,9 @@ export function explode(
     // The point of the hitbox nearest to the centre of the blast.
     const nearX = Math.min(Math.max(x, tank.x), tank.x + TANK_SIZE);
     const nearY = Math.min(Math.max(y, tank.y), tank.y + TANK_SIZE);
-    if (squared(nearX - x) + squared(nearY - y) <= reach)
-      damageTank(tank, shot, events);
+    if (squared(nearX - x) + squared(nearY - y) <= reach) {
+      shot.hitTankIds.push(tank.id);
+      damageTank(tank, shot.ownerId, events);
+    }
   }
 }

@@ -35,6 +35,8 @@ const EVENT_TYPES = [
   'spawnAnnounced',
   'tankSpawned',
   'sniperAiming',
+  'chargeStarted',
+  'chargeCrashed',
   'baseDamaged',
   'levelWon',
   'levelLost',

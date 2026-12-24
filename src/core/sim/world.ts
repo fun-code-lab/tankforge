@@ -97,6 +97,20 @@ export interface BrainMemory {
   spotChosenAt?: number;
   /** Sniper: an announced shot, aimed at step `since` in `direction`; it fires at step `fireAt`. */
   aim?: { direction: Direction; since: number; fireAt: number };
+  /** Butcher: a charge, announced at step `since`, that starts at step `goAt`. */
+  charge?: { direction: Direction; since: number; goAt: number };
+  stunnedUntil?: number;
+  /** Rival: when it first saw each player shot in flight, and the player it follows. */
+  noticed?: Record<number, number>;
+  tracked?: { id: number; x: number; y: number; step: number };
+  linedSince?: number;
+  quarry?: Cell;
+  volleys?: number;
+  sulkUntil?: number;
+  plan?: 'player' | 'base';
+  plannedAt?: number;
+  ambushUntil?: number;
+  restUntil?: number;
 }
 
 export type EnemyTank = TankBody & {

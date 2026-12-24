@@ -206,3 +206,18 @@ test('draws an aiming line from the muzzle to the first wall, only while aiming'
   run(world, [{ move: null, fire: false }], 1);
   expect(aimingLines(world)).toEqual([]);
 });
+
+test("draws a butcher's charge warning through brick, then drops it", () => {
+  const world = aWorld({ level: aLevel({ base: { x: 30, y: 16 } }) });
+  const enemy = createEnemy(world, { x: 6, y: 8 }, 'butcher');
+  Object.assign(enemy.memory ?? {}, {
+    charge: { direction: 'right', since: 0, goAt: 30 },
+  });
+  world.tanks.push(enemy);
+  world.terrain[8 * FIELD_WIDTH + 12] = Terrain.brick;
+  expect(aimingLines(world)).toMatchObject([
+    { charge: true, to: { x: FIELD_WIDTH * 32 } },
+  ]);
+  world.stepCount = 30;
+  expect(aimingLines(world)).toEqual([]);
+});

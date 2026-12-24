@@ -15,6 +15,7 @@ const ANGLES: Readonly<Record<Direction, number>> = {
 const HALF_BODY = CELL_SIZE;
 const DAMAGED_TINT = 0xb0b0b0;
 const FLASH_TINT = 0xffffff;
+const STUNNED_TINT = 0x6a6a6a;
 
 /** One tank on screen: a sprite drawn facing up and turned to the tank's facing. */
 export class TankView {
@@ -46,6 +47,11 @@ export class TankView {
       .setVisible(visible);
     if (feel.flash) {
       this.image.setTint(FLASH_TINT).setTintMode(Phaser.TintModes.FILL);
+    } else if (
+      tank.kind !== 'player' &&
+      tank.memory?.stunnedUntil !== undefined
+    ) {
+      this.image.setTint(STUNNED_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
     } else if (tank.hp < TANK_STATS[tank.kind].hp) {
       this.image.setTint(DAMAGED_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
     } else {

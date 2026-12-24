@@ -74,9 +74,16 @@ export class DistanceField {
   /**
    * Costs of the cheapest route from every position to `goal`. With
    * `forward`, costs of the cheapest route from `goal` to every position
-   * instead (bricks make the two differ); `next` is then empty.
+   * instead (bricks make the two differ); `next` is then empty. A tank that
+   * `crushes` brick pays nothing extra to drive through it.
    */
-  constructor(terrain: Uint8Array, goal: Cell, base: Cell, forward = false) {
+  constructor(
+    terrain: Uint8Array,
+    goal: Cell,
+    base: Cell,
+    forward = false,
+    crushes = false,
+  ) {
     const passable = standable(
       terrain,
       base,
@@ -103,7 +110,7 @@ export class DistanceField {
           const bricks = forward
             ? enteredBricks(terrain, ox, oy, delta)
             : enteredBricks(terrain, x, y, delta);
-          const candidate = cost + 1 + bricks * NAV_BRICK_COST;
+          const candidate = cost + 1 + (crushes ? 0 : bricks * NAV_BRICK_COST);
           if (candidate < this.costs[other]) {
             this.costs[other] = candidate;
             this.exits[other] = forward ? 0 : 1 << bit;
@@ -145,11 +152,22 @@ function navigationTerrain(world: World): Uint8Array {
   return terrain;
 }
 
-export function fieldFor(world: World, goal: Cell): DistanceField {
-  const key = goal.y * FIELD_WIDTH + goal.x;
+export function fieldFor(
+  world: World,
+  goal: Cell,
+  crushes = false,
+): DistanceField {
+  const key =
+    goal.y * FIELD_WIDTH + goal.x + (crushes ? FIELD_WIDTH * FIELD_HEIGHT : 0);
   let field = world.navigationFields.get(key);
   if (!field) {
-    field = new DistanceField(navigationTerrain(world), goal, world.base.cell);
+    field = new DistanceField(
+      navigationTerrain(world),
+      goal,
+      world.base.cell,
+      false,
+      crushes,
+    );
     world.navigationFields.set(key, field);
   }
   return field;

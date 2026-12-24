@@ -155,6 +155,8 @@ export interface AimingLine {
   to: Point;
   /** 0 when the aim begins, 1 on the step it fires. */
   progress: number;
+  /** A butcher's announced charge rather than a sniper's shot. */
+  charge?: boolean;
 }
 
 const TANK_SIZE = cellToPixel(FOOTPRINT_SIZE);
@@ -168,8 +170,15 @@ export function aimingLines(world: World): AimingLine[] {
   const lines: AimingLine[] = [];
   const base = world.base.cell;
   for (const tank of world.tanks) {
-    const aim = tank.kind === 'player' ? undefined : tank.memory?.aim;
-    if (!aim || tank.hp <= 0) continue;
+    if (tank.kind === 'player' || tank.hp <= 0) continue;
+    // A charge is drawn only during its warning, and goes through brick.
+    const charge = tank.memory?.charge;
+    const warning =
+      charge && world.stepCount < charge.goAt
+        ? { ...charge, fireAt: charge.goAt }
+        : undefined;
+    const aim = tank.memory?.aim ?? warning;
+    if (!aim) continue;
     const vector = DIRECTION_VECTORS[aim.direction];
     const horizontal = vector.x !== 0;
     const from = {
@@ -198,8 +207,8 @@ export function aimingLines(world: World): AimingLine[] {
           x < base.x + FOOTPRINT_SIZE &&
           y >= base.y &&
           y < base.y + FOOTPRINT_SIZE;
-        if (tile === Terrain.brick || tile === Terrain.steel || onBase)
-          stop = true;
+        const wall = warning ? tile === Terrain.water : tile === Terrain.brick;
+        if (wall || tile === Terrain.steel || onBase) stop = true;
       }
       if (stop) {
         end = cellToPixel(sign > 0 ? depth : depth + 1);
@@ -208,6 +217,7 @@ export function aimingLines(world: World): AimingLine[] {
     }
     lines.push({
       tankId: tank.id,
+      ...(warning && { charge: true }),
       from,
       to: horizontal ? { x: end, y: from.y } : { x: from.x, y: end },
       progress: clamp01(

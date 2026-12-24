@@ -18,6 +18,8 @@ export const ENEMY_KINDS: readonly EnemyKind[] = [
   'hunter',
   'sniper',
   'runner',
+  'rival',
+  'butcher',
 ];
 export const MIN_ENEMY_SPAWNS = 1;
 export const MAX_ENEMY_SPAWNS = 6;
@@ -110,7 +112,14 @@ export function spreadRoster(counts: EnemyCounts): EnemyKind[] {
 }
 
 export function enemyCounts(document: EditorDocument): EnemyCounts {
-  const counts = { raider: 0, hunter: 0, sniper: 0, runner: 0 };
+  const counts = {
+    raider: 0,
+    hunter: 0,
+    sniper: 0,
+    runner: 0,
+    rival: 0,
+    butcher: 0,
+  };
   for (const kind of document.roster) counts[kind] += 1;
   return counts;
 }
@@ -128,6 +137,8 @@ export function emptyDocument(name: string): EditorDocument {
       hunter: 0,
       sniper: 0,
       runner: 0,
+      rival: 0,
+      butcher: 0,
     }),
     maxAlive: DEFAULT_MAX_ALIVE,
     spawnIntervalSteps: EDITOR_PACE_STEPS.normal,

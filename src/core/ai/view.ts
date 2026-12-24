@@ -22,6 +22,7 @@ export interface PlayerSight {
   y: number;
   /** The nearest cell-aligned position. */
   cell: Cell;
+  facing: Direction;
 }
 
 /**
@@ -70,8 +71,8 @@ export class AiView {
   get base(): Readonly<Cell> {
     return this.world.base.cell;
   }
-  field(goal: Cell) {
-    return fieldFor(this.world, goal);
+  field(goal: Cell, crushes = false) {
+    return fieldFor(this.world, goal, crushes);
   }
   /** Costs of the cheapest routes from `start` to every position. */
   costsFrom(start: Cell) {
@@ -90,6 +91,44 @@ export class AiView {
     for (const shot of this.world.projectiles)
       if (shot.ownerId === self.id) volleys.add(shot.volleyId);
     return volleys.size;
+  }
+
+  /** The players' shots in flight: what anyone watching the field sees. */
+  playerShots() {
+    return this.world.projectiles.filter((shot) => shot.team === 'player');
+  }
+
+  /** Whether a tank at `cell` would be wholly inside forest. */
+  inForest(cell: Readonly<Cell>): boolean {
+    for (let dy = 0; dy < FOOTPRINT_SIZE; dy++)
+      for (let dx = 0; dx < FOOTPRINT_SIZE; dx++) {
+        const index = (cell.y + dy) * FIELD_WIDTH + cell.x + dx;
+        if (this.world.terrain[index] !== Terrain.forest) return false;
+      }
+    return true;
+  }
+
+  /**
+   * Whether a butcher could drive from `from` to `to` (same row or column):
+   * no steel, water or base under its two lanes. Brick is crushed.
+   */
+  clearRun(from: Readonly<Cell>, to: Readonly<Cell>): boolean {
+    const along = from.y === to.y ? 'x' : 'y';
+    const sign = Math.sign(to[along] - from[along]);
+    for (let at = from[along]; at !== to[along]; at += sign) {
+      const x = along === 'x' ? at : from.x;
+      const y = along === 'y' ? at : from.y;
+      for (let dy = 0; dy < FOOTPRINT_SIZE; dy++)
+        for (let dx = 0; dx < FOOTPRINT_SIZE; dx++) {
+          const tile = this.world.terrain[(y + dy) * FIELD_WIDTH + x + dx];
+          const onBase =
+            Math.abs(x + dx - this.base.x - 0.5) < 1 &&
+            Math.abs(y + dy - this.base.y - 0.5) < 1;
+          if (tile === Terrain.steel || tile === Terrain.water || onBase)
+            return false;
+        }
+    }
+    return true;
   }
 
   /** See the free function `clearLine`. */
@@ -140,6 +179,7 @@ export class AiView {
         id: tank.id,
         x: tank.x,
         y: tank.y,
+        facing: tank.facing,
         cell: {
           x: Math.round(tank.x / CELL_SIZE),
           y: Math.round(tank.y / CELL_SIZE),

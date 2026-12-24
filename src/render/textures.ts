@@ -297,6 +297,48 @@ const PAINTERS: Readonly<Record<TextureKey, Painter>> = {
       });
     },
   },
+  // Rival: the players' own shape, almost black, with rear spikes and a red eye.
+  'tank.rival': {
+    width: BODY,
+    height: BODY,
+    paint: (g) => {
+      paintTank(g, {
+        color: PALETTE.rival,
+        hullInset: 8,
+        trackWidth: 10,
+        turretRadius: 12,
+        barrelWidth: 8,
+        barrelTop: 2,
+      });
+      g.fillStyle(PALETTE.rivalEye);
+      g.fillTriangle(12, BODY - 6, 20, BODY - 6, 12, BODY);
+      g.fillTriangle(BODY - 12, BODY - 6, BODY - 20, BODY - 6, BODY - 12, BODY);
+      g.fillCircle(BODY / 2, BODY / 2, 5);
+    },
+  },
+  // Butcher: dark red, spiked sides and slanted yellow eyes.
+  'tank.butcher': {
+    width: BODY,
+    height: BODY,
+    paint: (g) => {
+      paintTank(g, {
+        color: PALETTE.butcher,
+        hullInset: 8,
+        trackWidth: 10,
+        turretRadius: 12,
+        barrelWidth: 8,
+        barrelTop: 2,
+      });
+      g.fillStyle(PALETTE.butcherSpike);
+      for (const top of [14, 30, 46]) {
+        g.fillTriangle(6, top, 0, top + 6, 6, top + 10);
+        g.fillTriangle(BODY - 6, top, BODY, top + 6, BODY - 6, top + 10);
+      }
+      g.fillStyle(PALETTE.butcherEye);
+      g.fillTriangle(23, 28, 31, 32, 24, 34);
+      g.fillTriangle(BODY - 23, 28, BODY - 31, 32, BODY - 24, 34);
+    },
+  },
   'projectile.player': paintProjectile(PALETTE.projectilePlayer),
   'projectile.enemy': paintProjectile(PALETTE.projectileEnemy),
   'marker.spawn': { width: BODY, height: BODY, paint: paintMarker },

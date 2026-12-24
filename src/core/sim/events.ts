@@ -6,6 +6,10 @@ type EventPayload =
       type: 'tankFired' | 'shieldAbsorbed' | 'tankSpawned' | 'sniperAiming';
       tankId: number;
     }
+  | {
+      type: 'chargeStarted' | 'chargeCrashed';
+      tankId: number;
+    }
   | { type: 'tankDamaged' | 'tankDestroyed'; tankId: number; ownerId: number }
   | { type: 'projectileHit'; projectileId: number; target: ImpactMaterial }
   | { type: 'projectileRicocheted'; projectileId: number }

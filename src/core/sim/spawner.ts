@@ -2,6 +2,8 @@ import {
   ENEMY_SPAWN_WARNING_STEPS,
   PLAYER_RESPAWN_INVULNERABILITY_STEPS,
   PLAYER_RESPAWN_STEPS,
+  BUTCHER_MAX_ALIVE,
+  RIVAL_MAX_ALIVE,
 } from '../balance';
 import { cellToPixel, overlaps } from '../geometry';
 import type { Cell } from '../geometry';
@@ -12,6 +14,20 @@ import { playerTank, tankBody } from './world';
 import type { EnemyTank, Tank, World } from './world';
 
 const SIZE = cellToPixel(FOOTPRINT_SIZE);
+const KIND_MAX_ALIVE: Partial<Record<EnemyKind, number>> = {
+  rival: RIVAL_MAX_ALIVE,
+  butcher: BUTCHER_MAX_ALIVE,
+};
+
+/** Whether another enemy of `kind` has to wait for one to fall. */
+function kindIsFull(world: World, kind: EnemyKind): boolean {
+  const max = KIND_MAX_ALIVE[kind];
+  return (
+    max !== undefined &&
+    world.tanks.filter((tank) => tank.kind === kind && tank.hp > 0).length >=
+      max
+  );
+}
 
 export function createEnemy(
   world: World,
@@ -89,7 +105,8 @@ export function advanceSpawns(world: World, events: SimEvent[]): void {
     announced.length &&
     world.stepCount >= Math.max(announced[0], spawner.nextSpawnStep) &&
     living < cap &&
-    !isOccupied(world, spawn)
+    !isOccupied(world, spawn) &&
+    !kindIsFull(world, roster[index])
   ) {
     const kind = roster[index];
     spawnTank(world, createEnemy(world, spawn, kind), events);

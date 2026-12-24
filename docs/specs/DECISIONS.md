@@ -510,3 +510,17 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Decision:** New enemy type `runner`: speed 3, 1 hit point, 200 points, goes for the base and shoots players only to get free. It can be placed in editor and shared levels; no campaign level uses it yet. The level format stays version 1.
 - **Alternatives:** add it to the campaign at once (deferred until it has been playtested).
 - **Affects:** FR-8, FR-22.
+
+### #58 — A fifth enemy, the rival, in the editor only
+
+- **Date:** 2026-12-24 · **Who:** user
+- **Decision:** New enemy type `rival`: the figures of a player without upgrades, 500 points, behaviour that imitates a person (dodge, lead aim, stay out of sights while unable to shoot, forest ambush, choice of target, delayed reactions). It sees only what a player could. At most two are alive (first one, raised after playtesting); the next waits. It reacts after 0.1 s (first 0.2 s). Editor and shared levels only.
+- **Alternatives:** parrying shots, flanking, feints and loopholes (left for after playtesting).
+- **Affects:** FR-7, FR-8.
+
+### #59 — A sixth enemy, the butcher, in the editor only
+
+- **Date:** 2026-12-24 · **Who:** user
+- **Decision:** New enemy type `butcher`: speed 1.75, 4 hit points, one slow shot every 1.5 s, 600 points, one alive at once. It crushes the brick it drives over. When a player is in line it warns for 0.5 s (a yellow line shows the path), then charges at speed 4 until something stops it: a player loses one hit point (shield and armor work as against a shot); steel, water, the base or the border stun it for 1.5 s. It rests 3 s between charges. On its last hit point it walks at 2.25 and warns for 0.3 s. Editor and shared levels only.
+- **Alternatives:** front armor, a fan shot and ignoring players to ram the base (left out: hard to read, or too frustrating).
+- **Affects:** FR-7, FR-8.

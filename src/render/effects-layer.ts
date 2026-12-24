@@ -70,11 +70,12 @@ export class EffectsLayer {
     const { graphics } = this;
     const alpha =
       AIM_ALPHA_START + (AIM_ALPHA_END - AIM_ALPHA_START) * line.progress;
-    graphics.lineStyle(AIM_WIDTH, PALETTE.sniper, alpha);
+    const color = line.charge ? PALETTE.butcherEye : PALETTE.sniper;
+    graphics.lineStyle(AIM_WIDTH, color, alpha);
     graphics.lineBetween(line.from.x, line.from.y, line.to.x, line.to.y);
     graphics.lineStyle(1, PALETTE.stripe, alpha);
     graphics.lineBetween(line.from.x, line.from.y, line.to.x, line.to.y);
-    graphics.fillStyle(PALETTE.sniper, alpha);
+    graphics.fillStyle(color, alpha);
     graphics.fillCircle(line.to.x, line.to.y, AIM_WIDTH + 1);
   }
 
