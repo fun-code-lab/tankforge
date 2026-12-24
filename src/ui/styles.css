@@ -184,15 +184,59 @@ body {
   padding: 2cqw;
   box-sizing: border-box;
   text-align: center;
-  background:
-    linear-gradient(180deg, rgb(255 138 31 / 0.1), transparent 30%),
-    repeating-linear-gradient(
-      90deg,
-      rgb(255 255 255 / 0.025) 0 0.2cqw,
-      transparent 0.2cqw 1.4cqw
-    ),
-    #14181c;
+  /* A painted scene behind a shade that keeps the text readable. */
+  --shade: rgb(14 17 22 / 0.42);
+  background-color: #14181c;
+  /* Not in a custom property: a url() there would resolve against the page. */
+  background-image:
+    linear-gradient(var(--shade), var(--shade)), url('./backgrounds/river.svg');
+  background-position: center bottom;
+  background-size: cover;
   pointer-events: auto;
+}
+
+.screen-title,
+.screen-victory {
+  background-image:
+    linear-gradient(var(--shade), var(--shade)), url('./backgrounds/valley.svg');
+  --shade: rgb(14 17 22 / 0.2);
+}
+
+.screen-settings,
+.screen-credits,
+.screen-upgrade,
+.screen-pause {
+  background-image:
+    linear-gradient(var(--shade), var(--shade)), url('./backgrounds/forge.svg');
+}
+
+.screen-lost,
+.screen-confirm-new-run,
+.screen-editor-start,
+.screen-library,
+.screen-library-level,
+.screen-library-delete,
+.screen-library-rename,
+.screen-library-link {
+  background-image:
+    linear-gradient(var(--shade), var(--shade)), url('./backgrounds/ruins.svg');
+}
+
+/* Screens full of cards and lists need a calmer backdrop. */
+.screen-settings,
+.screen-credits,
+.screen-upgrade,
+.screen-editor-start,
+.screen-library {
+  --shade: rgb(14 17 22 / 0.54);
+}
+
+.screen h1,
+.screen p,
+.screen h2 {
+  text-shadow:
+    0 0 0.6cqw #0b0d10,
+    0 0.15cqw 0.2cqw #0b0d10;
 }
 
 .screen h1 {
