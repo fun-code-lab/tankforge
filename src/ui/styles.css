@@ -650,14 +650,15 @@ body {
 /* The editor's first screen: a grid of campaign levels to copy. */
 .menu-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  width: 88cqw;
+  grid-template-columns: repeat(6, 1fr);
+  width: 94cqw;
   min-width: 0;
   margin-top: 0;
 }
 
 .menu-grid button {
-  font-size: 1.7cqw;
+  padding: 0.7cqw 0.6cqw;
+  font-size: 1.5cqw;
 }
 
 /* The level panel: a drawer over the right of the field, closed until asked for. */

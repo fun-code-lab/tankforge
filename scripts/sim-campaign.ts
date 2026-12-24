@@ -8,7 +8,7 @@ import { playLevel } from '../tests/support/bot';
 
 /**
  * The bot takes upgrades from this list, one per level already played, and
- * every player takes the same ones. The twelve entries cover levels 2 to 13.
+ * every player takes the same ones. The sixteen entries are every stack there is.
  */
 export const BOT_UPGRADES: readonly UpgradeId[] = [
   'rapidFire',
@@ -23,6 +23,11 @@ export const BOT_UPGRADES: readonly UpgradeId[] = [
   'rapidFire',
   'piercing',
   'armor',
+  // Every stack there is: the last level starts with nothing left to pick.
+  'engine',
+  'ricochet',
+  'shield',
+  'explosive',
 ];
 
 export interface LevelReport {

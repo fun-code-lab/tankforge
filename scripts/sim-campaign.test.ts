@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { UPGRADE_IDS, maxStacks } from '../src/core/upgrades/catalog';
 import { CAMPAIGN } from '../src/levels';
 import { BOT_UPGRADES, formatReports, simulateLevel } from './sim-campaign';
 
 describe('sim-campaign', () => {
   it('has an upgrade for every level after the first', () => {
-    expect(BOT_UPGRADES).toHaveLength(CAMPAIGN.length - 1);
+    const stacks = UPGRADE_IDS.reduce((sum, id) => sum + maxStacks(id), 0);
+    expect(BOT_UPGRADES).toHaveLength(Math.min(CAMPAIGN.length - 1, stacks));
   });
 
   it('reports wins, medians and the cause of every defeat', () => {

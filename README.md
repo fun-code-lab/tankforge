@@ -1,6 +1,6 @@
 # Arcade tank game
 
-A static browser game for one or two players on the same screen. Defend your base through thirteen hand-made levels, pick a stackable upgrade after each win, and play it all with a keyboard or a gamepad. There is no server, no account and no tracking: everything runs in the page, and your progress stays on your device.
+A static browser game for one or two players on the same screen. Defend your base through eighteen hand-made levels, pick a stackable upgrade after each win, and play it all with a keyboard or a gamepad. There is no server, no account and no tracking: everything runs in the page, and your progress stays on your device.
 
 The interface is in English and Spanish. The first visit uses your browser language; you can change it in Settings.
 
@@ -8,7 +8,7 @@ The interface is in English and Spanish. The first visit uses your browser langu
 
 Destroy every enemy tank before they destroy your base, and do not run out of spare tanks. A level is lost when the base falls or when no player is alive and the shared reserve of spare tanks is empty.
 
-- **Enemies.** Raiders go for the base, hunters chase you (hide in forest to lose them), and snipers keep their distance and show an aiming line before they fire a fast shot. The level editor also offers runners, very fast and fragile tanks that race for your base, the rival, a tank like yours that dodges, ambushes and leads its aim, and the butcher, a tough brute that crushes brick and charges in a straight line.
+- **Enemies.** Raiders go for the base, hunters chase you (hide in forest to lose them), and snipers keep their distance and show an aiming line before they fire a fast shot. Later levels add runners, very fast and fragile tanks that race for your base, the butcher, a tough brute that crushes brick and charges in a straight line, and the rival, a tank like yours that dodges, ambushes and leads its aim.
 - **Terrain.** Bricks break when shot; steel does not. Water stops tanks but not shots. Forest hides a tank from enemies that are far away.
 - **Upgrades.** After levels 1 to 12 each player picks one of three upgrades: ricochet, twin shot, piercing, explosive shells, rapid fire, engine, armor and shield. They stack and combine.
 - **Score.** Raider 100, hunter 200, sniper 250, runner 200, rival 500, butcher 600, plus 500 and 250 per remaining base hit point for winning a level. The best score is kept on the device.

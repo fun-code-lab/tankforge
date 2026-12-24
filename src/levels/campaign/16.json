@@ -1,0 +1,93 @@
+{
+  "format": "tankforge-level",
+  "version": 1,
+  "name": "Marshland",
+  "terrain": [
+    "........SS.......BB...FF....BB......",
+    "........SS.......BB...FF....BB......",
+    "............BBBB...WW.......BBBBBBSS",
+    "...WWWWWWW..BBBB...WW.......BBBBBBSS",
+    "...WWWWWWW.........WW..BB...........",
+    "........WW.......BBWW..BB......BBB..",
+    "........WW.BB....BBWW..BB......BBB..",
+    "........WW.BB.WW.BB..FFFB...........",
+    "..BBBB..WW.BB.WW.BB..FFFB...........",
+    "..BBBB.....BB.WW.....FFF..WWWWWWW...",
+    "..........FFF.WW..........WWWWWWW...",
+    "..SSSS....FFF.WWWWWWWWW...WW........",
+    "..........FFF.WWWWWWWWW...WW........",
+    "...WWWWWWWW............SS.WW........",
+    "...WWWWWWWW............SS.WW..BB....",
+    "...WW..............BBBBB..WW..BB....",
+    "...WW..............BBBBB......BBFFFF",
+    "...WW..BBBBB.....SSSS.........BBFFFF",
+    ".......BBBBB............FFFFFF......",
+    "........................FFFFFF......"
+  ],
+  "base": {
+    "x": 31,
+    "y": 0
+  },
+  "playerSpawns": [
+    {
+      "x": 26,
+      "y": 1
+    },
+    {
+      "x": 32,
+      "y": 7
+    }
+  ],
+  "enemySpawns": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 0,
+      "y": 18
+    },
+    {
+      "x": 14,
+      "y": 18
+    },
+    {
+      "x": 0,
+      "y": 6
+    }
+  ],
+  "roster": [
+    "hunter",
+    "raider",
+    "sniper",
+    "runner",
+    "hunter",
+    "rival",
+    "raider",
+    "sniper",
+    "hunter",
+    "raider",
+    "runner",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "rival",
+    "raider",
+    "sniper",
+    "hunter",
+    "runner",
+    "raider",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "rival",
+    "runner",
+    "sniper",
+    "raider",
+    "hunter"
+  ],
+  "maxAlive": 6,
+  "spawnIntervalSteps": 210
+}

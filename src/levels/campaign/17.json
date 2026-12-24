@@ -1,0 +1,97 @@
+{
+  "format": "tankforge-level",
+  "version": 1,
+  "name": "Twin Rivers",
+  "terrain": [
+    "...........WW...FFFF...WW...........",
+    "...........WW...FFFFBB.WW...........",
+    "....................BB.WW...BBBB....",
+    "....................BB.WW...BBBB....",
+    ".......BB.....BB....................",
+    ".......BB..WW.BB....................",
+    "...BBB.BB..WW.BB.SS.......FFF..BB...",
+    "BBBBBB.....WW.BB.SS....WW.FFF..BB...",
+    "BBBB.......WW....SS.BB.WW.FFF..BB...",
+    "..BB.SS.............BB.WW......BB...",
+    "..BB.SS.............BB.WW...........",
+    "BBBB........................BBBB....",
+    "BBBBBB.....WW...............BBBB....",
+    "...BBB.BB..WW.BB.SS.................",
+    ".......BB..WW.BB.SS.BB.WW.FFF.......",
+    ".......BB.....BB....BB.WW.FFF.......",
+    "..............BB....BB.WW.FFF.......",
+    "...............FFFFF..........BB....",
+    "...........WW..FFFFF..........BB....",
+    "...........WW..FFFFF..........BB...."
+  ],
+  "base": {
+    "x": 0,
+    "y": 9
+  },
+  "playerSpawns": [
+    {
+      "x": 3,
+      "y": 3
+    },
+    {
+      "x": 3,
+      "y": 15
+    }
+  ],
+  "enemySpawns": [
+    {
+      "x": 34,
+      "y": 0
+    },
+    {
+      "x": 34,
+      "y": 9
+    },
+    {
+      "x": 34,
+      "y": 18
+    },
+    {
+      "x": 28,
+      "y": 0
+    }
+  ],
+  "roster": [
+    "hunter",
+    "sniper",
+    "raider",
+    "runner",
+    "hunter",
+    "butcher",
+    "rival",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "hunter",
+    "runner",
+    "raider",
+    "sniper",
+    "hunter",
+    "butcher",
+    "rival",
+    "hunter",
+    "sniper",
+    "raider",
+    "runner",
+    "hunter",
+    "sniper",
+    "raider",
+    "hunter",
+    "sniper",
+    "butcher",
+    "rival",
+    "hunter",
+    "runner",
+    "raider",
+    "sniper",
+    "hunter"
+  ],
+  "maxAlive": 7,
+  "spawnIntervalSteps": 180
+}

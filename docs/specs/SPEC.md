@@ -4,7 +4,7 @@ Version 1.0 · 2026-12-13
 
 ## 1. Overview
 
-TankForge is a free, open-source arcade tank game that runs entirely in a desktop browser and is published on GitHub Pages. One or two local players defend a base over 13 levels, choosing a stackable upgrade after each one. Players can also build their own levels and share them as a link.
+TankForge is a free, open-source arcade tank game that runs entirely in a desktop browser and is published on GitHub Pages. One or two local players defend a base over 18 levels, choosing a stackable upgrade after each one while any is left. Players can also build their own levels and share them as a link.
 
 **What makes it different:** stackable upgrades that change how shots behave, above all in co-op, where each player builds a different tank (one ricochets around corners, the other is armoured and shields the base).
 
@@ -71,17 +71,17 @@ A projectile impact on bricks clears a strip 2 cells wide and 1 cell deep (§6.5
 | Raider | Goes for the base by the cheapest route, shooting through bricks | Intercept it, protect the walls |
 | Hunter | Chases the nearest visible player; attacks the base when it sees none | Hide in forest, ambush it |
 | Sniper | Keeps its distance, looks for a clear line, shows an aiming line for 0.75 s, then fires a fast shot | Break the line of fire or get close |
-| Runner | Races for the base (faster than a player), ignoring players unless one blocks it. Not used in the campaign | Stand in its way; one hit kills it |
-| Rival | A player's figures, driven like a person: dodges, leads its aim, avoids your sights when it cannot shoot, ambushes from forest, picks player or base. At most two alive at once. Not used in the campaign | Surprise it, attack while it waits |
-| Butcher | Slow, 4 hit points. Crushes brick. Warns, then charges in a straight line and runs a player over; walks faster on its last hit point. One alive at once. Not used in the campaign | Step aside so it hits steel, water, the base or the border and is stunned |
+| Runner | Races for the base (faster than a player), ignoring players unless one blocks it. In the campaign from level 14 | Stand in its way; one hit kills it |
+| Rival | A player's figures, driven like a person: dodges, leads its aim, avoids your sights when it cannot shoot, ambushes from forest, picks player or base. At most two alive at once. In the campaign from level 16 | Surprise it, attack while it waits |
+| Butcher | Slow, 4 hit points. Crushes brick. Warns, then charges in a straight line and runs a player over; walks faster on its last hit point. One alive at once. In the campaign from level 15 | Step aside so it hits steel, water, the base or the border and is stunned |
 
 A player fully inside forest is invisible to enemies farther than 4 cells, except for 1 s after firing.
 
 ### Run and progression
 
-**FR-9 — Campaign.** 13 hand-made levels in a fixed order, with growing difficulty and all terrain types in use by level 4. Level 1 can be won by a first-time player and teaches moving, shooting and defending the base.
+**FR-9 — Campaign.** 18 hand-made levels in a fixed order, with growing difficulty and all terrain types in use by level 4. No enemy appears fewer than 24 moves (ignoring walls) from the base. Level 1 can be won by a first-time player and teaches moving, shooting and defending the base.
 
-**FR-10 — Upgrades.** After winning levels 1 to 12, each player picks 1 of 3 upgrades. The offer is random (seeded), contains no duplicates and leaves out upgrades already at their maximum, so a late offer may hold fewer than 3.
+**FR-10 — Upgrades.** After winning levels 1 to 17, each player picks 1 of 3 upgrades. The offer is random (seeded), contains no duplicates and leaves out upgrades already at their maximum, so a late offer may hold fewer than 3. There are 16 stacks in all: with none left, the next level starts at once.
 
 | Id | Max stacks | Effect per stack |
 |---|---|---|
@@ -96,9 +96,9 @@ A player fully inside forest is invisible to enemies farther than 4 cells, excep
 
 Upgrades combine: a twin, explosive, ricocheting shot must work.
 
-**FR-11 — Score.** Raider 100, hunter 200, sniper 250; winning a level gives 500 plus 250 per remaining base hit point. The best score is kept on the device.
+**FR-11 — Score.** Raider 100, hunter 200, sniper 250, runner 200, rival 500, butcher 600; winning a level gives 500 plus 250 per remaining base hit point. The best score is kept on the device.
 
-**FR-12 — Retry and end of run.** On losing a level the players can retry it, keeping their upgrades and restoring the reserve, but the score goes back to 0; or quit to the title. Winning level 13 shows the victory screen with score, time and the upgrades of each player.
+**FR-12 — Retry and end of run.** On losing a level the players can retry it, keeping their upgrades and restoring the reserve, but the score goes back to 0; or quit to the title. Winning level 18 shows the victory screen with score, time and the upgrades of each player.
 
 **FR-13 — Autosave.** The run is saved on the device at the start of every level. "Continue" on the title screen resumes at the start of that level. The save is removed on victory or when a new run starts. There is no mid-level save.
 
@@ -232,7 +232,7 @@ src/
   editor/               model/ (pure)   view/ (DOM + Phaser)
   platform/             storage.ts  settings.ts
   i18n/                 index.ts  en.ts  es.ts
-  levels/               campaign/01.json … 13.json   index.ts
+  levels/               campaign/01.json … 18.json   index.ts
   app/                  config.ts (product name, repository URL)  session.ts  e2e-hook.ts
   main.ts
 tests/support/          builders, test levels, bot

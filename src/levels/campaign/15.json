@@ -1,0 +1,93 @@
+{
+  "format": "tankforge-level",
+  "version": 1,
+  "name": "Iron Stairs",
+  "terrain": [
+    "....................................",
+    "..............WW....WW..............",
+    "..............WW....WW..............",
+    ".....BBBBBB.....SSSS.....BBBBBB.....",
+    ".....BBBBBB.....SSSS.....BBBBBB.....",
+    ".........BB..............BB.........",
+    ".........BB.........................",
+    "BBB.........SSS......SSS.........BBB",
+    "BBB.........SSS......SSS.........BBB",
+    ".........SSS.FF..BB..FF.SSS.........",
+    ".........SSS.FF..BB..FF.SSS.........",
+    "......SSS.FF.....BB.....FF.SSS......",
+    "......SSS.FF.....BB.....FF.SSS......",
+    "...SSS.FF..................FF.SSS...",
+    "...SSS.FF..................FF.SSS...",
+    "....FF....BBBB........BBBB....FF....",
+    ".BBBBB....BBBB.BBBBBB.BBBB....BBBBB.",
+    ".BBBBB..WWW....BBBBBB.....WW..BBBBB.",
+    "........WWW....BB..BB.....WW........",
+    "...............BB..BB..............."
+  ],
+  "base": {
+    "x": 17,
+    "y": 18
+  },
+  "playerSpawns": [
+    {
+      "x": 12,
+      "y": 18
+    },
+    {
+      "x": 22,
+      "y": 18
+    }
+  ],
+  "enemySpawns": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 34,
+      "y": 0
+    },
+    {
+      "x": 10,
+      "y": 0
+    },
+    {
+      "x": 24,
+      "y": 0
+    }
+  ],
+  "roster": [
+    "raider",
+    "hunter",
+    "sniper",
+    "runner",
+    "raider",
+    "hunter",
+    "butcher",
+    "raider",
+    "hunter",
+    "sniper",
+    "runner",
+    "raider",
+    "hunter",
+    "raider",
+    "hunter",
+    "sniper",
+    "butcher",
+    "raider",
+    "hunter",
+    "runner",
+    "sniper",
+    "raider",
+    "hunter",
+    "raider",
+    "hunter",
+    "butcher",
+    "runner",
+    "sniper",
+    "raider",
+    "hunter"
+  ],
+  "maxAlive": 6,
+  "spawnIntervalSteps": 210
+}

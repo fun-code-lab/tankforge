@@ -524,3 +524,12 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Decision:** New enemy type `butcher`: speed 1.75, 4 hit points, one slow shot every 1.5 s, 600 points, one alive at once. It crushes the brick it drives over. When a player is in line it warns for 0.5 s (a yellow line shows the path), then charges at speed 4 until something stops it: a player loses one hit point (shield and armor work as against a shot); steel, water, the base or the border stun it for 1.5 s. It rests 3 s between charges. On its last hit point it walks at 2.25 and warns for 0.3 s. Editor and shared levels only.
 - **Alternatives:** front armor, a fan shot and ignoring players to ram the base (left out: hard to read, or too frustrating).
 - **Affects:** FR-7, FR-8.
+
+### #60 — Campaign grows to eighteen levels, and enemies appear away from the base
+
+- **Date:** 2026-12-24 · **Who:** user
+- **Decision:** Levels 14–18 are new (Hidden Grove, Iron Stairs, Marshland, Twin Rivers, Great Forge), drawn from scratch. They bring the runner (14), the butcher (15) and the rival (16) into the campaign, which replaces "editor only" in #57, #58 and #59. No enemy spawn is fewer than 24 moves (ignoring walls) from the base, and a test enforces it; the spawns of levels 9 (8 and 10 moves before) and 11 (16 and 18) moved. Levels 1, 3, 5 and 8 are unchanged, so the golden runs stay as they were.
+- **Upgrades:** there are 16 stacks and 17 level changes, so level 18 starts without a choice; the run already handled an empty offer. The simulation bot takes all 16.
+- **Balance:** bot wins over seeds 0–19 with one player: 14: 60 %, 15: 55 %, 16: 60 %, 17: 50 %, 18: 20 %. Not yet playtested by a person.
+- **Alternatives:** four levels, one per upgrade left (rejected: the user gave five ideas); a seventeenth upgrade stack (not asked for).
+- **Affects:** FR-8, FR-9, FR-10, FR-12.

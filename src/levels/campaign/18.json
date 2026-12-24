@@ -1,0 +1,90 @@
+{
+  "format": "tankforge-level",
+  "version": 1,
+  "name": "Great Forge",
+  "terrain": [
+    "......BBB........FF........BBBFFF...",
+    "..FFF.BBB...BB...FF...BB...BBBFFF...",
+    "..FFF.......BB........BB............",
+    "............BBSSSSSSSSBB..WWWWWWWW..",
+    "..WWWWWWWW..BB........BB..WWWWWWWW..",
+    "..WWWWWWWW................WW........",
+    "........WW......BBBB......WW........",
+    "........WW......BBBB.WWWWWWW....SSSS",
+    "........WWWWWWW.BBBB.WWWWWWW........",
+    "SSSS....WWWWWWW.......FFFF..........",
+    "..........FFFF...BB...FFFF.....WW...",
+    "..........FFFF...BB............WW...",
+    "...WWWWWWW..SSSS.BB.SSSS.......WW...",
+    "...WWWWWWW................WWWWWWW...",
+    "BB.WW.......BBBB....BBBB..WWWWWWW...",
+    "BB.WW.......BBBB....BBBB............",
+    "BB.WW..BBB.....BBBBBB.....BBB.....BB",
+    ".......BBB.....BBBBBB.....BBB.....BB",
+    "...............BB..BB...............",
+    "...............BB..BB..............."
+  ],
+  "base": {
+    "x": 17,
+    "y": 18
+  },
+  "playerSpawns": [
+    {
+      "x": 12,
+      "y": 18
+    },
+    {
+      "x": 22,
+      "y": 18
+    }
+  ],
+  "enemySpawns": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 34,
+      "y": 0
+    },
+    {
+      "x": 0,
+      "y": 10
+    },
+    {
+      "x": 34,
+      "y": 10
+    }
+  ],
+  "roster": [
+    "hunter",
+    "sniper",
+    "raider",
+    "runner",
+    "butcher",
+    "rival",
+    "hunter",
+    "sniper",
+    "hunter",
+    "raider",
+    "runner",
+    "sniper",
+    "hunter",
+    "butcher",
+    "rival",
+    "sniper",
+    "raider",
+    "runner",
+    "hunter",
+    "sniper",
+    "hunter",
+    "butcher",
+    "rival",
+    "raider",
+    "runner",
+    "sniper",
+    "hunter"
+  ],
+  "maxAlive": 4,
+  "spawnIntervalSteps": 330
+}

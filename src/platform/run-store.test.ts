@@ -66,7 +66,7 @@ describe('run store', () => {
     >;
     expect(decodeRun(good)).not.toBeNull();
     const bad: Record<string, unknown>[] = [
-      { level: 13 },
+      { level: 18 },
       { level: -1 },
       { level: 1.5 },
       { playerCount: 3 },

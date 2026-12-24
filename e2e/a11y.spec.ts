@@ -128,12 +128,15 @@ test('campaign screens have no serious axe violations', async ({ page }) => {
   expect(await serious(page), 'title with a saved run').toEqual([]);
 
   await page.getByRole('button', { name: /^Continue/ }).click();
-  // The run resumes at level 2: eleven more cards, then the last level.
+  // The run resumes at level 2: fifteen more cards take every upgrade to its
+  // maximum, so level 17 leads straight to the last one.
   await screenIs(page, 'game');
-  for (let level = 1; level < 12; level++) {
+  for (let level = 1; level < 16; level++) {
     await win();
     await chooseFirstCard();
   }
+  await win();
+  await screenIs(page, 'game');
   await win();
   await screenIs(page, 'victory');
   expect(await serious(page), 'victory').toEqual([]);

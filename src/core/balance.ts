@@ -162,7 +162,7 @@ export const EXPLOSIVE_BLAST_RADIUS: readonly number[] = [48, 80];
 export const TWIN_SHOT_OFFSET = 12;
 
 /** Campaign length and scoring (FR-11, FR-12). */
-export const CAMPAIGN_LEVELS = 13;
+export const CAMPAIGN_LEVELS = 18;
 export const KILL_POINTS: Readonly<Record<EnemyKind, number>> = {
   raider: 100,
   hunter: 200,

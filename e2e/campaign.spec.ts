@@ -2,7 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './support/page';
 import type { Page } from '@playwright/test';
 
-const LEVELS = 13;
+const LEVELS = 18;
+/** Every stack of every upgrade: after this many picks nothing is offered. */
+const UPGRADE_STACKS = 16;
 
 async function open(page: Page): Promise<void> {
   await page.goto('./');
@@ -73,7 +75,12 @@ test('plays from level 1 to victory', async ({ page }) => {
   const chosen: string[] = [];
   for (let level = 0; level < LEVELS - 1; level++) {
     expect((await state(page)).run).toMatchObject({ level, phase: 'playing' });
-    chosen.push(await winAndChoose(page));
+    if (level < UPGRADE_STACKS) chosen.push(await winAndChoose(page));
+    else {
+      // Everything is at its maximum: the next level starts at once.
+      await winLevel(page);
+      await expectScreen(page, 'game');
+    }
     const next = await state(page);
     // The chosen upgrade is active in the next level.
     expect(next.run?.level).toBe(level + 1);

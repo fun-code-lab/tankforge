@@ -28,23 +28,26 @@ function pickAll(run: RunState): RunState {
   return run;
 }
 
-it('goes from level 1 to victory with seven upgrade choices', () => {
+it('goes from level 1 to victory, choosing until nothing is left', () => {
   let run = startRun(7, 1);
   let choices = 0;
   for (let level = 0; level < CAMPAIGN_LEVELS - 1; level++) {
     run = ok(completeLevel(run, result));
-    expect(run.phase).toBe('choosing');
-    run = pickAll(run);
-    choices++;
+    // The 16 stacks run out before the last level change.
+    if (level < 16) {
+      expect(run.phase).toBe('choosing');
+      run = pickAll(run);
+      choices++;
+    }
     expect(run.phase).toBe('playing');
     expect(run.level).toBe(level + 1);
   }
-  expect(choices).toBe(12);
-  expect(run.upgrades[0]).toHaveLength(12);
+  expect(choices).toBe(16);
+  expect(run.upgrades[0]).toHaveLength(16);
   run = ok(completeLevel(run, result));
   expect(run.phase).toBe('victory');
-  expect(run.score).toBe(13 * (300 + 500 + 750));
-  expect(run.steps).toBe(1300);
+  expect(run.score).toBe(18 * (300 + 500 + 750));
+  expect(run.steps).toBe(1800);
   expect(completeLevel(run, result).ok).toBe(false);
 });
 

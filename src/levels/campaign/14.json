@@ -1,0 +1,89 @@
+{
+  "format": "tankforge-level",
+  "version": 1,
+  "name": "Hidden Grove",
+  "terrain": [
+    "....................................",
+    "....................................",
+    "....WWWW.............BBBBBBBBSS.....",
+    "....WWWWSS..BBBBBB...BBBBBBBBSS.....",
+    "........SS..BBBBBB.........BB.......",
+    "..........BB....SSSSSS.....BB..BB...",
+    "..........BB....SSSSSS.....BB..BB...",
+    "BBBB......BB...FFFFFFFF....BB..BB...",
+    "BBBB......BB.FFFFFFFFFFFF..BB..BB...",
+    "..BB......BB.FFFFFFFFFFFF...........",
+    "..BB.........FFFFFFFFFFFF...........",
+    "BBBB.........FFFFFFFFFFFF.BB........",
+    "BBBB.....BB....FFFFFFFF...BB........",
+    ".........BB.....SSSSSS....BB...BB...",
+    ".......SSBB.....SSSSSS....BB...BB...",
+    ".......SSBB.........BBBBBBBB...BB...",
+    "....WWW..BBBBBBBB...BBBBBB..SS......",
+    "....WWW..BBBBBBBB...........SS......",
+    "....................................",
+    "...................................."
+  ],
+  "base": {
+    "x": 0,
+    "y": 9
+  },
+  "playerSpawns": [
+    {
+      "x": 5,
+      "y": 5
+    },
+    {
+      "x": 5,
+      "y": 13
+    }
+  ],
+  "enemySpawns": [
+    {
+      "x": 34,
+      "y": 0
+    },
+    {
+      "x": 34,
+      "y": 10
+    },
+    {
+      "x": 34,
+      "y": 18
+    }
+  ],
+  "roster": [
+    "raider",
+    "hunter",
+    "sniper",
+    "runner",
+    "raider",
+    "hunter",
+    "sniper",
+    "runner",
+    "raider",
+    "hunter",
+    "raider",
+    "hunter",
+    "sniper",
+    "runner",
+    "raider",
+    "hunter",
+    "sniper",
+    "runner",
+    "raider",
+    "hunter",
+    "raider",
+    "hunter",
+    "sniper",
+    "runner",
+    "raider",
+    "hunter",
+    "sniper",
+    "runner",
+    "raider",
+    "hunter"
+  ],
+  "maxAlive": 6,
+  "spawnIntervalSteps": 200
+}

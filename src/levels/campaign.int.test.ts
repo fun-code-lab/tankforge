@@ -10,6 +10,8 @@ import { CAMPAIGN, CAMPAIGN_DOCUMENTS } from '.';
 /** Positions closer than this (cells, largest axis) to the base or a spawn are never blocked. */
 const KEEP_CLEAR_CELLS = 4;
 const MAX_LIKENESS = 0.6;
+/** Fewest moves, ignoring walls, between an enemy spawn and the base. */
+const MIN_SPAWN_MOVES = 24;
 
 const levels = CAMPAIGN.map((level, index) => ({
   label: `${String(index + 1)} ${level.name}`,
@@ -78,9 +80,16 @@ function layout(level: Level): Grid {
 }
 
 describe('campaign', () => {
-  it('has thirteen levels', () => {
-    expect(CAMPAIGN).toHaveLength(13);
-    expect(new Set(CAMPAIGN.map(({ name }) => name)).size).toBe(13);
+  it('has eighteen levels', () => {
+    expect(CAMPAIGN).toHaveLength(18);
+    expect(new Set(CAMPAIGN.map(({ name }) => name)).size).toBe(18);
+  });
+
+  it.each(levels)('no enemy appears close to the base: $label', ({ level }) => {
+    for (const { x, y } of level.enemySpawns)
+      expect(
+        Math.abs(x - level.base.x) + Math.abs(y - level.base.y),
+      ).toBeGreaterThanOrEqual(MIN_SPAWN_MOVES);
   });
 
   it('every level validates without errors or warnings', () => {

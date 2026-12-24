@@ -308,7 +308,7 @@ test('clears the field but keeps placements and settings', () => {
 });
 
 test('converts to a level and back without changes', () => {
-  expect(CAMPAIGN).toHaveLength(13);
+  expect(CAMPAIGN).toHaveLength(18);
   for (const level of CAMPAIGN) {
     const document = fromLevel(level);
     const result = toLevel(document);

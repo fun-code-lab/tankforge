@@ -53,7 +53,7 @@ const KNOWN_ERRORS: CodecError[] = [
 
 describe('codec', () => {
   test('round-trips every campaign level', async () => {
-    expect(CAMPAIGN).toHaveLength(13);
+    expect(CAMPAIGN).toHaveLength(18);
     for (const level of CAMPAIGN) {
       const link = await encodeLevel(level);
       expect(link).toMatch(/^1\.[A-Za-z0-9_-]+$/);
