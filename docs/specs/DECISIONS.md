@@ -533,3 +533,18 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Balance:** bot wins over seeds 0–19 with one player: 14: 60 %, 15: 55 %, 16: 60 %, 17: 50 %, 18: 20 %. Not yet playtested by a person.
 - **Alternatives:** four levels, one per upgrade left (rejected: the user gave five ideas); a seventeenth upgrade stack (not asked for).
 - **Affects:** FR-8, FR-9, FR-10, FR-12.
+
+### #61 — The twin shot becomes a triple shot
+
+- **Date:** 2026-12-25 · **Who:** user
+- **Decision:** The `twinShot` upgrade is replaced by `tripleShot`. The twin's two projectiles left a gap down the centre line, so an enemy shot head on passed between them. The middle projectile of the triple closes it. One, two and three projectiles of a volley on a tank take 1, 1.5 and 2 hit points, so the most a volley does is what the twin did. Blasts count towards the same limit, and only two projectiles of a volley destroy brick. A saved run that names `twinShot` gets `tripleShot`.
+- **Golden runs:** recorded again. The three without the upgrade play exactly as before (checked by hashing under the old field name); their hashes changed only because the tank field is now `triple`. The run with every upgrade at maximum (level 8) plays differently.
+- **Alternatives:** full damage for each projectile (rejected: three times the damage).
+- **Affects:** FR-10, §6.5.
+
+### #62 — Levels 10 to 17 are harder
+
+- **Date:** 2026-12-25 · **Who:** user
+- **Decision:** With the triple shot the bot won levels 10 to 17 far more often than with the twin shot, so they bring more enemies, faster, or both (interval in steps, roster size): 10: 290, 24; 11: 330, 21; 12: 330, 33; 13: 310, 25; 14: 150, 37; 15: 180, 30; 16: 210, 35; 17: 150, 40. The added enemies are hunters and snipers.
+- **Note:** the bot's win rate swings a lot with small changes to these numbers, so it is a rough guide, not a measure of how hard a level feels to a person.
+- **Affects:** FR-10.

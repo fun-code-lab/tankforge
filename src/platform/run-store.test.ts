@@ -98,6 +98,11 @@ describe('run store', () => {
     expect(decodeRun([])).toBeNull();
   });
 
+  it('reads the twin shot of an earlier version as the triple shot', () => {
+    const saved = { ...advanced(), upgrades: [['twinShot', 'armor'], []] };
+    expect(decodeRun(saved)?.upgrades).toEqual([['tripleShot', 'armor'], []]);
+  });
+
   it('keeps only the best score', () => {
     const store = memoryStore();
     expect(loadBestScore(store)).toBe(0);

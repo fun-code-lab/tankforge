@@ -2,7 +2,7 @@ import {
   MAX_PROJECTILE_SUBSTEP,
   PROJECTILE_SIZE,
   SNIPER_QUICK_SHOT_SPEED,
-  TWIN_SHOT_OFFSET,
+  TRIPLE_SHOT_OFFSET,
 } from '../balance';
 import {
   CELL_SIZE,
@@ -23,7 +23,7 @@ const TANK_SIZE = cellToPixel(FOOTPRINT_SIZE);
 const WIDTH = cellToPixel(FIELD_WIDTH);
 const HEIGHT = cellToPixel(FIELD_HEIGHT);
 
-const NO_UPGRADES = { ricochets: 0, pierces: 0, blastRadius: 0, twin: false };
+const NO_UPGRADES = { ricochets: 0, pierces: 0, blastRadius: 0, triple: false };
 const CLOCKWISE: Readonly<Record<Direction, Direction>> = {
   up: 'right',
   right: 'down',
@@ -43,7 +43,7 @@ function isHorizontal(direction: Direction): boolean {
   return direction === 'left' || direction === 'right';
 }
 
-/** Live volleys of a tank: a twin shot's two projectiles count as one. */
+/** Live volleys of a tank: a triple shot's three projectiles count as one. */
 function liveVolleys(world: World, tank: Tank): number {
   const volleys = new Set<number>();
   for (const shot of world.projectiles) {
@@ -59,7 +59,12 @@ export function fireTank(world: World, tank: Tank, events: SimEvent[]): void {
   const x = tank.x + ((1 + dir.x) * TANK_SIZE) / 2;
   const y = tank.y + ((1 + dir.y) * TANK_SIZE) / 2;
   const upgrades = tank.kind === 'player' ? tank : NO_UPGRADES;
-  const offsets = upgrades.twin ? [-TWIN_SHOT_OFFSET, TWIN_SHOT_OFFSET] : [0];
+  const offsets = upgrades.triple
+    ? [-TRIPLE_SHOT_OFFSET, 0, TRIPLE_SHOT_OFFSET]
+    : [0];
+  const volley = upgrades.triple
+    ? { damagedTankIds: [], diggerIds: [] }
+    : undefined;
   const volleyId = world.nextProjectileId;
   for (const offset of offsets) {
     world.projectiles.push({
@@ -74,12 +79,13 @@ export function fireTank(world: World, tank: Tank, events: SimEvent[]): void {
           ? SNIPER_QUICK_SHOT_SPEED
           : tank.projectileSpeed,
       direction: tank.facing,
-      // Both projectiles of a twin shot share the strip of the tank's centre line.
+      // The projectiles of a triple shot share the strip of the tank's centre line.
       volleyLine: dir.x === 0 ? x : y,
       ricochetsLeft: upgrades.ricochets,
       piercesLeft: upgrades.pierces,
       blastRadius: upgrades.blastRadius,
       hitTankIds: [],
+      ...(volley && { volley }),
     });
   }
   tank.cooldownLeft = tank.cooldown;

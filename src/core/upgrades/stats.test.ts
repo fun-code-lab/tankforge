@@ -20,7 +20,7 @@ describe('deriveStats', () => {
       ricochets: 0,
       pierces: 0,
       blastRadius: 0,
-      twin: false,
+      triple: false,
     });
   });
 
@@ -48,7 +48,7 @@ describe('deriveStats', () => {
     }
     expect(deriveStats(stacked('explosive', 1)).blastRadius).toBe(48);
     expect(deriveStats(stacked('explosive', 2)).blastRadius).toBe(80);
-    expect(deriveStats(stacked('twinShot', 1)).twin).toBe(true);
+    expect(deriveStats(stacked('tripleShot', 1)).triple).toBe(true);
   });
 
   it('keeps every derived speed a multiple of 1/16 px', () => {
@@ -69,8 +69,8 @@ describe('deriveStats', () => {
   });
 
   it('combines independent upgrades', () => {
-    const s = deriveStats(['twinShot', 'explosive', 'ricochet', 'armor']);
-    expect([s.twin, s.blastRadius, s.ricochets, s.hp]).toEqual([
+    const s = deriveStats(['tripleShot', 'explosive', 'ricochet', 'armor']);
+    expect([s.triple, s.blastRadius, s.ricochets, s.hp]).toEqual([
       true,
       48,
       1,

@@ -377,14 +377,14 @@ describe('campaign flow', () => {
       score: 4000,
       steps: 700,
       reserve: 1,
-      upgrades: [['armor', 'armor', 'twinShot']],
+      upgrades: [['armor', 'armor', 'tripleShot']],
     };
     const { app, press } = setup({ saved });
     press('confirm');
     const state = app.snapshot();
     expect(state.run).toMatchObject({ level: 3, attempt: 2, score: 4000 });
     expect(state.reserve).toBe(1);
-    expect(state.players[0]).toMatchObject({ maxHp: 3, twin: true });
+    expect(state.players[0]).toMatchObject({ maxHp: 3, triple: true });
     expect(state.stepCount).toBe(0);
   });
 

@@ -24,50 +24,37 @@
     "........FFFF....BB....WW............",
     "........FFFF....BB....WW............"
   ],
-  "base": {
-    "x": 32,
-    "y": 12
-  },
+  "base": { "x": 32, "y": 12 },
   "playerSpawns": [
-    {
-      "x": 32,
-      "y": 8
-    },
-    {
-      "x": 28,
-      "y": 16
-    }
+    { "x": 32, "y": 8 },
+    { "x": 28, "y": 16 }
   ],
   "enemySpawns": [
-    {
-      "x": 0,
-      "y": 0
-    },
-    {
-      "x": 0,
-      "y": 12
-    },
-    {
-      "x": 4,
-      "y": 16
-    }
+    { "x": 0, "y": 0 },
+    { "x": 0, "y": 12 },
+    { "x": 4, "y": 16 }
   ],
   "roster": [
     "raider",
     "hunter",
     "sniper",
+    "hunter",
     "raider",
     "hunter",
+    "sniper",
     "sniper",
     "raider",
     "hunter",
     "sniper",
+    "hunter",
     "raider",
     "hunter",
+    "sniper",
     "sniper",
     "raider",
     "hunter",
     "raider",
+    "hunter",
     "hunter",
     "raider",
     "raider",
@@ -75,5 +62,5 @@
     "raider"
   ],
   "maxAlive": 2,
-  "spawnIntervalSteps": 330
+  "spawnIntervalSteps": 310
 }

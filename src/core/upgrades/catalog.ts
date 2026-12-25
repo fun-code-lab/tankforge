@@ -2,7 +2,7 @@ import { UPGRADE_MAX } from '../balance';
 
 export const UPGRADE_IDS = [
   'ricochet',
-  'twinShot',
+  'tripleShot',
   'piercing',
   'explosive',
   'rapidFire',

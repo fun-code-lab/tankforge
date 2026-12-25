@@ -19,7 +19,7 @@ export const BOT_UPGRADES: readonly UpgradeId[] = [
   'shield',
   'explosive',
   'rapidFire',
-  'twinShot',
+  'tripleShot',
   'rapidFire',
   'piercing',
   'armor',

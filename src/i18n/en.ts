@@ -124,8 +124,9 @@ export const en = {
   'upgrade.ricochet.name': 'Ricochet',
   'upgrade.ricochet.effect':
     'Shots bounce off steel and the border, towards the nearest enemy.',
-  'upgrade.twinShot.name': 'Twin shot',
-  'upgrade.twinShot.effect': 'Fires two parallel shots.',
+  'upgrade.tripleShot.name': 'Triple shot',
+  'upgrade.tripleShot.effect':
+    'Fires three parallel shots. All three on one tank do double damage.',
   'upgrade.piercing.name': 'Piercing',
   'upgrade.piercing.effect': 'Shots go through one more brick or enemy.',
   'upgrade.explosive.name': 'Explosive',

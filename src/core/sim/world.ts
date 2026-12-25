@@ -79,7 +79,7 @@ export type PlayerTank = TankBody &
     ricochets: number;
     pierces: number;
     blastRadius: number;
-    twin: boolean;
+    triple: boolean;
     /** Step of the last shot, or null before the first one (forest cover). */
     lastFiredStep: number | null;
   };
@@ -166,16 +166,23 @@ export function playerTank(
     ricochets: stats.ricochets,
     pierces: stats.pierces,
     blastRadius: stats.blastRadius,
-    twin: stats.twin,
+    triple: stats.triple,
     lastFiredStep: null,
   };
+}
+
+export interface VolleyState {
+  /** Tanks some projectile of the volley has damaged. */
+  damagedTankIds: number[];
+  /** Projectiles of the volley that have destroyed brick. */
+  diggerIds: number[];
 }
 
 export interface Projectile {
   id: number;
   ownerId: number;
   team: 'player' | 'enemy';
-  /** Id of the first projectile of its volley; a twin shot's two share it. */
+  /** Id of the first projectile of its volley; a triple shot's three share it. */
   volleyId: number;
   speed: number;
   volleyLine: number;
@@ -189,6 +196,8 @@ export interface Projectile {
   blastRadius: number;
   /** Tanks it has already damaged, directly or by its blast. */
   hitTankIds: number[];
+  /** Triple shot only: what its three projectiles have done, in one shared object. */
+  volley?: VolleyState;
 }
 
 export interface World {

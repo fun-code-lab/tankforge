@@ -93,7 +93,7 @@ it('rejects an upgrade that was not offered', () => {
   const other = (
     [
       'ricochet',
-      'twinShot',
+      'tripleShot',
       'piercing',
       'explosive',
       'rapidFire',

@@ -86,7 +86,7 @@ A player fully inside forest is invisible to enemies farther than 4 cells, excep
 | Id | Max stacks | Effect per stack |
 |---|---|---|
 | `ricochet` | 2 | +1 bounce: on steel or the border, the projectile turns 90° towards the side of the nearest enemy |
-| `twinShot` | 1 | Fires two parallel projectiles |
+| `tripleShot` | 1 | Fires three parallel projectiles; all three on one tank do twice the damage of one |
 | `piercing` | 2 | Passes through +1 brick strip or enemy |
 | `explosive` | 2 | Impacts damage enemies and bricks within 48 px (80 px with 2 stacks) |
 | `rapidFire` | 3 | Shorter cooldown and +1 live volley |
@@ -94,7 +94,7 @@ A player fully inside forest is invisible to enemies farther than 4 cells, excep
 | `armor` | 2 | +1 maximum hit point |
 | `shield` | 2 | Absorbs one hit, then recharges in 15 s (10 s with 2 stacks) |
 
-Upgrades combine: a twin, explosive, ricocheting shot must work.
+Upgrades combine: a triple, explosive, ricocheting shot must work.
 
 **FR-11 — Score.** Raider 100, hunter 200, sniper 250, runner 200, rival 500, butcher 600; winning a level gives 500 plus 250 per remaining base hit point. The best score is kept on the device.
 
@@ -301,7 +301,7 @@ Movement rules:
 - **Brick impact strip:** 64 px wide, perpendicular to the direction, 1 cell deep, centred on the line of the volley (the centre of the tank that fired; after a ricochet, the projectile itself). Every brick overlapping it by 8 px or more is destroyed. If the strip also holds steel, the bricks go and the projectile counts as having hit steel.
 - **Order of effects at each impact:** 1) direct damage; 2) `explosive` blast, centred on the impact; 3) if the target was brick or an enemy and `piercing` is left, spend 1 and continue; 4) if it was steel or the border and `ricochet` is left, spend 1 and turn; 5) otherwise the projectile disappears.
 - **Ricochet direction:** 90° towards the side where the nearest living enemy is. On a tie, or with no enemies, clockwise. If that side is blocked right away, the opposite one; if both are, the projectile disappears.
-- `twinShot`: two projectiles offset ±12 px from the centre. They count as one volley until both disappear. Both share the same impact strip, so the second one flies on and digs one strip deeper.
+- `tripleShot`: one projectile down the centre line and one either side at ±12 px, so the middle one can stop an enemy shot head on. They count as one volley until all disappear. The first of them to damage a tank takes 1 hit point and each further one 0.5 (blasts included), so a volley takes at most 2. All share the same impact strip and only two of them destroy brick: the third is stopped by the next strip, without blast or pierce.
 - The blast affects bricks whose centre is inside the radius, and enemies whose hitbox touches it. It never affects players, the base or steel.
 
 ### 6.6 Enemy AI

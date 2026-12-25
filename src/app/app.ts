@@ -162,7 +162,7 @@ export interface PlayerSnapshot {
   ricochets: number;
   pierces: number;
   blastRadius: number;
-  twin: boolean;
+  triple: boolean;
   shieldRechargeSteps: number;
 }
 
@@ -1225,7 +1225,7 @@ export class App {
           ricochets: tank.ricochets,
           pierces: tank.pierces,
           blastRadius: tank.blastRadius,
-          twin: tank.twin,
+          triple: tank.triple,
           shieldRechargeSteps: tank.shieldRechargeSteps,
         })),
       status: world?.status ?? null,

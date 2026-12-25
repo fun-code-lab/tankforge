@@ -128,8 +128,9 @@ export const es: Record<MessageKey, string> = {
   'upgrade.ricochet.name': 'Rebote',
   'upgrade.ricochet.effect':
     'Los disparos rebotan en el acero y el borde, hacia el enemigo más cercano.',
-  'upgrade.twinShot.name': 'Disparo doble',
-  'upgrade.twinShot.effect': 'Dispara dos proyectiles paralelos.',
+  'upgrade.tripleShot.name': 'Disparo triple',
+  'upgrade.tripleShot.effect':
+    'Dispara tres proyectiles paralelos. Los tres sobre un tanque quitan el doble.',
   'upgrade.piercing.name': 'Perforación',
   'upgrade.piercing.effect':
     'Los disparos atraviesan un ladrillo o enemigo más.',

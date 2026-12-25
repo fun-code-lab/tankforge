@@ -1,4 +1,9 @@
-import { BRICK_STRIP_MIN_OVERLAP, PROJECTILE_DAMAGE } from '../balance';
+import {
+  BRICK_STRIP_MIN_OVERLAP,
+  PROJECTILE_DAMAGE,
+  TRIPLE_SHOT_DIGGERS,
+  TRIPLE_SHOT_EXTRA_DAMAGE,
+} from '../balance';
 import { CELL_SIZE, cellToPixel, pixelToCell } from '../geometry';
 import { FIELD_HEIGHT, FIELD_WIDTH, FOOTPRINT_SIZE } from '../level/types';
 import type { ImpactMaterial, SimEvent } from './events';
@@ -27,6 +32,13 @@ function hitStrip(
   const end = start + TANK_SIZE;
   const lanes = horizontal ? FIELD_HEIGHT : FIELD_WIDTH;
   let steel = false;
+  let brick = false;
+  const { volley } = shot;
+  // Once enough projectiles of its volley have dug, this one only hits.
+  const spent =
+    volley !== undefined &&
+    !volley.diggerIds.includes(shot.id) &&
+    volley.diggerIds.length >= TRIPLE_SHOT_DIGGERS;
   for (
     let lane = Math.max(0, pixelToCell(start));
     lane < Math.min(lanes, Math.ceil(end / CELL_SIZE));
@@ -42,6 +54,10 @@ function hitStrip(
       world.terrain[index] === Terrain.brick &&
       overlap >= BRICK_STRIP_MIN_OVERLAP
     ) {
+      brick = true;
+      if (spent) continue;
+      if (volley && !volley.diggerIds.includes(shot.id))
+        volley.diggerIds.push(shot.id);
       world.terrain[index] = Terrain.empty;
       world.pendingNavBricks.push(index);
       events.push({
@@ -51,7 +67,22 @@ function hitStrip(
       });
     }
   }
+  // The brick simply stops a spent projectile: no blast and nothing to pierce,
+  // either of which would dig further.
+  if (spent && brick && !steel) {
+    shot.blastRadius = 0;
+    shot.piercesLeft = 0;
+  }
   return steel ? 'steel' : 'brick';
+}
+
+/** How much health this projectile takes from a tank it damages. */
+function damageOf(shot: Projectile, tank: Tank): number {
+  const { volley } = shot;
+  if (!volley) return PROJECTILE_DAMAGE;
+  if (volley.damagedTankIds.includes(tank.id)) return TRIPLE_SHOT_EXTRA_DAMAGE;
+  volley.damagedTankIds.push(tank.id);
+  return PROJECTILE_DAMAGE;
 }
 
 /** Apply direct damage and identify the material for the remaining impact effects. */
@@ -85,7 +116,7 @@ export function resolveImpact(
       )
         return;
       shot.hitTankIds.push(tank.id);
-      damageTank(tank, shot.ownerId, events);
+      damageTank(tank, shot.ownerId, events, damageOf(shot, tank));
       return 'tank';
     }
   }
@@ -96,6 +127,7 @@ export function damageTank(
   tank: Tank,
   ownerId: number,
   events: SimEvent[],
+  damage = PROJECTILE_DAMAGE,
 ): void {
   if (tank.invulnerabilityLeft > 0) return;
   if (tank.kind === 'player' && tank.shieldReady) {
@@ -109,7 +141,7 @@ export function damageTank(
     });
     return;
   }
-  tank.hp = Math.max(0, tank.hp - PROJECTILE_DAMAGE);
+  tank.hp = Math.max(0, tank.hp - damage);
   const hit = {
     x: tank.x,
     y: tank.y,
@@ -185,7 +217,7 @@ export function explode(
     const nearY = Math.min(Math.max(y, tank.y), tank.y + TANK_SIZE);
     if (squared(nearX - x) + squared(nearY - y) <= reach) {
       shot.hitTankIds.push(tank.id);
-      damageTank(tank, shot.ownerId, events);
+      damageTank(tank, shot.ownerId, events, damageOf(shot, tank));
     }
   }
 }

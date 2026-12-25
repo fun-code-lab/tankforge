@@ -168,7 +168,7 @@ function checkInvariants(
 
   for (const [ownerId, owned] of volleys) {
     for (const count of owned.values()) {
-      if (count > 2) fail('volley of more than two projectiles', ownerId);
+      if (count > 3) fail('volley of more than three projectiles', ownerId);
     }
     const owner = world.tanks.find((tank) => tank.id === ownerId);
     if (owner && owned.size > owner.liveVolleys)
@@ -232,7 +232,7 @@ it('every projectile ends with all upgrades at maximum', () => {
 it('keeps the world invariants with every combination of projectile upgrades', () => {
   const projectileUpgrades = [
     'ricochet',
-    'twinShot',
+    'tripleShot',
     'piercing',
     'explosive',
   ] as const;

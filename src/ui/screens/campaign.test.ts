@@ -38,7 +38,7 @@ describe('campaign screens', () => {
         best: 7000,
         newBest: false,
         steps: 60 * 600,
-        upgrades: [['twinShot'], ['armor', 'armor']],
+        upgrades: [['tripleShot'], ['armor', 'armor']],
       },
       { again, quit: vi.fn() },
     );
@@ -47,7 +47,7 @@ describe('campaign screens', () => {
     expect(text).toContain('Score: 5000');
     expect(text).toContain('Best score: 7000');
     expect(text).toContain('Time: 10:00');
-    expect(text).toContain('Player 1: Twin shot');
+    expect(text).toContain('Player 1: Triple shot');
     expect(text).toContain('Player 2: Armor ×2');
     expect(text).not.toContain('New best');
     screen.items[0].click();

@@ -7,13 +7,19 @@ import type { Store, WriteResult } from './storage';
 
 const MAX_COUNTER = 1_000_000_000;
 const MAX_ATTEMPT = 10_000;
+/** Upgrades a run saved by an earlier version may name, and what replaced them. */
+const RENAMED_UPGRADES: ReadonlyMap<unknown, UpgradeId> = new Map([
+  ['twinShot', 'tripleShot'],
+]);
 
 function decodeUpgrades(value: unknown): UpgradeId[] | null {
   if (!Array.isArray(value)) return null;
   const owned: UpgradeId[] = [];
   const counts = new Map<UpgradeId, number>();
   for (const id of value as unknown[]) {
-    const known = UPGRADE_IDS.find((candidate) => candidate === id);
+    const known =
+      RENAMED_UPGRADES.get(id) ??
+      UPGRADE_IDS.find((candidate) => candidate === id);
     if (!known) return null;
     const count = (counts.get(known) ?? 0) + 1;
     if (count > maxStacks(known)) return null;

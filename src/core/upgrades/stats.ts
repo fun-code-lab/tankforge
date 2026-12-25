@@ -22,7 +22,7 @@ export interface DerivedStats {
   pierces: number;
   /** Explosion radius in pixels; 0 means no explosion. */
   blastRadius: number;
-  twin: boolean;
+  triple: boolean;
 }
 
 /** The only place that turns a player's upgrades into numbers. */
@@ -42,6 +42,6 @@ export function deriveStats(upgrades: readonly UpgradeId[]): DerivedStats {
     pierces: stacks.piercing,
     blastRadius:
       stacks.explosive > 0 ? EXPLOSIVE_BLAST_RADIUS[stacks.explosive - 1] : 0,
-    twin: stacks.twinShot > 0,
+    triple: stacks.tripleShot > 0,
   };
 }

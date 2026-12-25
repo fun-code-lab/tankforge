@@ -24,37 +24,16 @@
     "...........WW..FFFFF..........BB....",
     "...........WW..FFFFF..........BB...."
   ],
-  "base": {
-    "x": 0,
-    "y": 9
-  },
+  "base": { "x": 0, "y": 9 },
   "playerSpawns": [
-    {
-      "x": 3,
-      "y": 3
-    },
-    {
-      "x": 3,
-      "y": 15
-    }
+    { "x": 3, "y": 3 },
+    { "x": 3, "y": 15 }
   ],
   "enemySpawns": [
-    {
-      "x": 34,
-      "y": 0
-    },
-    {
-      "x": 34,
-      "y": 9
-    },
-    {
-      "x": 34,
-      "y": 18
-    },
-    {
-      "x": 28,
-      "y": 0
-    }
+    { "x": 34, "y": 0 },
+    { "x": 34, "y": 9 },
+    { "x": 34, "y": 18 },
+    { "x": 28, "y": 0 }
   ],
   "roster": [
     "hunter",
@@ -62,29 +41,35 @@
     "raider",
     "runner",
     "hunter",
+    "hunter",
     "butcher",
     "rival",
     "sniper",
     "raider",
+    "sniper",
     "hunter",
     "sniper",
     "hunter",
     "runner",
+    "hunter",
     "raider",
     "sniper",
     "hunter",
     "butcher",
     "rival",
+    "sniper",
     "hunter",
     "sniper",
     "raider",
     "runner",
+    "hunter",
     "hunter",
     "sniper",
     "raider",
     "hunter",
     "sniper",
     "butcher",
+    "sniper",
     "rival",
     "hunter",
     "runner",
@@ -93,5 +78,5 @@
     "hunter"
   ],
   "maxAlive": 7,
-  "spawnIntervalSteps": 180
+  "spawnIntervalSteps": 150
 }

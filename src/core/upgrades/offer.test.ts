@@ -7,12 +7,12 @@ import { offerUpgrades } from './offer';
 
 describe('offerUpgrades', () => {
   it('offers three different upgrades below their maximum', () => {
-    const owned: UpgradeId[] = ['twinShot', 'engine', 'engine'];
+    const owned: UpgradeId[] = ['tripleShot', 'engine', 'engine'];
     for (let seed = 0; seed < 200; seed++) {
       const offer = offerUpgrades(owned, new Rng(seed));
       expect(offer).toHaveLength(3);
       expect(new Set(offer).size).toBe(3);
-      expect(offer).not.toContain('twinShot');
+      expect(offer).not.toContain('tripleShot');
       expect(offer).not.toContain('engine');
     }
   });

@@ -20,7 +20,7 @@ const ONE: readonly PlayerBinding[] = [
 
 const offers: UpgradeId[][] = [
   ['ricochet', 'armor', 'shield'],
-  ['twinShot', 'engine', 'explosive'],
+  ['tripleShot', 'engine', 'explosive'],
 ];
 
 function setup(

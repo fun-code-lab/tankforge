@@ -139,7 +139,7 @@ export const MAX_FLASHES_PER_SECOND = 3;
 /** Upgrades (FR-10). */
 export const UPGRADE_MAX: Readonly<Record<UpgradeId, number>> = {
   ricochet: 2,
-  twinShot: 1,
+  tripleShot: 1,
   piercing: 2,
   explosive: 2,
   rapidFire: 3,
@@ -158,8 +158,15 @@ export const SHIELD_RECHARGE_STEPS: readonly number[] = [
 ];
 /** Explosion radius in pixels by stacks (1, 2). */
 export const EXPLOSIVE_BLAST_RADIUS: readonly number[] = [48, 80];
-/** A twin shot's two projectiles fly this many pixels either side of the tank's centre line. */
-export const TWIN_SHOT_OFFSET = 12;
+/** A triple shot's outer projectiles fly this many pixels either side of the middle one. */
+export const TRIPLE_SHOT_OFFSET = 12;
+/**
+ * The first projectile of a triple volley to damage a tank does the usual damage;
+ * each further one adds this, so all three together do twice the usual.
+ */
+export const TRIPLE_SHOT_EXTRA_DAMAGE = 0.5;
+/** Only this many projectiles of a triple volley destroy brick. */
+export const TRIPLE_SHOT_DIGGERS = 2;
 
 /** Campaign length and scoring (FR-11, FR-12). */
 export const CAMPAIGN_LEVELS = 18;
