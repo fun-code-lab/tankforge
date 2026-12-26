@@ -47,8 +47,10 @@ export const es: Record<MessageKey, string> = {
   'credits.back': 'Volver',
   'notice.small':
     'Esta ventana es demasiado pequeña. Hazla de al menos 1024 por 640 píxeles.',
-  'notice.touch':
-    'Este juego necesita teclado o mando. Las pantallas táctiles no son compatibles.',
+  'notice.rotate': 'Gira el dispositivo: el juego se juega en horizontal.',
+  'touch.move': 'Moverse',
+  'touch.fire': 'Disparar',
+  'touch.pause': 'Pausa',
   'notice.label': 'Aviso de la ventana',
   'hud.label': 'Estado de la batalla',
   'hud.base': 'Base',
@@ -113,6 +115,7 @@ export const es: Record<MessageKey, string> = {
   'enemy.runnerInfo': 'Muy rápido y frágil. Corre hacia tu base.',
   'upgrade.heading': 'Nivel {n} superado',
   'upgrade.score': 'Puntuación: {score}',
+  'upgrade.hintTouch': 'Toca una carta para elegirla.',
   'upgrade.hint':
     'Izquierda y derecha eligen una carta con tus teclas o tu mando. Disparar confirma.',
   'upgrade.player': 'Jugador {n}: elige una mejora',

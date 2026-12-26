@@ -14,7 +14,7 @@ TankForge is a free, open-source arcade tank game that runs entirely in a deskto
 - It is playable within 10 seconds of opening the page: no account, no install.
 - The whole game logic can be tested without a browser.
 
-**Out of scope** (do not build, do not prepare for): online multiplayer, backend, accounts, rankings, analytics, touch controls, phones, player tank classes, bosses, survival/versus/capture-the-flag modes, replays, achievements, statistics screens, procedural level generation, scripted level events, weather, control remapping, save codes, PWA/offline install, music, level sizes other than 36×20.
+**Out of scope** (do not build, do not prepare for): online multiplayer, backend, accounts, rankings, analytics, two players or the level editor on a touch screen, portrait play, player tank classes, bosses, survival/versus/capture-the-flag modes, replays, achievements, statistics screens, procedural level generation, scripted level events, weather, control remapping, save codes, PWA/offline install, music, level sizes other than 36×20.
 
 **Identity:** TankForge must not copy Battle City: no reproduction of its maps, sprites, sounds, names or layout (the base is never at the bottom centre of a square field). All art is CC0 or original.
 
@@ -113,10 +113,12 @@ Upgrades combine: a triple, explosive, ricocheting shot must work.
 | Keyboard left | `W A S D` | `Space` | `Escape` | `Escape` |
 | Keyboard right | Arrows | `Enter` | `Escape` | `Escape` |
 | Gamepad | D-pad or left stick | Bottom face button or right trigger; while playing, also the right face button | Right face button (menus) | Start |
+| Touch screen | Direction pad on the left | Round button on the right, held to keep firing | — | Button above the fire button |
 
 - Keys are positional (`KeyboardEvent.code`).
 - One-player games accept every device at once. Two-player games start with a join screen: each player presses fire on the device they want; two gamepads with no keyboard must work.
 - Losing a player's gamepad pauses the game until it or another device rejoins.
+- On a touch device (the main pointer is coarse) the game draws its own controls beside the field while a level runs, and menus and upgrade cards are tapped. It plays with one player: the title screen offers no second player and no editor, and a shared level offers Play and Cancel. A keyboard or gamepad attached to it keeps working.
 
 **FR-16 — Screens.** Title, join (two players), level intro, game with HUD, pause, upgrade choice, level lost, victory, settings, credits. All of them can be operated with keyboard alone and with a gamepad alone. The game pauses when the tab loses focus.
 
@@ -154,7 +156,7 @@ Upgrades combine: a triple, explosive, ricocheting shot must work.
 
 **NFR-5 — Untrusted input.** Shared links and stored data are untrusted: size limits before and during decompression, full schema validation, unknown fields rejected, names shown only as text. No input can crash or freeze the page.
 
-**NFR-6 — Compatibility.** Current desktop Chromium and Firefox are tested; Safari is best effort. Minimum window 1024×640; below that, or on touch-only devices, a notice explains that a keyboard or gamepad is needed.
+**NFR-6 — Compatibility.** Current desktop Chromium and Firefox are tested; Safari is best effort. Minimum window 1024×640; below that a notice asks for a bigger one. Touch devices have no minimum: held sideways they are playable, held upright a notice asks to turn them and a running level pauses. Phones are tested only as emulated by Chromium.
 
 **NFR-7 — Accessibility.** Menus use semantic HTML with visible focus and WCAG AA contrast, with no serious axe violations. Nothing is told by colour alone. `prefers-reduced-motion` disables shake and flashes by default. Nothing flashes more than 3 times per second.
 
@@ -225,7 +227,7 @@ src/
     upgrades/           catalog.ts  stats.ts  offer.ts
     run/                run.ts  score.ts
     share/              codec.ts
-  input/                keyboard.ts  gamepad.ts  devices.ts
+  input/                keyboard.ts  gamepad.ts  touch.ts  devices.ts
   render/               field-scene.ts  textures.ts  tank-view.ts  effects.ts
   audio/                sfx.ts
   ui/                   screen-manager.ts  focus.ts  hud.ts  screens/*.ts  styles.css

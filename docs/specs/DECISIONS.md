@@ -548,3 +548,11 @@ Level  Name          Win rate      Median  Base HP  Defeats
 - **Decision:** With the triple shot the bot won levels 10 to 17 far more often than with the twin shot, so they bring more enemies, faster, or both (interval in steps, roster size): 10: 290, 24; 11: 330, 21; 12: 330, 33; 13: 310, 25; 14: 150, 37; 15: 180, 30; 16: 210, 35; 17: 150, 40. The added enemies are hunters and snipers.
 - **Note:** the bot's win rate swings a lot with small changes to these numbers, so it is a rough guide, not a measure of how hard a level feels to a person.
 - **Affects:** FR-10.
+
+### #63 — The game can be played on a phone
+
+- **Date:** 2026-12-26 · **Who:** user
+- **Decision:** On a device whose main pointer is coarse the game draws a direction pad and fire and pause buttons in the margins beside the field, sizes menus for a finger, and asks to turn an upright device. One player only; the level editor, "My levels" and the editing and two-player buttons of a shared level are left out. Full screen takes the whole document there, so the controls come along.
+- **Why:** the game is a web page and its link gets opened on phones, which until now only showed a notice. A pad with four directions, not a stick, because tanks move in four.
+- **Limits:** tested with Chromium's phone emulation, not on a real phone.
+- **Affects:** overview (out of scope), FR-15, NFR-6.

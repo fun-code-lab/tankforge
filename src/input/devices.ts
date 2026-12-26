@@ -3,6 +3,7 @@ import type { PlayerInput } from '../core/sim/world';
 import { GamepadReader } from './gamepad';
 import type { GamepadGetter, GamepadSnapshot } from './gamepad';
 import type { KeyboardInput } from './keyboard';
+import type { TouchInput } from './touch';
 import { MENU_DIRECTIONS } from './types';
 import type {
   DevicePress,
@@ -15,12 +16,16 @@ import type {
 export interface PlayerBinding {
   keyboards: readonly KeyboardLayout[];
   gamepads: 'all' | readonly number[];
+  /** True if the on-screen controls of a touch device drive this player. */
+  touch?: boolean;
 }
 
 export interface DevicesOptions {
   keyboard: KeyboardInput;
   getGamepads: GamepadGetter;
   isPlaying: () => boolean;
+  /** The on-screen controls, on a touch device. */
+  touch?: TouchInput;
 }
 
 interface PadState {
@@ -52,6 +57,7 @@ export class Devices {
     const actions = this.options.keyboard.drainPresses();
     this.devicePresses = this.options.keyboard.drainDevicePresses();
     this.devicePushes = this.options.keyboard.drainMovePresses();
+    actions.push(...(this.options.touch?.drainPresses() ?? []));
     const seen = new Set<number>();
     for (const pad of this.options.getGamepads()) {
       if (pad === null || !pad.connected) continue;
@@ -104,6 +110,7 @@ export class Devices {
    */
   releaseAll(): void {
     this.options.keyboard.releaseAll();
+    this.options.touch?.releaseAll();
     for (const state of this.pads.values()) {
       state.swallowing = true;
       state.snapshot = { ...state.snapshot, ...BUTTONS_UP };
@@ -140,6 +147,11 @@ export class Devices {
       }
       move ??= state.snapshot.move;
       fire ||= state.snapshot.fire || (playing && state.snapshot.secondary);
+    }
+    if (binding.touch === true && this.options.touch) {
+      const input = this.options.touch.read();
+      move ??= input.move;
+      fire ||= input.fire;
     }
     return { move, fire };
   }

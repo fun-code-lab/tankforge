@@ -293,7 +293,7 @@ body {
   border-color: #ff9a2e;
 }
 
-/* A notice for windows below the minimum size and for touch-only devices. */
+/* A notice for small windows and for touch devices held upright. */
 .notice {
   position: fixed;
   inset: 0;
@@ -990,4 +990,250 @@ body {
   width: 18cqw;
   height: 10cqw;
   margin: 0.6cqw 0;
+}
+
+/*
+ * Touch devices (phones and tablets): the game in landscape with the controls
+ * in the margins, and menus in sizes a finger and a small screen can use.
+ */
+body.touch {
+  /* The least room a column of controls needs. */
+  --touch-side: clamp(104px, 16vw, 150px);
+  --app-width: min(100vw, 160dvh);
+
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* While a level is on screen it leaves a column free on each side. */
+body.touch.touch-game {
+  --app-width: min(100vw - 2 * var(--touch-side), 160dvh);
+}
+
+body.touch #app {
+  width: var(--app-width);
+}
+
+.touch-controls {
+  --column: calc((100vw - var(--app-width)) / 2);
+
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.touch-controls[hidden] {
+  display: none;
+}
+
+.touch-zone,
+.touch-fire,
+.touch-pause {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch-zone {
+  inset: 0 auto 0 0;
+  width: var(--column);
+}
+
+.touch-pad {
+  --size: min(var(--column) - 6px, 160px);
+
+  position: absolute;
+  bottom: 12%;
+  left: calc((100% - var(--size)) / 2);
+  width: var(--size);
+  height: var(--size);
+  border: 2px solid #6b7782;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background-color: #222a32;
+}
+
+.touch-arrow {
+  position: absolute;
+  width: 30%;
+  height: 30%;
+  background-color: #9fb0bd;
+  clip-path: polygon(50% 12%, 92% 82%, 8% 82%);
+}
+
+.touch-arrow-up {
+  top: 4%;
+  left: 35%;
+}
+
+.touch-arrow-down {
+  bottom: 4%;
+  left: 35%;
+  transform: rotate(180deg);
+}
+
+.touch-arrow-left {
+  top: 35%;
+  left: 4%;
+  transform: rotate(-90deg);
+}
+
+.touch-arrow-right {
+  top: 35%;
+  right: 4%;
+  transform: rotate(90deg);
+}
+
+.touch-pad[data-direction='up'] .touch-arrow-up,
+.touch-pad[data-direction='down'] .touch-arrow-down,
+.touch-pad[data-direction='left'] .touch-arrow-left,
+.touch-pad[data-direction='right'] .touch-arrow-right {
+  background-color: #ff9a2e;
+}
+
+.touch-fire {
+  --size: min(var(--column) - 14px, 112px);
+
+  right: calc((var(--column) - var(--size)) / 2);
+  bottom: 16%;
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
+  border: 4px solid #6b7782;
+  border-radius: 50%;
+  background-color: #b4461f;
+}
+
+.touch-fire:active {
+  background-color: #ff9a2e;
+  border-color: #fff3d6;
+}
+
+.touch-pause {
+  top: 8px;
+  right: calc((var(--column) - 52px) / 2);
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 2px solid #6b7782;
+  border-radius: 10px;
+  background-color: #222a32;
+}
+
+/* The two bars of the pause sign. */
+.touch-pause::before,
+.touch-pause::after {
+  content: '';
+  position: absolute;
+  top: 14px;
+  width: 6px;
+  height: 20px;
+  background-color: #e8ecef;
+}
+
+.touch-pause::before {
+  left: 15px;
+}
+
+.touch-pause::after {
+  right: 15px;
+}
+
+body.touch .hud {
+  padding: 0 6px;
+  font-size: max(11px, 1.6cqw);
+}
+
+body.touch .hud-caption {
+  font-size: max(9px, 1.1cqw);
+}
+
+/* A screen taller than the phone scrolls, from its top. */
+body.touch .screen {
+  gap: 6px;
+  padding: 8px;
+  overflow-y: auto;
+  justify-content: safe center;
+}
+
+body.touch .screen > * {
+  flex-shrink: 0;
+}
+
+body.touch .screen h1 {
+  font-size: clamp(20px, 5cqw, 36px);
+}
+
+body.touch .screen h2 {
+  font-size: 15px;
+}
+
+body.touch .screen p {
+  max-width: 94%;
+  font-size: max(13px, 1.8cqw);
+}
+
+body.touch .menu {
+  gap: 6px;
+  margin-top: 4px;
+  min-width: min(260px, 90%);
+}
+
+body.touch .menu button {
+  min-height: 40px;
+  padding: 4px 16px;
+  font-size: max(15px, 2.2cqw);
+  border-width: 2px;
+}
+
+/* Seven settings do not fit in one column. */
+body.touch .screen-settings .menu {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 94%;
+}
+
+/* The three cards side by side. */
+body.touch .screen .upgrade-half {
+  max-width: none;
+}
+
+body.touch .upgrade-list {
+  flex-direction: row;
+}
+
+body.touch .upgrade-card {
+  flex: 1 1 0;
+  align-content: start;
+  padding: 8px;
+}
+
+body.touch .upgrade-name {
+  font-size: max(14px, 2cqw);
+}
+
+body.touch .upgrade-effect,
+body.touch .upgrade-stack,
+body.touch .upgrade-mark,
+body.touch .screen .upgrade-status {
+  font-size: max(12px, 1.4cqw);
+}
+
+body.touch .intro {
+  inset: 16% 6% auto;
+  gap: 4px;
+  padding: 8px 12px;
+}
+
+body.touch .intro p {
+  font-size: max(12px, 1.8cqw);
+}
+
+body.touch .intro .intro-title {
+  font-size: max(17px, 3.2cqw);
 }

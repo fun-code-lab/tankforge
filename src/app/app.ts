@@ -138,6 +138,11 @@ export interface AppDeps {
   links?: LinkHost;
   /** A fresh seed for a game that does not set one. */
   nextSeed: () => number;
+  /**
+   * A phone or a tablet: one player with the on-screen controls, and no level
+   * editor, which needs a mouse.
+   */
+  touch?: boolean;
 }
 
 export interface StartOptions {
@@ -212,7 +217,7 @@ export interface AppSnapshot {
 }
 
 const SINGLE_PLAYER: readonly PlayerBinding[] = [
-  { keyboards: ['left', 'right'], gamepads: 'all' },
+  { keyboards: ['left', 'right'], gamepads: 'all', touch: true },
 ];
 const TWO_PLAYERS: readonly PlayerBinding[] = [
   { keyboards: ['left'], gamepads: [0] },
@@ -306,6 +311,16 @@ export class App {
     });
   }
 
+  /** True while a level is on screen, running, paused or just ended. */
+  get inGame(): boolean {
+    return this.session !== null;
+  }
+
+  /** Pauses a running level, for example when the device is turned upright. */
+  pause(): void {
+    this.session?.pause();
+  }
+
   /** True while the simulation runs: game keys are then claimed from the browser. */
   isPlaying(): boolean {
     return this.session?.state === 'running';
@@ -347,13 +362,16 @@ export class App {
                 },
               },
         best: this.runs.best(),
-        players: {
-          count: this.titlePlayers,
-          change: (count) => {
-            this.titlePlayers = count;
-            this.renderTitle(0);
-          },
-        },
+        touch: this.deps.touch,
+        players: this.deps.touch
+          ? undefined
+          : {
+              count: this.titlePlayers,
+              change: (count) => {
+                this.titlePlayers = count;
+                this.renderTitle(0);
+              },
+            },
         settings: () => {
           this.openSettings(() => {
             this.renderTitle(1);
@@ -368,9 +386,11 @@ export class App {
             }),
           );
         },
-        editor: () => {
-          this.showEditorStart();
-        },
+        editor: this.deps.touch
+          ? undefined
+          : () => {
+              this.showEditorStart();
+            },
       }),
       index === undefined ? undefined : index + offset,
     );
@@ -641,18 +661,23 @@ export class App {
         back,
       );
     };
+    const touch = this.deps.touch === true;
     this.screens.show(
       buildSharedLevelScreen(this.deps.doc, level, warnings, {
         play: () => {
           play(1);
         },
-        playTwo: () => {
-          play(2);
-        },
-        edit: () => {
-          // `fromLevel` copies: the link's level is never changed.
-          this.openEditor(fromLevel(level));
-        },
+        playTwo: touch
+          ? undefined
+          : () => {
+              play(2);
+            },
+        edit: touch
+          ? undefined
+          : () => {
+              // `fromLevel` copies: the link's level is never changed.
+              this.openEditor(fromLevel(level));
+            },
         cancel: () => {
           this.showTitle();
         },
@@ -971,6 +996,7 @@ export class App {
         {
           settings: this.settings,
           fullscreenAvailable: this.deps.fullscreen != null,
+          touch: this.deps.touch,
           notice,
         },
         {
@@ -1342,6 +1368,7 @@ export class App {
       owned: run.upgrades,
       bindings: this.runBindings,
       lockMs: UPGRADE_LOCK_MS,
+      touch: this.deps.touch,
       onChoose: (player, id) => {
         this.choose(player, id);
       },

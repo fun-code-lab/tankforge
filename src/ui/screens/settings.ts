@@ -19,6 +19,8 @@ export interface SettingsOptions {
   fullscreenAvailable: boolean;
   /** A message for the user, such as a refused full screen request. */
   notice?: string;
+  /** A touch device: no hint about keys. */
+  touch?: boolean;
 }
 
 /** Volume steps by `delta`, clamped to 0–100. */
@@ -142,7 +144,7 @@ export function buildSettingsScreen(
   return buildMenu(doc, {
     id: 'settings',
     heading: t('settings.heading'),
-    lines: [t('settings.hint')],
+    lines: options.touch === true ? [] : [t('settings.hint')],
     notice: options.notice,
     items,
     onBack: actions.back,

@@ -9,8 +9,9 @@ import { buildMenu } from './menu';
 
 export interface SharedLevelActions {
   play: () => void;
-  playTwo: () => void;
-  edit: () => void;
+  /** Omitted on a touch device, like `edit`. */
+  playTwo?: () => void;
+  edit?: () => void;
   cancel: () => void;
 }
 
@@ -40,8 +41,12 @@ export function buildSharedLevelScreen(
     lines,
     items: [
       { label: t('shared.play'), action: actions.play },
-      { label: t('shared.play2'), action: actions.playTwo },
-      { label: t('shared.edit'), action: actions.edit },
+      ...(actions.playTwo
+        ? [{ label: t('shared.play2'), action: actions.playTwo }]
+        : []),
+      ...(actions.edit
+        ? [{ label: t('shared.edit'), action: actions.edit }]
+        : []),
       { label: t('shared.cancel'), action: actions.cancel },
     ],
     onBack: actions.cancel,

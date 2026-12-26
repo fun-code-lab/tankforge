@@ -18,6 +18,8 @@ export interface UpgradeScreenOptions {
   bindings: readonly PlayerBinding[];
   /** Fire presses are ignored this long after the screen appears. */
   lockMs?: number;
+  /** A touch device: the cards are tapped. */
+  touch?: boolean;
   /** A player confirmed a card. */
   onChoose: (player: number, id: UpgradeId) => void;
 }
@@ -59,7 +61,9 @@ export class UpgradeScreen {
     const score = doc.createElement('p');
     score.textContent = t('upgrade.score', { score: options.score });
     const hint = doc.createElement('p');
-    hint.textContent = t('upgrade.hint');
+    hint.textContent = t(
+      options.touch === true ? 'upgrade.hintTouch' : 'upgrade.hint',
+    );
     const row = doc.createElement('div');
     row.className = 'upgrade-halves';
     options.offers.forEach((offers, player) => {

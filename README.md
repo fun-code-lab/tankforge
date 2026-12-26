@@ -1,6 +1,6 @@
 # Arcade tank game
 
-A static browser game for one or two players on the same screen. Defend your base through eighteen hand-made levels, pick a stackable upgrade after each win, and play it all with a keyboard or a gamepad. There is no server, no account and no tracking: everything runs in the page, and your progress stays on your device.
+A static browser game for one or two players on the same screen. Defend your base through eighteen hand-made levels, pick a stackable upgrade after each win, and play it all with a keyboard, a gamepad or the screen of a phone. There is no server, no account and no tracking: everything runs in the page, and your progress stays on your device.
 
 The interface is in English and Spanish. The first visit uses your browser language; you can change it in Settings.
 
@@ -24,11 +24,13 @@ Destroy every enemy tank before they destroy your base, and do not run out of sp
 | Back          | Escape              | Escape               | Right face button                                                        |
 | Pause         | Escape              | Escape               | Start                                                                    |
 
+On a phone or a tablet, held sideways, a direction pad appears on the left of the field and the fire and pause buttons on the right; menus and upgrade cards are tapped. It is one player only, without the level editor.
+
 In a one-player game every device works at once. The game pauses when the tab loses focus. Menus can be used with the keyboard alone or the gamepad alone. A gamepad shows up only after you press one of its buttons, and sound starts with your first key press or click.
 
 Settings has the sound volume, language, screen shake and full screen. With `prefers-reduced-motion` set in your system, screen shake and flashes are off by default, and nothing flashes more than three times a second.
 
-A window of at least 1024×640 pixels is needed. Current desktop Chromium and Firefox are tested; other browsers may work.
+On a computer a window of at least 1024×640 pixels is needed. Current desktop Chromium and Firefox are tested; other browsers may work.
 
 ## Level editor
 

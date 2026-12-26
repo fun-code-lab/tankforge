@@ -15,6 +15,8 @@ export interface TitleActions {
   resume?: { level: number; total: number; action: () => void };
   /** Best score on this device; shown only when above 0. */
   best?: number;
+  /** A touch device: no hints about keys. */
+  touch?: boolean;
 }
 
 export function buildTitleScreen(doc: Document, actions: TitleActions): Screen {
@@ -36,7 +38,8 @@ export function buildTitleScreen(doc: Document, actions: TitleActions): Screen {
   if (settings) items.push({ label: t('title.settings'), action: settings });
   if (credits) items.push({ label: t('title.credits'), action: credits });
   if (editor) items.push({ label: t('title.editor'), action: editor });
-  const lines = [t('title.tagline'), t('title.hint')];
+  const lines = [t('title.tagline')];
+  if (actions.touch !== true) lines.push(t('title.hint'));
   if (players) lines.push(t('title.players'));
   if (actions.best !== undefined && actions.best > 0)
     lines.push(t('title.best', { score: actions.best }));

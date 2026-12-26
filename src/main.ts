@@ -13,6 +13,7 @@ import { Sfx } from './audio/sfx';
 import { ZzfxPlayer } from './audio/output';
 import { Devices } from './input/devices';
 import { KeyboardInput } from './input/keyboard';
+import { TouchInput } from './input/touch';
 import { CAMPAIGN } from './levels';
 import { LevelLibrary } from './platform/level-store';
 import { deviceRunStorage } from './platform/run-store';
@@ -22,7 +23,8 @@ import {
   saveSettings,
 } from './platform/settings';
 import { startField } from './render/field-scene';
-import { installNotice } from './ui/notice';
+import { installNotice, isTouchDevice } from './ui/notice';
+import { buildTouchControls } from './ui/touch-controls';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let settings = loadSettings(
@@ -38,21 +40,30 @@ document.documentElement.lang = settings.language;
 // Browsers start audio only after a key or a click.
 const player = new ZzfxPlayer();
 const sfx = new Sfx({ player, now: () => performance.now() });
-for (const type of ['keydown', 'pointerdown'] as const) {
+// Some phones only accept the end of a touch.
+for (const type of ['keydown', 'pointerdown', 'pointerup'] as const) {
   window.addEventListener(type, () => {
     player.unlock();
   });
 }
 player.setVolume(settings.volume);
-const notice = installNotice(document, window);
-
 let app: App | null = null;
+const notice = installNotice(document, window, () => {
+  app?.pause();
+});
 const isPlaying = (): boolean => app?.isPlaying() ?? false;
 const keyboard = new KeyboardInput(window, { isPlaying, blurTarget: window });
+const touch = isTouchDevice(window) ? new TouchInput() : undefined;
+const controls = touch && buildTouchControls(document, touch);
+if (controls) {
+  document.body.classList.add('touch');
+  document.body.append(controls.element);
+}
 const devices = new Devices({
   keyboard,
   getGamepads: () => navigator.getGamepads(),
   isPlaying,
+  touch,
 });
 const ui = document.getElementById('ui');
 const appElement = document.getElementById('app');
@@ -78,8 +89,15 @@ startField(
         saveSettings(next);
         player.setVolume(next.volume);
         notice.update();
+        controls?.update();
       },
-      fullscreen: createFullscreen(appElement, document),
+      // On a touch device the controls sit beside the game, so they must go
+      // full screen with it.
+      fullscreen: createFullscreen(
+        touch ? document.documentElement : appElement,
+        document,
+      ),
+      touch: touch !== undefined,
       firstLevel: CAMPAIGN[0],
       campaign: CAMPAIGN,
       runs: deviceRunStorage(),
@@ -88,6 +106,12 @@ startField(
       nextSeed: () => Math.floor(Math.random() * 2 ** 32),
     });
     app.showTitle();
+    if (controls) {
+      createFrames(window).subscribe(() => {
+        controls.setActive(app?.isPlaying() ?? false);
+        document.body.classList.toggle('touch-game', app?.inGame ?? false);
+      });
+    }
     // A level in the address opens as a preview, over the title.
     app.watchLinks();
     if (settings.fullscreen) {

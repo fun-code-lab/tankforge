@@ -44,8 +44,11 @@ export const en = {
   'credits.back': 'Back',
   'notice.small':
     'This window is too small. Make it at least 1024 by 640 pixels.',
-  'notice.touch':
-    'This game needs a keyboard or a gamepad. Touch screens are not supported.',
+  'notice.rotate':
+    'Turn your device sideways: the game is played in landscape.',
+  'touch.move': 'Move',
+  'touch.fire': 'Fire',
+  'touch.pause': 'Pause',
   'notice.label': 'Window notice',
   'hud.label': 'Battle status',
   'hud.base': 'Base',
@@ -109,6 +112,7 @@ export const en = {
   'enemy.runnerInfo': 'Very fast and fragile. It races to your base.',
   'upgrade.heading': 'Level {n} cleared',
   'upgrade.score': 'Score: {score}',
+  'upgrade.hintTouch': 'Tap a card to choose it.',
   'upgrade.hint':
     'Left and right pick a card with your own keys or gamepad. Fire confirms.',
   'upgrade.player': 'Player {n}: choose an upgrade',
